@@ -76,9 +76,9 @@ export async function loadSessions(userId: string, from: Date, to: Date): Promis
         select: {
           exerciseId: true,
           exercise: {
-            select: { name: true, nameIt: true, primaryMuscle: true, muscleGroups: true, muscleContributions: true },
+            select: { name: true, nameIt: true, primaryMuscle: true, muscleGroups: true, muscleContributions: true, trackingType: true },
           },
-          sets: { select: { type: true, weight: true, reps: true, rpe: true } },
+          sets: { select: { type: true, weight: true, reps: true, rpe: true, distance: true, duration: true, calories: true } },
         },
       },
     },
@@ -100,6 +100,7 @@ export async function loadSessions(userId: string, from: Date, to: Date): Promis
         primaryMuscle: e.exercise.primaryMuscle,
         muscleGroups: e.exercise.muscleGroups,
         muscleContributions: e.exercise.muscleContributions,
+        trackingType: e.exercise.trackingType,
         sets: e.sets,
       })),
     };

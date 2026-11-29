@@ -41,6 +41,9 @@ const exerciseRows = (day: ProgramDayInput) =>
     rpe: ex.rpe ?? null,
     restSeconds: ex.restSeconds,
     notes: ex.notes || null,
+    targetDistance: ex.targetDistance ?? null,
+    targetDuration: ex.targetDuration ?? null,
+    targetCalories: ex.targetCalories ?? null,
   }));
 
 export async function createProgram(tx: Tx, userId: string, input: ProgramInput) {

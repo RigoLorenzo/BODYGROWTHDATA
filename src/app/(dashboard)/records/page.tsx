@@ -11,6 +11,8 @@ import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { format } from "date-fns";
 import { it } from "date-fns/locale";
+import { formatDistance, formatDuration, isStrengthTracking, trackingOf, type TrackingType } from "@/lib/tracking";
+import { formatTrackedRecord } from "@/lib/tracked-records";
 
 interface PR {
   id: string;
@@ -18,6 +20,8 @@ interface PR {
   value: number;
   reps?: number | null;
   weight?: number | null;
+  distance?: number | null;
+  duration?: number | null;
   dateAchieved: string;
   previousRecord?: number | null;
   improvementPercent?: number | null;
@@ -25,7 +29,7 @@ interface PR {
 
 interface ExerciseGroup {
   exerciseId: string;
-  exercise: { name: string; nameIt?: string | null; primaryMuscle: string | null };
+  exercise: { name: string; nameIt?: string | null; primaryMuscle: string | null; trackingType?: string };
   records: PR[];
 }
 
@@ -38,11 +42,52 @@ const TYPE_CONFIG: Record<string, { label: string; color: string; format: (v: nu
 
 const byType = (group: ExerciseGroup, type: string) => group.records.find((r) => r.recordType === type);
 
+/** Etichetta e valore di un record, per ogni tipo di misura */
+function describe(pr: PR, trackingType: TrackingType): { label: string; value: string; color: string } | null {
+  // Slitta e trasporti: il peso con la distanza
+  if (pr.recordType === "WEIGHT" && trackingType === "WEIGHT_DISTANCE") {
+    return {
+      label: "Peso max",
+      value: `${pr.value} kg${pr.distance ? ` · ${formatDistance(pr.distance)}` : ""}`,
+      color: "text-blue-600 dark:text-blue-400",
+    };
+  }
+  const cfg = TYPE_CONFIG[pr.recordType];
+  if (cfg) return { label: cfg.label, value: cfg.format(pr.value, pr.reps, pr.weight), color: cfg.color };
+  const tracked = formatTrackedRecord(pr);
+  return tracked ? { ...tracked, color: "text-sky-700 dark:text-sky-400" } : null;
+}
+
+/**
+ * Il numero in evidenza: il massimale per la forza; per gli esercizi a metri
+ * il miglior tempo sulla distanza più lunga, poi la distanza, le calorie, il tempo.
+ */
+function headline(group: ExerciseGroup, trackingType: TrackingType): { value: string; label: string } {
+  if (isStrengthTracking(trackingType)) {
+    const oneRm = byType(group, "ONE_RM");
+    const weight = byType(group, "WEIGHT");
+    if (oneRm) return { value: `${Math.round(oneRm.value)} kg`, label: "1RM stimato" };
+    if (weight) return { value: `${weight.value} kg`, label: "peso max" };
+    const reps = byType(group, "REPS");
+    return reps ? { value: `${reps.value}`, label: "ripetizioni max" } : { value: "—", label: "" };
+  }
+  const speed = group.records
+    .filter((r) => r.recordType === "SPEED" && r.distance)
+    .sort((a, b) => (b.distance ?? 0) - (a.distance ?? 0))[0];
+  if (speed) return { value: formatDuration(speed.duration ?? speed.distance! / speed.value), label: formatDistance(speed.distance!) };
+  for (const type of ["WEIGHT", "DISTANCE", "CALORIES", "ENDURANCE"]) {
+    const r = byType(group, type);
+    const d = r && describe(r, trackingType);
+    if (d) return { value: d.value, label: d.label.toLowerCase() };
+  }
+  return { value: "—", label: "" };
+}
+
 /** Riga compatta: il massimale stimato in evidenza, il resto al tocco */
 function RecordRow({ group }: { group: ExerciseGroup }) {
   const [open, setOpen] = useState(false);
-  const oneRm = byType(group, "ONE_RM");
-  const weight = byType(group, "WEIGHT");
+  const trackingType = trackingOf(group.exercise.trackingType);
+  const top = headline(group, trackingType);
   const latest = group.records[0];
   const muscle = group.exercise.primaryMuscle;
 
@@ -67,21 +112,19 @@ function RecordRow({ group }: { group: ExerciseGroup }) {
           </span>
         </span>
         <span className="shrink-0 text-right">
-          <span className="block font-display text-xl font-bold tabular-nums leading-tight">
-            {oneRm ? `${Math.round(oneRm.value)} kg` : weight ? `${weight.value} kg` : "—"}
-          </span>
-          <span className="block text-[11px] text-muted-foreground">{oneRm ? "1RM stimato" : "peso max"}</span>
+          <span className="block font-display text-xl font-bold tabular-nums leading-tight">{top.value}</span>
+          <span className="block text-[11px] text-muted-foreground">{top.label}</span>
         </span>
       </button>
       {open && (
         <div className="grid grid-cols-2 gap-2 px-4 pb-4">
           {group.records.map((pr) => {
-            const cfg = TYPE_CONFIG[pr.recordType];
-            if (!cfg) return null;
+            const d = describe(pr, trackingType);
+            if (!d) return null;
             return (
               <div key={pr.id} className="rounded-xl bg-muted/40 p-3">
-                <p className="text-xs text-muted-foreground">{cfg.label}</p>
-                <p className={`text-lg font-bold tabular-nums ${cfg.color}`}>{cfg.format(pr.value, pr.reps, pr.weight)}</p>
+                <p className="text-xs text-muted-foreground">{d.label}</p>
+                <p className={`text-lg font-bold tabular-nums ${d.color}`}>{d.value}</p>
                 <p className="flex items-center justify-between text-xs text-muted-foreground">
                   {format(new Date(pr.dateAchieved), "d MMM yyyy", { locale: it })}
                   {pr.improvementPercent != null && pr.improvementPercent > 0 && (

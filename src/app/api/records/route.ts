@@ -2,6 +2,7 @@ export const runtime = "nodejs";
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { recordKey } from "@/lib/tracked-records";
 
 export async function GET() {
   const session = await auth().catch(() => null);
@@ -11,14 +12,15 @@ export async function GET() {
     where: { userId: session.user.id },
     orderBy: { dateAchieved: "desc" },
     include: {
-      exercise: { select: { name: true, nameIt: true, primaryMuscle: true } },
+      exercise: { select: { name: true, nameIt: true, primaryMuscle: true, trackingType: true } },
     },
   });
 
   // Keep only the most recent (= current best) per exercise+type pair
   const seen = new Set<string>();
   const best = records.filter((r) => {
-    const key = `${r.exerciseId}-${r.recordType}`;
+    // Il miglior tempo vale per ogni distanza (500 m, 1000 m…)
+    const key = `${r.exerciseId}-${recordKey(r)}`;
     if (seen.has(key)) return false;
     seen.add(key);
     return true;
@@ -27,7 +29,7 @@ export async function GET() {
   // Group by exercise
   const grouped = new Map<string, {
     exerciseId: string;
-    exercise: { name: string; nameIt: string | null; primaryMuscle: string | null };
+    exercise: { name: string; nameIt: string | null; primaryMuscle: string | null; trackingType: string };
     records: typeof best;
   }>();
 

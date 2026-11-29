@@ -7,22 +7,28 @@
  */
 
 import { getMuscleColor, getMuscleLabel } from "./utils";
+import { formatDistance, formatDuration, isStrengthTracking, trackingOf, type TrackingType } from "./tracking";
+import { formatTrackedRecord } from "./tracked-records";
 
 export interface ShareSetLike {
   type?: string | null;
   weight?: number | null;
   reps?: number | null;
   duration?: number | null;
+  distance?: number | null;
+  calories?: number | null;
 }
 
 export interface ShareExerciseLike {
-  exercise: { name: string; nameIt?: string | null; primaryMuscle?: string | null } | null;
+  exercise: { name: string; nameIt?: string | null; primaryMuscle?: string | null; trackingType?: string | null } | null;
   sets: ShareSetLike[];
 }
 
 export interface SharePersonalRecordLike {
   recordType: string;
   value: number;
+  distance?: number | null;
+  duration?: number | null;
   improvementPercent?: number | null;
   exercise: { name: string; nameIt?: string | null } | null;
 }
@@ -59,6 +65,8 @@ export interface ShareRecord {
 
 export interface WorkoutShareStats {
   tonnage: number;
+  /** metri di SkiErg, vogatore, slitta… (esercizi a distanza) */
+  distance: number;
   workingSets: number;
   reps: number;
   exerciseCount: number;
@@ -145,7 +153,45 @@ export function timeOfDayTitle(hour: number): string {
   return "Allenamento notturno";
 }
 
-function summarizeSets(sets: ShareSetLike[]): string {
+const uniformValues = (values: number[]) => values.length > 0 && values.every((v) => v === values[0]);
+
+/** SkiErg, slitta, Assault Bike, plank: metri, calorie o tempo al posto di kg × ripetizioni */
+function summarizeTracked(type: TrackingType, sets: ShareSetLike[]): string {
+  const count = sets.length;
+  const distances = sets.map((s) => s.distance ?? 0).filter((d) => d > 0);
+  const durations = sets.map((s) => s.duration ?? 0).filter((d) => d > 0);
+  switch (type) {
+    case "DISTANCE_TIME": {
+      if (!distances.length) return `${count} serie`;
+      if (uniformValues(distances)) {
+        const best = durations.length ? ` · migliore ${formatDuration(Math.min(...durations))}` : "";
+        return `${count} × ${formatDistance(distances[0])}${best}`;
+      }
+      return `${formatDistance(distances.reduce((a, b) => a + b, 0))} in ${count} serie`;
+    }
+    case "CALORIES_TIME": {
+      const cals = sets.map((s) => s.calories ?? 0).filter((c) => c > 0);
+      if (!cals.length) return `${count} serie`;
+      return uniformValues(cals) ? `${count} × ${cals[0]} cal` : `${cals.reduce((a, b) => a + b, 0)} cal in ${count} serie`;
+    }
+    case "WEIGHT_DISTANCE": {
+      const maxWeight = Math.max(0, ...sets.map((s) => s.weight ?? 0));
+      const distance = uniformValues(distances) ? `${count} × ${formatDistance(distances[0])}` : `${count} serie`;
+      return maxWeight > 0 ? `${distance} · ${formatKg(maxWeight)}` : distance;
+    }
+    case "TIME": {
+      if (!durations.length) return `${count} serie`;
+      return uniformValues(durations)
+        ? `${count} × ${formatDuration(durations[0])}`
+        : `${count} serie · max ${formatDuration(Math.max(...durations))}`;
+    }
+    default:
+      return `${count} serie`;
+  }
+}
+
+function summarizeSets(sets: ShareSetLike[], type: TrackingType = "WEIGHT_REPS"): string {
+  if (!isStrengthTracking(type)) return summarizeTracked(type, sets);
   const count = sets.length;
   const weights = sets.map((s) => s.weight ?? 0);
   const reps = sets.map((s) => s.reps ?? 0);
@@ -176,8 +222,9 @@ function summarizeSets(sets: ShareSetLike[]): string {
   return `${count} serie · top ${formatKg(top.weight ?? 0)} × ${top.reps ?? 0}`;
 }
 
-// Il record più parlante per esercizio: carico prima del 1RM stimato, poi volume e ripetizioni
-const RECORD_PRIORITY = ["WEIGHT", "ONE_RM", "VOLUME", "REPS"];
+// Il record più parlante per esercizio: carico prima del 1RM stimato, poi volume e ripetizioni;
+// per gli esercizi a metri il miglior tempo, poi distanza, calorie e durata
+const RECORD_PRIORITY = ["WEIGHT", "ONE_RM", "SPEED", "VOLUME", "REPS", "DISTANCE", "CALORIES", "ENDURANCE"];
 
 function recordLabel(record: SharePersonalRecordLike): string {
   switch (record.recordType) {
@@ -189,8 +236,12 @@ function recordLabel(record: SharePersonalRecordLike): string {
       return `Volume ${formatKg(record.value)}`;
     case "REPS":
       return `${formatNumberIt(record.value)} rip.`;
-    default:
-      return formatNumberIt(record.value, 1);
+    case "SPEED":
+      return record.distance ? `${formatDistance(record.distance)} in ${formatDuration(record.duration ?? record.distance / record.value)}` : "";
+    default: {
+      const tracked = formatTrackedRecord(record);
+      return tracked ? tracked.value : formatNumberIt(record.value, 1);
+    }
   }
 }
 
@@ -239,6 +290,7 @@ export function buildWorkoutShareStats(workout: ShareWorkoutLike): WorkoutShareS
       key: ex.exercise?.name ?? "Esercizio",
       name: displayName(ex.exercise),
       muscle: ex.exercise?.primaryMuscle ?? "FULL_BODY",
+      trackingType: trackingOf(ex.exercise?.trackingType),
       sets: ex.sets.filter(isWorking),
     }))
     .filter((ex) => ex.sets.length > 0);
@@ -257,18 +309,26 @@ export function buildWorkoutShareStats(workout: ShareWorkoutLike): WorkoutShareS
 
   const tonnage = performed.reduce((sum, ex) => sum + ex.sets.reduce((s, set) => s + setTonnage(set), 0), 0);
 
+  const distance = performed
+    .filter((ex) => ex.trackingType === "DISTANCE_TIME" || ex.trackingType === "WEIGHT_DISTANCE")
+    .reduce((sum, ex) => sum + ex.sets.reduce((s, set) => s + (set.distance ?? 0), 0), 0);
+
   return {
     tonnage,
+    distance,
     workingSets: performed.reduce((sum, ex) => sum + ex.sets.length, 0),
     reps: performed.reduce((sum, ex) => sum + ex.sets.reduce((s, set) => s + (set.reps ?? 0), 0), 0),
     exerciseCount: performed.length,
     durationSeconds: workoutDurationSeconds(workout),
     topSet,
-    muscles: aggregateMuscles(performed.map((ex) => ({ muscle: ex.muscle, sets: ex.sets.length }))),
+    // SkiErg & co. non sono serie di forza per il muscolo
+    muscles: aggregateMuscles(
+      performed.filter((ex) => isStrengthTracking(ex.trackingType)).map((ex) => ({ muscle: ex.muscle, sets: ex.sets.length }))
+    ),
     exercises: performed.map((ex) => ({
       name: ex.name,
       color: getMuscleColor(ex.muscle),
-      summary: summarizeSets(ex.sets),
+      summary: summarizeSets(ex.sets, ex.trackingType),
       pr: records.get(ex.key)?.label ?? null,
     })),
     records: Array.from(records.values()),

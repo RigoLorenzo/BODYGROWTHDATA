@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { ExerciseSelector } from "@/components/session/exercise-selector";
 import { cn } from "@/lib/utils";
 import type { ProgramInput } from "@/lib/program-schema";
+import { formatDuration, parseDuration, trackingOf } from "@/lib/tracking";
 
 export interface BuilderExercise {
   exerciseId: string;
@@ -22,6 +23,11 @@ export interface BuilderExercise {
   restSeconds: number;
   rpe?: number | null;
   notes?: string | null;
+  /** Cosa si misura: per SkiErg, slitta, plank l'obiettivo è in metri, tempo o calorie */
+  trackingType?: string;
+  targetDistance?: number | null;
+  targetDuration?: number | null;
+  targetCalories?: number | null;
 }
 
 export interface BuilderDay {
@@ -124,6 +130,80 @@ function NumberField({
   );
 }
 
+/** Tempo da telefono: "130" diventa 1:30 */
+function DurationField({ label, value, onChange }: { label: string; value: number | null | undefined; onChange: (v: number | null) => void }) {
+  const [text, setText] = useState(value ? formatDuration(value) : "");
+  useEffect(() => setText(value ? formatDuration(value) : ""), [value]);
+  return (
+    <label className="min-w-0">
+      <span className="block text-[11px] font-medium uppercase tracking-wide text-muted-foreground">{label}</span>
+      <input
+        inputMode="numeric"
+        value={text}
+        placeholder="m:ss"
+        onFocus={(e) => e.target.select()}
+        onChange={(e) => setText(e.target.value)}
+        onBlur={() => {
+          const seconds = parseDuration(text);
+          onChange(seconds);
+          setText(seconds ? formatDuration(seconds) : "");
+        }}
+        className="mt-0.5 h-10 w-full rounded-lg bg-muted/50 text-center text-base font-semibold tabular-nums outline-none focus:ring-1 focus:ring-primary"
+      />
+    </label>
+  );
+}
+
+/** Obiettivo per serie secondo cosa si misura: ripetizioni, metri, calorie o tempo */
+function TargetFields({ ex, onChange }: { ex: BuilderExercise; onChange: (updates: Partial<BuilderExercise>) => void }) {
+  const type = trackingOf(ex.trackingType);
+  if (type === "DISTANCE_TIME" || type === "WEIGHT_DISTANCE") {
+    return (
+      <div className="col-span-2">
+        <NumberField label="Metri" value={ex.targetDistance} min={1} max={100000} optional onChange={(v) => onChange({ targetDistance: v })} />
+      </div>
+    );
+  }
+  if (type === "CALORIES_TIME") {
+    return (
+      <div className="col-span-2">
+        <NumberField label="Calorie" value={ex.targetCalories} min={1} max={2000} optional onChange={(v) => onChange({ targetCalories: v == null ? null : Math.round(v) })} />
+      </div>
+    );
+  }
+  if (type === "TIME") {
+    return (
+      <div className="col-span-2">
+        <DurationField label="Tempo" value={ex.targetDuration} onChange={(v) => onChange({ targetDuration: v })} />
+      </div>
+    );
+  }
+  return (
+    <>
+      <NumberField
+        label="Reps min"
+        value={ex.repsMin}
+        min={1}
+        max={100}
+        onChange={(v) => {
+          const repsMin = v ?? 1;
+          onChange({ repsMin, repsMax: Math.max(repsMin, ex.repsMax) });
+        }}
+      />
+      <NumberField
+        label="Reps max"
+        value={ex.repsMax}
+        min={1}
+        max={100}
+        onChange={(v) => {
+          const repsMax = v ?? ex.repsMin;
+          onChange({ repsMax, repsMin: Math.min(repsMax, ex.repsMin) });
+        }}
+      />
+    </>
+  );
+}
+
 function ExerciseEditor({
   ex,
   index,
@@ -183,26 +263,7 @@ function ExerciseEditor({
 
       <div className="mt-2 grid grid-cols-5 gap-1.5">
         <NumberField label="Serie" value={ex.sets} min={1} max={20} onChange={(v) => onChange({ sets: v ?? 1 })} />
-        <NumberField
-          label="Reps min"
-          value={ex.repsMin}
-          min={1}
-          max={100}
-          onChange={(v) => {
-            const repsMin = v ?? 1;
-            onChange({ repsMin, repsMax: Math.max(repsMin, ex.repsMax) });
-          }}
-        />
-        <NumberField
-          label="Reps max"
-          value={ex.repsMax}
-          min={1}
-          max={100}
-          onChange={(v) => {
-            const repsMax = v ?? ex.repsMin;
-            onChange({ repsMax, repsMin: Math.min(repsMax, ex.repsMin) });
-          }}
-        />
+        <TargetFields ex={ex} onChange={onChange} />
         <NumberField
           label="Rec. s"
           value={ex.restSeconds}
@@ -242,6 +303,9 @@ const toPayload = (p: BuilderProgram): ProgramInput => ({
       restSeconds: ex.restSeconds,
       rpe: ex.rpe ?? null,
       notes: ex.notes?.trim() || null,
+      targetDistance: ex.targetDistance ?? null,
+      targetDuration: ex.targetDuration ?? null,
+      targetCalories: ex.targetCalories ?? null,
     })),
   })),
 });
@@ -289,7 +353,7 @@ export function ProgramBuilder({ initial, submitLabel, submitting, onSubmit, onC
       return { ...d, exercises };
     });
 
-  const addExercise = (dayIdx: number, picked: { id: string; name: string; nameIt?: string | null }) => {
+  const addExercise = (dayIdx: number, picked: { id: string; name: string; nameIt?: string | null; trackingType?: string }) => {
     updateDay(dayIdx, (d) => {
       const last = d.exercises[d.exercises.length - 1];
       return {
@@ -300,6 +364,7 @@ export function ProgramBuilder({ initial, submitLabel, submitting, onSubmit, onC
             exerciseId: picked.id,
             name: picked.name,
             nameIt: picked.nameIt ?? null,
+            trackingType: picked.trackingType,
             sets: last?.sets ?? 3,
             repsMin: last?.repsMin ?? 8,
             repsMax: last?.repsMax ?? 12,

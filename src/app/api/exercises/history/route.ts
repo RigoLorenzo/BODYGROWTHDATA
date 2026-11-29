@@ -10,7 +10,7 @@ type HistoryRow = {
   exerciseId: string;
   notes: string | null;
   session: { startedAt: Date };
-  sets: { weight: number | null; reps: number | null }[];
+  sets: { weight: number | null; reps: number | null; distance: number | null; duration: number | null; calories: number | null }[];
 };
 
 /** Ultima esecuzione completata di ogni esercizio, eventualmente solo in un giorno del piano */
@@ -31,7 +31,7 @@ function latestByExercise(userId: string, ids: string[], programDayId?: string):
       sets: {
         where: { type: { not: "WARMUP" } },
         orderBy: { setNumber: "asc" },
-        select: { weight: true, reps: true },
+        select: { weight: true, reps: true, distance: true, duration: true, calories: true },
       },
     },
   });

@@ -21,6 +21,7 @@ import { dismissAllToasts, toast } from "@/hooks/use-toast";
 import type { ActiveSession } from "@/types";
 import { buildActiveExercise, fetchExerciseHistory } from "@/lib/active-exercise";
 import type { Prisma } from "@prisma/client";
+import { formatDistance } from "@/lib/tracking";
 
 type CompletedWorkout = Prisma.WorkoutSessionGetPayload<{
   include: {
@@ -120,12 +121,16 @@ export function ActiveWorkoutView({ session, onCompleted }: Props) {
 
   const allSets = session.exercises.flatMap((ex) => ex.sets);
   const doneSets = allSets.filter((s) => s.completed).length;
+  // Senza pesi (SkiErg, slitta) nell'intestazione vanno i metri al posto dei kg
+  const totalMeters = session.exercises
+    .filter((ex) => ex.trackingType === "DISTANCE_TIME" || ex.trackingType === "WEIGHT_DISTANCE")
+    .reduce((sum, ex) => sum + ex.sets.filter((s) => s.completed).reduce((acc, s) => acc + (s.distance ?? 0), 0), 0);
   const totalVolume = calculateSessionVolume(
     session.exercises.map((ex) => ({ sets: ex.sets.filter((s) => s.completed) }))
   );
 
   const handleAddExercise = useCallback(
-    async (exercise: { id: string; name: string; nameIt?: string | null }) => {
+    async (exercise: { id: string; name: string; nameIt?: string | null; trackingType?: string }) => {
       setShowExerciseSelector(false);
       // Stesse serie (e stessi pesi) dell'ultima volta, se l'hai già fatto
       const history = await fetchExerciseHistory([exercise.id], session.programDayId);
@@ -137,6 +142,7 @@ export function ActiveWorkoutView({ session, onCompleted }: Props) {
             exerciseId: exercise.id,
             exerciseName: exercise.name,
             exerciseNameIt: exercise.nameIt,
+            trackingType: exercise.trackingType,
             orderIndex: session.exercises.length,
           },
           history[exercise.id]
@@ -207,7 +213,8 @@ export function ActiveWorkoutView({ session, onCompleted }: Props) {
               <span className="font-semibold text-foreground">
                 {doneSets}/{allSets.length}
               </span>{" "}
-              serie · {formatVolume(totalVolume)} · <ElapsedMinutes startedAt={session.startedAt} />
+              serie · {totalVolume > 0 || totalMeters === 0 ? formatVolume(totalVolume) : formatDistance(totalMeters)} ·{" "}
+              <ElapsedMinutes startedAt={session.startedAt} />
             </p>
           </div>
           <Button

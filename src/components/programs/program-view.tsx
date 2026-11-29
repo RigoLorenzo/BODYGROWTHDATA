@@ -9,7 +9,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/hooks/use-toast";
 import { useStartPlanDay } from "@/hooks/use-active-program";
 import { getMuscleColor, getMuscleLabel } from "@/lib/utils";
-import { plannedMuscleVolume, repsLabel, splitDayName } from "@/lib/plan-format";
+import { plannedMuscleVolume, splitDayName } from "@/lib/plan-format";
+import { formatPlanTarget, trackingOf } from "@/lib/tracking";
 import type { ProgramDetail } from "@/types";
 
 const SPLIT_LABELS: Record<string, string> = {
@@ -265,7 +266,7 @@ export function ProgramView({
                   </div>
                   <div className="shrink-0 text-right">
                     <p className="font-display text-lg font-bold leading-tight tabular-nums">
-                      {ex.sets}×{repsLabel(ex.repsMin, ex.repsMax)}
+                      {formatPlanTarget(trackingOf(ex.exercise?.trackingType), ex)}
                     </p>
                     <p className="text-[11px] tabular-nums text-muted-foreground">
                       rec. {formatRest(ex.restSeconds)}

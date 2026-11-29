@@ -43,6 +43,9 @@ export async function POST(_req: Request, { params }: Params) {
         rpe: ex.rpe,
         restSeconds: ex.restSeconds,
         notes: ex.notes,
+        targetDistance: ex.targetDistance,
+        targetDuration: ex.targetDuration,
+        targetCalories: ex.targetCalories,
       })),
     })),
   };

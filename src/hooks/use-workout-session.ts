@@ -9,6 +9,7 @@ import { useUIStore } from "@/store/ui-store";
 import { useRouter } from "next/navigation";
 import { toast } from "@/hooks/use-toast";
 import type { ActiveExercise, ActiveSession, ServerActiveSession } from "@/types";
+import { trackingOf } from "@/lib/tracking";
 import { pairFromNotes } from "@/lib/superset";
 
 /** Il server ha già un allenamento aperto: non è un errore, è una scelta da fare */
@@ -36,6 +37,7 @@ export function toLocalSession(workout: ServerActiveSession): ActiveSession {
       exerciseId: ex.exerciseId,
       exerciseName: ex.exercise.name,
       exerciseNameIt: ex.exercise.nameIt,
+      trackingType: trackingOf(ex.exercise.trackingType),
       orderIndex: ex.orderIndex ?? idx,
       restTimerSeconds: ex.restTimerSeconds ?? 90,
       sets: ex.sets.length
@@ -45,6 +47,9 @@ export function toLocalSession(workout: ServerActiveSession): ActiveSession {
             weight: set.weight ?? undefined,
             reps: set.reps ?? undefined,
             rpe: set.rpe ?? undefined,
+            distance: set.distance ?? undefined,
+            duration: set.duration ?? undefined,
+            calories: set.calories ?? undefined,
             completed: true,
           }))
         : [{ setNumber: 1, type: "WORKING" as const, completed: false }],
@@ -56,6 +61,10 @@ type PlanExerciseInput = {
   exerciseId: string;
   exerciseName: string;
   exerciseNameIt?: string | null;
+  trackingType?: string;
+  targetDistance?: number | null;
+  targetDuration?: number | null;
+  targetCalories?: number | null;
   restSeconds?: number;
   sets?: number;
   repsMin?: number;
@@ -117,11 +126,15 @@ export function useWorkoutSession() {
             exerciseId: ex.exerciseId,
             exerciseName: ex.exerciseName,
             exerciseNameIt: ex.exerciseNameIt,
+            trackingType: ex.trackingType,
             orderIndex: idx,
             restSeconds: ex.restSeconds,
             sets: ex.sets,
             repsMin: ex.repsMin,
             repsMax: ex.repsMax,
+            targetDistance: ex.targetDistance,
+            targetDuration: ex.targetDuration,
+            targetCalories: ex.targetCalories,
             notes: ex.notes,
             fromPlan: true,
           },
@@ -185,6 +198,9 @@ export function useWorkoutSession() {
               weight: s.weight,
               reps: s.reps,
               rpe: s.rpe,
+              distance: s.distance,
+              duration: s.duration,
+              calories: s.calories,
             })),
         }))
         // Si salva ciò che hai davvero fatto: solo gli esercizi con serie registrate.

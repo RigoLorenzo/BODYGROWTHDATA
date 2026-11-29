@@ -8,6 +8,8 @@
  * cardio ed endurance, mobilità e stretching.
  */
 
+export type SeedTracking = "WEIGHT_REPS" | "REPS" | "DISTANCE_TIME" | "CALORIES_TIME" | "WEIGHT_DISTANCE" | "TIME";
+
 export interface SeedExercise {
   name: string;
   nameIt: string;
@@ -17,7 +19,65 @@ export interface SeedExercise {
   equipment: string[];
   difficulty: number;
   aliases: string[];
+  /** Cosa si misura (default peso × ripetizioni; stretching a tempo) */
+  trackingType: SeedTracking;
 }
+
+/**
+ * Esercizi che non sono peso × ripetizioni. Stazioni Hyrox comprese:
+ * SkiErg e vogatore a metri, slitta e trasporti a kg + metri.
+ */
+const TRACKING_BY_NAME: Record<string, SeedTracking> = {
+  // metri + tempo
+  "Running (Outdoor)": "DISTANCE_TIME",
+  "Treadmill Run": "DISTANCE_TIME",
+  "Interval Sprints": "DISTANCE_TIME",
+  "Hill Sprints": "DISTANCE_TIME",
+  Walking: "DISTANCE_TIME",
+  "Incline Treadmill Walk": "DISTANCE_TIME",
+  "Stationary Bike": "DISTANCE_TIME",
+  Spinning: "DISTANCE_TIME",
+  "Cycling (Outdoor)": "DISTANCE_TIME",
+  "Rowing Machine": "DISTANCE_TIME",
+  "Elliptical Trainer": "DISTANCE_TIME",
+  SkiErg: "DISTANCE_TIME",
+  Swimming: "DISTANCE_TIME",
+  Hiking: "DISTANCE_TIME",
+  "Bear Crawl": "DISTANCE_TIME",
+  // calorie + tempo
+  "Assault Bike": "CALORIES_TIME",
+  // kg + metri
+  "Sled Push": "WEIGHT_DISTANCE",
+  "Sled Drag": "WEIGHT_DISTANCE",
+  "Prowler Sprint": "WEIGHT_DISTANCE",
+  "Farmer's Walk": "WEIGHT_DISTANCE",
+  "Suitcase Carry": "WEIGHT_DISTANCE",
+  "Sandbag Carry": "WEIGHT_DISTANCE",
+  "Yoke Walk": "WEIGHT_DISTANCE",
+  // solo ripetizioni
+  Burpee: "REPS",
+  "Burpee Box Jump": "REPS",
+  // solo tempo
+  Plank: "TIME",
+  "Side Plank": "TIME",
+  "Copenhagen Plank": "TIME",
+  "Hollow Body Hold": "TIME",
+  "L-Sit": "TIME",
+  "Wall Sit": "TIME",
+  "Dead Hang": "TIME",
+  "Towel Hang": "TIME",
+  "Deep Squat Hold": "TIME",
+  "Plate Pinch Hold": "TIME",
+  "Jump Rope": "TIME",
+  "Jump Rope Calf Bounce": "TIME",
+  "Battle Ropes": "TIME",
+  "Stair Climber": "TIME",
+  "Boxing / Heavy Bag": "TIME",
+  "Shadow Boxing": "TIME",
+  "Padel / Tennis": "TIME",
+  "Football (Soccer)": "TIME",
+  Basketball: "TIME",
+};
 
 const e = (
   name: string,
@@ -28,7 +88,17 @@ const e = (
   equipment: string[],
   difficulty = 3,
   aliases: string[] = []
-): SeedExercise => ({ name, nameIt, category, muscleGroups, primaryMuscle, equipment, difficulty, aliases });
+): SeedExercise => ({
+  name,
+  nameIt,
+  category,
+  muscleGroups,
+  primaryMuscle,
+  equipment,
+  difficulty,
+  aliases,
+  trackingType: TRACKING_BY_NAME[name] ?? (category === "STRETCHING" ? "TIME" : "WEIGHT_REPS"),
+});
 
 export const exerciseLibrary: SeedExercise[] = [
   // ─── PETTORALI ──────────────────────────────────────────────────────────────

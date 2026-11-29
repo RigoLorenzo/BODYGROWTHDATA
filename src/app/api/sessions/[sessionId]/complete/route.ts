@@ -16,7 +16,15 @@ interface IncomingSet {
   reps?: number;
   rpe?: number;
   restSeconds?: number;
+  /** metri, secondi, calorie (esercizi non a peso × ripetizioni) */
+  distance?: number;
+  duration?: number;
+  calories?: number;
 }
+
+/** Valore positivo e plausibile, altrimenti null */
+const metric = (value: unknown, max: number, integer = false) =>
+  typeof value === "number" && Number.isFinite(value) && value > 0 && value <= max ? (integer ? Math.round(value) : value) : null;
 
 interface IncomingExercise {
   exerciseId: string;
@@ -81,6 +89,9 @@ export async function POST(req: Request, { params }: Params) {
                 reps: reps || null,
                 rpe: s.rpe ?? null,
                 restSeconds: s.restSeconds ?? null,
+                distance: metric(s.distance, 1_000_000),
+                duration: metric(s.duration, 86_400, true),
+                calories: metric(s.calories, 10_000, true),
                 volume: weight * reps,
               },
             });
