@@ -1,3 +1,4 @@
+import { isStrengthTracking, trackingOf } from "./tracking";
 import { getMuscleContributions, PRIMARY_CONTRIBUTION, type ExerciseLike } from "./muscle-volume";
 
 /** "G2 — Gambe A · Deltoidi" → { code: "G2", title: "Gambe A · Deltoidi" } */
@@ -11,9 +12,13 @@ export function splitDayName(name: string, index: number) {
 export const repsLabel = (min: number, max: number) => (min === max ? `${min}` : `${min}-${max}`);
 
 /** Serie per muscolo principale, dal più allenato */
-export function setsByMuscle(exercises: { sets: number; exercise: { primaryMuscle: string | null } | null }[]) {
+/** SkiErg, slitta, plank: lavoro di condizionamento, non serie di forza per il muscolo */
+const countsForMuscles = (exercise: { trackingType?: string | null } | null) => isStrengthTracking(trackingOf(exercise?.trackingType));
+
+export function setsByMuscle(exercises: { sets: number; exercise: { primaryMuscle: string | null; trackingType?: string } | null }[]) {
   const totals = new Map<string, number>();
   for (const ex of exercises) {
+    if (!countsForMuscles(ex.exercise)) continue;
     const muscle = ex.exercise?.primaryMuscle ?? "FULL_BODY";
     totals.set(muscle, (totals.get(muscle) ?? 0) + ex.sets);
   }
@@ -36,7 +41,7 @@ export function plannedMuscleVolume(
 ): [string, PlannedMuscleVolume][] {
   const totals = new Map<string, PlannedMuscleVolume>();
   for (const ex of exercises) {
-    if (!ex.exercise) continue;
+    if (!ex.exercise || !countsForMuscles(ex.exercise)) continue;
     for (const [muscle, coefficient] of Object.entries(getMuscleContributions(ex.exercise))) {
       const current = totals.get(muscle) ?? { direct: 0, weighted: 0 };
       if (coefficient >= PRIMARY_CONTRIBUTION) current.direct += ex.sets;

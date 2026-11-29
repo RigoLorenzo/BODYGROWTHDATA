@@ -8,7 +8,8 @@ import { useSessionStore, isFilledUnconfirmed } from "@/store/session-store";
 import { formatLoggedSets } from "@/lib/progression";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { SetRow } from "./set-row";
+import { SetHeader, SetRow } from "./set-row";
+import { formatDistance, formatPlanTarget, isStrengthTracking, paceBase } from "@/lib/tracking";
 import { Plus, ChevronDown, ChevronUp, Trash2, CheckCircle2, History, Repeat, Link2 } from "lucide-react";
 import { ExerciseSelector } from "./exercise-selector";
 import { ExerciseNote } from "./exercise-note";
@@ -31,12 +32,17 @@ interface Props {
 
 /** Nuova serie: riparte dall'ultima con dei dati, con valori solo proposti */
 export function newSetFor(exercise: ActiveExercise): ActiveSet {
-  const reference = [...exercise.sets].reverse().find((s) => s.weight != null || s.reps != null);
+  const reference = [...exercise.sets]
+    .reverse()
+    .find((s) => s.weight != null || s.reps != null || s.distance != null || s.duration != null || s.calories != null);
   return {
     setNumber: exercise.sets.length + 1,
     type: reference?.type === "WARMUP" ? "WORKING" : reference?.type ?? "WORKING",
     weight: reference?.weight,
     reps: reference?.reps,
+    distance: reference?.distance,
+    duration: reference?.duration,
+    calories: reference?.calories,
     // Valori proposti: diventano "inseriti" appena li tocchi o li confermi
     prefilled: reference != null,
     completed: false,
@@ -63,12 +69,26 @@ function ExerciseCardComponent({ exercise, expanded, onToggle, onFinished, canLi
   const completedSets = exercise.sets.filter((s) => s.completed);
   const allDone = exercise.sets.length > 0 && completedSets.length === exercise.sets.length;
   const unconfirmedSets = exercise.sets.filter(isFilledUnconfirmed).length;
-  const volume = calculateExerciseVolume(
-    completedSets.map((s) => ({ weight: s.weight, reps: s.reps, type: s.type, rpe: s.rpe }))
-  );
+  const trackingType = exercise.trackingType ?? "WEIGHT_REPS";
+  const base = paceBase(exercise.exerciseName);
+  // Volume in kg solo per gli esercizi di carico; per SkiErg & co. i metri fatti
+  const volume = isStrengthTracking(trackingType)
+    ? calculateExerciseVolume(completedSets.map((s) => ({ weight: s.weight, reps: s.reps, type: s.type, rpe: s.rpe })))
+    : 0;
+  const meters = trackingType === "DISTANCE_TIME" || trackingType === "WEIGHT_DISTANCE"
+    ? completedSets.reduce((sum, s) => sum + (s.distance ?? 0), 0)
+    : 0;
   const target = exercise.targetSets
-    ? `${exercise.targetSets}×${exercise.targetRepsMin === exercise.targetRepsMax ? exercise.targetRepsMin : `${exercise.targetRepsMin}-${exercise.targetRepsMax}`}`
+    ? formatPlanTarget(trackingType, {
+        sets: exercise.targetSets,
+        repsMin: exercise.targetRepsMin,
+        repsMax: exercise.targetRepsMax,
+        targetDistance: exercise.targetDistance,
+        targetDuration: exercise.targetDuration,
+        targetCalories: exercise.targetCalories,
+      })
     : null;
+  const lastSummary = exercise.lastSets ? formatLoggedSets(exercise.lastSets, trackingType) : "";
 
   const lastLabel = lastTimeLabel(exercise);
   const toggle = () => onToggle(exercise.id);
@@ -82,7 +102,7 @@ function ExerciseCardComponent({ exercise, expanded, onToggle, onFinished, canLi
   }, [allDone, exercise.id, onFinished]);
 
   // Macchina occupata: stesso posto nella scheda, stessi obiettivi, nuovo esercizio
-  const handleReplace = async (picked: { id: string; name: string; nameIt?: string | null }) => {
+  const handleReplace = async (picked: { id: string; name: string; nameIt?: string | null; trackingType?: string }) => {
     setReplacing(false);
     const programDayId = useSessionStore.getState().activeSession?.programDayId;
     const history = await fetchExerciseHistory([picked.id], programDayId);
@@ -94,6 +114,7 @@ function ExerciseCardComponent({ exercise, expanded, onToggle, onFinished, canLi
           exerciseId: picked.id,
           exerciseName: picked.name,
           exerciseNameIt: picked.nameIt,
+          trackingType: picked.trackingType,
           orderIndex: exercise.orderIndex,
           restSeconds: exercise.restTimerSeconds,
           sets: exercise.targetSets ?? exercise.sets.length,
@@ -140,12 +161,13 @@ function ExerciseCardComponent({ exercise, expanded, onToggle, onFinished, canLi
                 serie
                 {target ? ` · piano ${target}` : ""}
                 {volume > 0 ? ` · ${formatVolume(volume)}` : ""}
+                {meters > 0 ? ` · ${formatDistance(meters)}` : ""}
               </p>
-              {!expanded && completedSets.length === 0 && exercise.lastSets && formatLoggedSets(exercise.lastSets) && (
+              {!expanded && completedSets.length === 0 && lastSummary && (
                 <p className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
                   <History className="h-3 w-3 shrink-0 text-primary/70" aria-hidden />
                   <span className="truncate">
-                    Scorsa: <span className="font-semibold text-foreground/80">{formatLoggedSets(exercise.lastSets)}</span>
+                    Scorsa: <span className="font-semibold text-foreground/80">{lastSummary}</span>
                   </span>
                 </p>
               )}
@@ -219,25 +241,19 @@ function ExerciseCardComponent({ exercise, expanded, onToggle, onFinished, canLi
             )}
             <ExerciseNote exercise={exercise} />
 
-            {exercise.lastSets && (
+            {lastSummary && (
               <div className="space-y-1 px-1 text-xs text-muted-foreground">
                 <p className="flex items-start gap-1.5">
                   <History className="mt-0.5 h-3 w-3 shrink-0 text-primary/70" />
                   <span>
                     Ultima volta{lastLabel ? ` (${lastLabel})` : ""}:{" "}
-                    <span className="font-semibold text-foreground">{formatLoggedSets(exercise.lastSets)}</span>
+                    <span className="font-semibold text-foreground">{lastSummary}</span>
                   </span>
                 </p>
               </div>
             )}
 
-            <div className="grid grid-cols-[1.25rem_minmax(0,1fr)_3.5rem_2.5rem_1.25rem] gap-1.5 px-1 pt-1 text-[11px] text-muted-foreground font-medium">
-              <span className="text-center">#</span>
-              <span className="text-center">Peso (kg)</span>
-              <span className="text-center">Reps</span>
-              <span className="text-center">Fatta</span>
-              <span />
-            </div>
+            <SetHeader trackingType={trackingType} />
 
             {exercise.sets.map((set, index) => (
               <SetRow
@@ -247,6 +263,8 @@ function ExerciseCardComponent({ exercise, expanded, onToggle, onFinished, canLi
                 index={index}
                 previous={exercise.lastSets?.[index]}
                 onRemove={handleRemoveSet}
+                trackingType={trackingType}
+                paceBase={base}
               />
             ))}
 

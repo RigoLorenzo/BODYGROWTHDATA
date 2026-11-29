@@ -58,6 +58,16 @@ enum Equipment {
   OTHER
 }
 
+/// Cosa si misura in una serie: decide i campi della riga in allenamento
+enum TrackingType {
+  WEIGHT_REPS
+  REPS
+  DISTANCE_TIME
+  CALORIES_TIME
+  WEIGHT_DISTANCE
+  TIME
+}
+
 enum ExerciseCategory {
   COMPOUND
   ISOLATION
@@ -98,6 +108,10 @@ enum RecordType {
   VOLUME
   ONE_RM
   ENDURANCE
+  /// velocità (m/s) su una distanza fissa: si mostra come tempo o passo
+  SPEED
+  DISTANCE
+  CALORIES
 }
 
 enum SplitType {
@@ -299,6 +313,8 @@ model Exercise {
   videoUrl            String?
   imageUrl            String?
   category            ExerciseCategory @default(COMPOUND)
+  /// Peso × ripetizioni (default), metri + tempo (SkiErg, vogatore), kg + metri (slitta)…
+  trackingType        TrackingType     @default(WEIGHT_REPS)
   muscleGroups        MuscleGroup[]
   primaryMuscle       MuscleGroup?
   equipment           Equipment[]
@@ -407,8 +423,11 @@ model Set {
   weight            Float?
   rpe               Float?
   tempo             String?
+  /// secondi (esercizi a tempo o distanza + tempo)
   duration          Int?
+  /// metri
   distance          Float?
+  calories          Int?
   isPR              Boolean  @default(false)
   volume            Float    @default(0)
   restSeconds       Int?
@@ -430,6 +449,9 @@ model PersonalRecord {
   value              Float
   reps               Int?
   weight             Float?
+  /// Record a distanza fissa (es. miglior passo sui 1000 m): metri e secondi della serie
+  distance           Float?
+  duration           Int?
   dateAchieved       DateTime   @default(now())
   previousRecord     Float?
   improvementPercent Float?
@@ -509,17 +531,21 @@ model ProgramDay {
 }
 
 model ProgramExercise {
-  id          String  @id @default(cuid())
-  dayId       String
-  exerciseId  String
-  orderIndex  Int     @default(0)
-  sets        Int     @default(3)
-  repsMin     Int     @default(8)
-  repsMax     Int     @default(12)
-  rpe         Float?
-  percentage  Float?
-  restSeconds Int     @default(90)
-  notes       String?
+  id             String  @id @default(cuid())
+  dayId          String
+  exerciseId     String
+  orderIndex     Int     @default(0)
+  sets           Int     @default(3)
+  repsMin        Int     @default(8)
+  repsMax        Int     @default(12)
+  rpe            Float?
+  percentage     Float?
+  restSeconds    Int     @default(90)
+  notes          String?
+  /// Obiettivo per serie degli esercizi non a peso × ripetizioni (metri, secondi, calorie)
+  targetDistance Float?
+  targetDuration Int?
+  targetCalories Int?
 
   day ProgramDay @relation(fields: [dayId], references: [id], onDelete: Cascade)
 

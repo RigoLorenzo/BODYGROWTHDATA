@@ -1,5 +1,6 @@
 import { prisma } from "./prisma";
 import { calculateOneRM } from "./one-rm-calculator";
+import type { RecordCheck } from "./tracked-records";
 
 export interface PRCandidate {
   exerciseId: string;
@@ -78,6 +79,47 @@ export async function checkAndSavePersonalRecords(
   }
 
   return results;
+}
+
+/**
+ * Record degli esercizi a metri, tempo, calorie o kg + metri (vedi lib/tracked-records).
+ * Il miglior tempo si confronta solo con la stessa distanza.
+ */
+export async function checkTrackedRecords(
+  userId: string,
+  sessionId: string,
+  exerciseId: string,
+  checks: RecordCheck[]
+): Promise<number> {
+  let created = 0;
+  for (const check of checks) {
+    const existing = await prisma.personalRecord.findFirst({
+      where: {
+        userId,
+        exerciseId,
+        recordType: check.recordType,
+        ...(check.recordType === "SPEED" ? { distance: check.distance } : {}),
+      },
+      orderBy: { value: "desc" },
+    });
+    if (existing && check.value <= existing.value) continue;
+    await prisma.personalRecord.create({
+      data: {
+        userId,
+        exerciseId,
+        recordType: check.recordType,
+        value: check.value,
+        weight: check.weight,
+        distance: check.distance,
+        duration: check.duration,
+        previousRecord: existing?.value,
+        improvementPercent: existing ? ((check.value - existing.value) / existing.value) * 100 : undefined,
+        workoutSessionId: sessionId,
+      },
+    });
+    created++;
+  }
+  return created;
 }
 
 export async function getPersonalRecord(

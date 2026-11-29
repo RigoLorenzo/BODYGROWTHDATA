@@ -16,6 +16,7 @@ import { usePeriodSelection } from "./period-picker";
 import { LIFTED } from "./metrics";
 import type { TrainingStyle } from "@/lib/training-style";
 import { Block, EmptyState, Segmented } from "./ui";
+import { Conditioning } from "./conditioning";
 import { useActivity } from "./use-activity";
 
 /**
@@ -281,6 +282,8 @@ export function StrengthTab({ style }: { style?: TrainingStyle | null } = {}) {
       </PeriodSwipe>
 
       <Muscles from={span.from} to={span.to} weekly={weekly} />
+
+      <Conditioning from={span.from} to={span.to} />
 
       <Link href="/records" className="flex h-12 items-center gap-3 rounded-2xl bg-muted/60 px-4 text-sm font-medium active:bg-muted">
         <Trophy className="h-4 w-4 text-amber-500" aria-hidden />

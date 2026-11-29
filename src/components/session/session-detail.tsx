@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Section } from "@/components/analytics/ui";
 import { cn, getMuscleColor, getMuscleLabel } from "@/lib/utils";
 import { formatNumberIt } from "@/lib/workout-share";
+import { formatPace, formatSet, isStrengthTracking, pace, paceBase, trackingOf } from "@/lib/tracking";
 import { ChevronLeft, Trash2, Share2 } from "lucide-react";
 import { WorkoutSummaryCard } from "./workout-summary-card";
 import { ImportedActivityCard, SOURCE_NAME } from "./imported-activity-card";
@@ -33,6 +34,9 @@ type ExerciseDetail = WorkoutDetail["exercises"][number];
 /** Le serie di un esercizio: carico × ripetizioni e volume, riscaldamento attenuato */
 function ExerciseSets({ exercise }: { exercise: ExerciseDetail }) {
   const muscle = exercise.exercise?.primaryMuscle ?? "FULL_BODY";
+  const type = trackingOf(exercise.exercise?.trackingType);
+  const strength = isStrengthTracking(type);
+  const base = paceBase(exercise.exercise?.name ?? "");
   return (
     <div>
       <div className="flex items-start gap-3">
@@ -49,13 +53,20 @@ function ExerciseSets({ exercise }: { exercise: ExerciseDetail }) {
           <tr className="text-left text-[11px] uppercase tracking-wider text-muted-foreground">
             <th className="w-10 pb-1 font-medium">#</th>
             <th className="pb-1 font-medium">Serie</th>
-            <th className="pb-1 text-right font-medium">Volume</th>
+            <th className="pb-1 text-right font-medium">{strength ? "Volume" : type === "DISTANCE_TIME" ? "Passo" : ""}</th>
           </tr>
         </thead>
         <tbody>
           {exercise.sets.map((set) => {
             const warmup = set.type === "WARMUP";
-            const load = set.weight ? `${formatNumberIt(set.weight, 1)} kg × ${set.reps ?? 0}` : set.reps ? `${set.reps} rip.` : "—";
+            const load = strength
+              ? set.weight
+                ? `${formatNumberIt(set.weight, 1)} kg × ${set.reps ?? 0}`
+                : set.reps
+                  ? `${set.reps} rip.`
+                  : "—"
+              : formatSet(type, set) || "—";
+            const setPace = type === "DISTANCE_TIME" ? pace(set.distance, set.duration, base) : null;
             return (
               <tr key={set.id} className={cn("border-t border-border/60", warmup && "text-muted-foreground")}>
                 <td className="py-2 tabular-nums">{set.setNumber}</td>
@@ -68,7 +79,13 @@ function ExerciseSets({ exercise }: { exercise: ExerciseDetail }) {
                   )}
                 </td>
                 <td className="py-2 text-right tabular-nums text-muted-foreground">
-                  {(set.volume ?? 0) > 0 ? `${formatNumberIt(set.volume!)} kg` : "—"}
+                  {strength
+                    ? (set.volume ?? 0) > 0
+                      ? `${formatNumberIt(set.volume!)} kg`
+                      : "—"
+                    : setPace != null
+                      ? formatPace(setPace, base)
+                      : ""}
                 </td>
               </tr>
             );

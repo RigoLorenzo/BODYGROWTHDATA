@@ -5,7 +5,20 @@ import { useSessionStore } from "@/store/session-store";
 import { ArrowDown, ArrowUp, Check, Minus, Plus, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { LoggedSet } from "@/lib/progression";
-import { setDelta, type SetDeltaKind } from "@/lib/set-delta";
+import { setDelta, type SetDelta, type SetDeltaKind } from "@/lib/set-delta";
+import {
+  FIELD_LABEL,
+  TRACKING,
+  formatDistance,
+  formatDuration,
+  formatPace,
+  formatSeconds,
+  formatSet,
+  pace,
+  parseDuration,
+  type MetricKey,
+  type TrackingType,
+} from "@/lib/tracking";
 import type { ActiveSet } from "@/types";
 
 interface Props {
@@ -17,13 +30,42 @@ interface Props {
   onRemove?: (index: number) => void;
   /** Etichetta al posto del numero (superset: "A1", "B1") */
   label?: string;
+  /** Cosa si misura: decide i campi della riga */
+  trackingType?: TrackingType;
+  /** Metri del passo: 500 per vogatore e SkiErg, 1000 per il resto */
+  paceBase?: number;
 }
 
-/** Colonne della riga: con l'etichetta del superset la prima è più larga */
-export const setGrid = (wide = false) =>
-  wide
-    ? "grid grid-cols-[1.75rem_minmax(0,1fr)_3.5rem_2.5rem_1.25rem] gap-1.5"
-    : "grid grid-cols-[1.25rem_minmax(0,1fr)_3.5rem_2.5rem_1.25rem] gap-1.5";
+/**
+ * Colonne della riga: numero, uno o due campi, spunta, elimina.
+ * Peso × ripetizioni ha le ripetizioni strette; gli altri due campi sono larghi uguali.
+ */
+export const setGrid = (wide = false, type: TrackingType = "WEIGHT_REPS") => {
+  const first = wide ? "1.75rem" : "1.25rem";
+  const fields = type === "WEIGHT_REPS" ? "minmax(0,1fr)_3.5rem" : "minmax(0,1fr)_minmax(0,1fr)";
+  return `grid grid-cols-[${first}_${fields}_2.5rem_1.25rem] gap-1.5`;
+};
+
+/* Tailwind genera solo classi scritte per intero: le combinazioni usate */
+// grid-cols-[1.25rem_minmax(0,1fr)_3.5rem_2.5rem_1.25rem] grid-cols-[1.75rem_minmax(0,1fr)_3.5rem_2.5rem_1.25rem]
+// grid-cols-[1.25rem_minmax(0,1fr)_minmax(0,1fr)_2.5rem_1.25rem] grid-cols-[1.75rem_minmax(0,1fr)_minmax(0,1fr)_2.5rem_1.25rem]
+
+/** Intestazione delle colonne, uguale alla riga */
+export function SetHeader({ trackingType = "WEIGHT_REPS", wide = false }: { trackingType?: TrackingType; wide?: boolean }) {
+  const fields = TRACKING[trackingType].fields;
+  return (
+    <div className={cn(setGrid(wide, trackingType), "px-1 pt-1 text-[11px] font-medium text-muted-foreground")}>
+      <span className="text-center">#</span>
+      {fields.map((key) => (
+        <span key={key} className={cn("text-center", fields.length === 1 && "col-span-2")}>
+          {FIELD_LABEL[key]}
+        </span>
+      ))}
+      <span className="text-center">Fatta</span>
+      <span />
+    </div>
+  );
+}
 
 const WEIGHT_STEP = 2.5;
 
@@ -36,49 +78,73 @@ const toNumber = (value: string, parse: (v: string) => number) => {
 const formatWeight = (n: number) => (n % 1 === 0 ? n.toString() : n.toFixed(2).replace(/0$/, "").replace(".", ","));
 const formatPlain = (n: number) => n.toString();
 
+/** Come si legge e si scrive ogni campo */
+const FIELD: Record<MetricKey, { parse: (v: string) => number | undefined; format: (n: number) => string; inputMode: "decimal" | "numeric"; placeholder: string; aria: string }> = {
+  weight: { parse: (v) => toNumber(v, parseFloat), format: formatWeight, inputMode: "decimal", placeholder: "kg", aria: "Peso in kg" },
+  reps: { parse: (v) => toNumber(v, (x) => parseInt(x, 10)), format: formatPlain, inputMode: "numeric", placeholder: "reps", aria: "Ripetizioni" },
+  distance: { parse: (v) => toNumber(v, parseFloat), format: formatWeight, inputMode: "decimal", placeholder: "metri", aria: "Distanza in metri" },
+  // "145" diventa 1:45: niente due punti da cercare sulla tastiera
+  duration: { parse: (v) => parseDuration(v) ?? undefined, format: formatDuration, inputMode: "numeric", placeholder: "m:ss", aria: "Tempo (minuti e secondi)" },
+  calories: { parse: (v) => toNumber(v, (x) => parseInt(x, 10)), format: formatPlain, inputMode: "numeric", placeholder: "cal", aria: "Calorie" },
+};
+
 const stepButton =
   "h-9 w-8 shrink-0 flex items-center justify-center rounded-lg text-muted-foreground active:bg-muted touch-manipulation disabled:opacity-30";
 
 const numberInput =
   "w-full min-w-0 text-center text-base font-semibold bg-muted/40 rounded-lg h-9 tabular-nums border-0 outline-none focus:ring-1 focus:ring-primary disabled:bg-transparent [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none";
 
-const DELTA_UNIT: Record<SetDeltaKind, { unit: string; more: string; less: string }> = {
-  volume: { unit: " kg vol.", more: " di volume in più", less: " di volume in meno" },
-  reps: { unit: " rip.", more: " ripetizioni in più", less: " ripetizioni in meno" },
-  weight: { unit: " kg", more: " in più", less: " in meno" },
+/** Unità e lettura per screen reader di ogni differenza */
+const DELTA_TEXT: Record<SetDeltaKind, (d: SetDelta, base: number) => string> = {
+  volume: (d) => `${formatWeight(Math.abs(d.diff))} kg vol.`,
+  reps: (d) => `${Math.abs(d.diff)} rip.`,
+  weight: (d) => `${formatWeight(Math.abs(d.diff))} kg`,
+  time: (d) => formatSeconds(d.diff),
+  distance: (d) => formatDistance(Math.abs(d.diff)),
+  pace: (d, base) => `${formatSeconds(d.diff)}/${base === 1000 ? "km" : `${base} m`}`,
+  calories: (d) => `${Math.abs(d.diff)} cal`,
 };
 
 /**
- * "Scorsa 80 kg × 8" con la differenza rispetto a oggi: il volume (peso × ripetizioni)
- * se ci sono entrambi, così meno peso con più ripetizioni non sembra un calo.
+ * Sotto la serie: il passo (esercizi a metri + tempo) e "Scorsa …" con la
+ * differenza. Verde se va meglio, ambra se va peggio: per il tempo sui
+ * metri fissi meno è meglio, per il plank più è meglio.
  */
-function PreviousHint({ previous, weight, reps }: { previous: LoggedSet; weight?: number; reps?: number }) {
-  if (previous.weight == null && previous.reps == null) return null;
-  const delta = setDelta(previous, { weight, reps });
-  const label = [previous.weight != null ? `${formatWeight(previous.weight)} kg` : null, previous.reps != null ? `× ${previous.reps}` : null]
-    .filter(Boolean)
-    .join(" ");
-  const unit = delta ? DELTA_UNIT[delta.kind] : null;
+function SetHint({
+  previous,
+  set,
+  type,
+  paceBase,
+}: {
+  previous?: LoggedSet;
+  set: ActiveSet;
+  type: TrackingType;
+  paceBase: number;
+}) {
+  const label = previous ? formatSet(type, previous) : "";
+  const delta = previous && label ? setDelta(previous, set, type, paceBase) : null;
+  const currentPace = type === "DISTANCE_TIME" ? pace(set.distance, set.duration, paceBase) : null;
+  if (!label && currentPace == null) return null;
+  const Arrow = delta && delta.diff < 0 ? ArrowDown : ArrowUp;
 
   return (
     <p className="col-start-2 col-span-2 -mt-0.5 flex flex-wrap items-center justify-center gap-x-1.5 text-[11px] leading-tight text-muted-foreground tabular-nums">
-      <span>
-        Scorsa <span className="font-semibold text-foreground/80">{label}</span>
-      </span>
-      {delta && unit && delta.diff < 0 && (
-        <span className="inline-flex items-center whitespace-nowrap font-semibold text-amber-600 dark:text-amber-400">
-          <ArrowDown className="h-3 w-3" aria-hidden />
-          {formatWeight(-delta.diff)}
-          {unit.unit}
-          <span className="sr-only">{unit.less}</span>
+      {currentPace != null && <span className="font-semibold text-foreground/80">{formatPace(currentPace, paceBase)}</span>}
+      {label && (
+        <span>
+          Scorsa <span className="font-semibold text-foreground/80">{label}</span>
         </span>
       )}
-      {delta && unit && delta.diff > 0 && (
-        <span className="inline-flex items-center whitespace-nowrap font-semibold text-success">
-          <ArrowUp className="h-3 w-3" aria-hidden />
-          {formatWeight(delta.diff)}
-          {unit.unit}
-          <span className="sr-only">{unit.more}</span>
+      {delta && delta.better != null && (
+        <span
+          className={cn(
+            "inline-flex items-center whitespace-nowrap font-semibold",
+            delta.better ? "text-success" : "text-amber-600 dark:text-amber-400"
+          )}
+        >
+          <Arrow className="h-3 w-3" aria-hidden />
+          {DELTA_TEXT[delta.kind](delta, paceBase)}
+          <span className="sr-only">{delta.better ? ", meglio dell'ultima volta" : ", peggio dell'ultima volta"}</span>
         </span>
       )}
     </p>
@@ -86,52 +152,94 @@ function PreviousHint({ previous, weight, reps }: { previous: LoggedSet; weight?
 }
 
 /** Campo numerico locale, riallineato quando il valore cambia dallo store */
-function useSyncedField(value: number | undefined, parse: (v: string) => number, format = formatPlain) {
+function useSyncedField(value: number | undefined, key: MetricKey) {
+  const { parse, format } = FIELD[key];
   const [text, setText] = useState(value == null ? "" : format(value));
   useEffect(() => {
-    if ((toNumber(text, parse) ?? null) !== (value ?? null)) setText(value == null ? "" : format(value));
+    if ((parse(text) ?? null) !== (value ?? null)) setText(value == null ? "" : format(value));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [value]);
   return [text, setText] as const;
 }
 
-function SetRowComponent({ exerciseId, set, index, previous, onRemove, label }: Props) {
+/** Un campo della riga; il peso ha i pulsanti −/+ */
+function MetricInput({
+  field,
+  value,
+  locked,
+  suggested,
+  onChange,
+  className,
+}: {
+  field: MetricKey;
+  value: number | undefined;
+  locked: boolean;
+  suggested: boolean;
+  onChange: (value: number | undefined) => void;
+  className?: string;
+}) {
+  const [text, setText] = useSyncedField(value, field);
+  const spec = FIELD[field];
+
+  const input = (
+    <input
+      type="text"
+      inputMode={spec.inputMode}
+      aria-label={spec.aria}
+      value={text}
+      onFocus={(e) => e.target.select()}
+      onChange={(e) => {
+        setText(e.target.value);
+        onChange(spec.parse(e.target.value));
+      }}
+      // Il tempo scritto "145" diventa "1:45" uscendo dal campo
+      onBlur={() => value != null && setText(spec.format(value))}
+      className={cn(numberInput, suggested && "text-muted-foreground/60")}
+      placeholder={spec.placeholder}
+      disabled={locked}
+    />
+  );
+
+  if (field !== "weight") return <div className={cn("min-w-0", className)}>{input}</div>;
+
+  const adjust = (delta: number) => {
+    const next = Math.max(0, (spec.parse(text) ?? 0) + delta);
+    setText(spec.format(next));
+    onChange(next);
+  };
+  return (
+    <div className={cn("flex min-w-0 items-center gap-0.5", className)}>
+      <button type="button" aria-label="Diminuisci peso" className={stepButton} onClick={() => adjust(-WEIGHT_STEP)} disabled={locked}>
+        <Minus className="h-4 w-4" />
+      </button>
+      {input}
+      <button type="button" aria-label="Aumenta peso" className={stepButton} onClick={() => adjust(WEIGHT_STEP)} disabled={locked}>
+        <Plus className="h-4 w-4" />
+      </button>
+    </div>
+  );
+}
+
+function SetRowComponent({ exerciseId, set, index, previous, onRemove, label, trackingType = "WEIGHT_REPS", paceBase = 500 }: Props) {
   const updateSet = useSessionStore((s) => s.updateSet);
   const completeSet = useSessionStore((s) => s.completeSet);
   const uncompleteSet = useSessionStore((s) => s.uncompleteSet);
-  const [weight, setWeight] = useSyncedField(set.weight, parseFloat, formatWeight);
-  const [reps, setReps] = useSyncedField(set.reps, (v) => parseInt(v, 10));
+  const fields = TRACKING[trackingType].fields;
 
   const locked = set.completed;
-  const suggested = set.prefilled && !set.completed;
+  const suggested = !!set.prefilled && !set.completed;
 
   const toggle = () => {
     if (set.completed) {
       uncompleteSet(exerciseId, index);
       return;
     }
-    updateSet(exerciseId, index, {
-      weight: toNumber(weight, parseFloat),
-      reps: toNumber(reps, (v) => parseInt(v, 10)),
-    });
     completeSet(exerciseId, index);
     if ("vibrate" in navigator) navigator.vibrate(30);
   };
 
-  const adjustWeight = (delta: number) => {
-    const next = Math.max(0, (toNumber(weight, parseFloat) ?? 0) + delta);
-    setWeight(formatWeight(next));
-    updateSet(exerciseId, index, { weight: next });
-  };
-
   return (
-    <div
-      className={cn(
-        setGrid(!!label),
-        "items-center rounded-lg px-1 py-1",
-        set.completed && "bg-success/10"
-      )}
-    >
+    <div className={cn(setGrid(!!label, trackingType), "items-center rounded-lg px-1 py-1", set.completed && "bg-success/10")}>
       <span
         className={cn(
           "text-sm font-semibold tabular-nums text-center",
@@ -141,55 +249,17 @@ function SetRowComponent({ exerciseId, set, index, previous, onRemove, label }: 
         {set.type === "WARMUP" ? "W" : label ?? set.setNumber}
       </span>
 
-      <div className="flex items-center gap-0.5 min-w-0">
-        <button
-          type="button"
-          aria-label="Diminuisci peso"
-          className={stepButton}
-          onClick={() => adjustWeight(-WEIGHT_STEP)}
-          disabled={locked}
-        >
-          <Minus className="h-4 w-4" />
-        </button>
-        <input
-          type="text"
-          inputMode="decimal"
-          aria-label="Peso in kg"
-          value={weight}
-          onFocus={(e) => e.target.select()}
-          onChange={(e) => {
-            setWeight(e.target.value);
-            updateSet(exerciseId, index, { weight: toNumber(e.target.value, parseFloat) });
-          }}
-          className={cn(numberInput, suggested && "text-muted-foreground/60")}
-          placeholder="kg"
-          disabled={locked}
+      {fields.map((field) => (
+        <MetricInput
+          key={field}
+          field={field}
+          value={set[field]}
+          locked={locked}
+          suggested={suggested}
+          onChange={(value) => updateSet(exerciseId, index, { [field]: value })}
+          className={fields.length === 1 ? "col-span-2" : undefined}
         />
-        <button
-          type="button"
-          aria-label="Aumenta peso"
-          className={stepButton}
-          onClick={() => adjustWeight(WEIGHT_STEP)}
-          disabled={locked}
-        >
-          <Plus className="h-4 w-4" />
-        </button>
-      </div>
-
-      <input
-        type="text"
-        inputMode="numeric"
-        aria-label="Ripetizioni"
-        value={reps}
-        onFocus={(e) => e.target.select()}
-        onChange={(e) => {
-          setReps(e.target.value);
-          updateSet(exerciseId, index, { reps: toNumber(e.target.value, (v) => parseInt(v, 10)) });
-        }}
-        className={cn(numberInput, suggested && "text-muted-foreground/60")}
-        placeholder="reps"
-        disabled={locked}
-      />
+      ))}
 
       <button
         type="button"
@@ -198,9 +268,7 @@ function SetRowComponent({ exerciseId, set, index, previous, onRemove, label }: 
         aria-label={set.completed ? "Segna la serie come non fatta" : "Segna la serie come fatta"}
         className={cn(
           "h-10 w-10 justify-self-center rounded-full flex items-center justify-center touch-manipulation transition-colors",
-          set.completed
-            ? "bg-success text-success-foreground"
-            : "border-2 border-border text-muted-foreground active:border-success"
+          set.completed ? "bg-success text-success-foreground" : "border-2 border-border text-muted-foreground active:border-success"
         )}
       >
         <Check className="h-4 w-4" />
@@ -219,7 +287,7 @@ function SetRowComponent({ exerciseId, set, index, previous, onRemove, label }: 
         )}
       </div>
 
-      {previous && <PreviousHint previous={previous} weight={set.weight} reps={set.reps} />}
+      <SetHint previous={previous} set={set} type={trackingType} paceBase={paceBase} />
     </div>
   );
 }

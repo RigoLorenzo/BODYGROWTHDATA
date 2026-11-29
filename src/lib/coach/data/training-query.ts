@@ -33,6 +33,10 @@ export interface SetData {
   weight: number | null;
   reps: number | null;
   rpe: number | null;
+  /** metri, secondi, calorie (SkiErg, slitta, plank…) */
+  distance?: number | null;
+  duration?: number | null;
+  calories?: number | null;
 }
 
 export interface ExerciseData {
@@ -41,6 +45,8 @@ export interface ExerciseData {
   primaryMuscle: string | null;
   muscleGroups: string[];
   muscleContributions: unknown;
+  /** Cosa si misura: gli esercizi non di forza non contano come serie per muscolo */
+  trackingType?: string | null;
   sets: SetData[];
 }
 

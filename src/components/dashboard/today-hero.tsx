@@ -10,7 +10,8 @@ import { useServerActiveSession } from "@/hooks/use-workout-session";
 import { useSessionStore } from "@/store/session-store";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn, getMuscleColor, getMuscleLabel } from "@/lib/utils";
-import { repsLabel, setsByMuscle, splitDayName } from "@/lib/plan-format";
+import { setsByMuscle, splitDayName } from "@/lib/plan-format";
+import { formatPlanTarget, trackingOf } from "@/lib/tracking";
 import type { ActiveProgramResponse } from "@/types";
 import { PLAN_PATH } from "@/lib/routes";
 import { primaryActionClass } from "@/components/ui/primary-action";
@@ -255,7 +256,7 @@ function PlanSlab({ active }: { active: ActiveProgramResponse }) {
               </span>
               <span className="min-w-0 flex-1 truncate text-sm">{ex.exercise?.nameIt ?? ex.exercise?.name}</span>
               <span className="font-display text-base font-semibold tabular-nums text-zinc-300">
-                {ex.sets}×{repsLabel(ex.repsMin, ex.repsMax)}
+                {formatPlanTarget(trackingOf(ex.exercise?.trackingType), ex)}
               </span>
             </li>
           ))}

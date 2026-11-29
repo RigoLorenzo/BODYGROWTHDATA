@@ -57,12 +57,13 @@ const mapSet = (ex: ActiveExercise, setIndex: number, fn: (s: ActiveSet) => Acti
 });
 
 /** Serie con dati inseriti dall'utente ma non ancora spuntata */
-export const isFilledUnconfirmed = (s: ActiveSet) =>
-  !s.completed && !s.prefilled && (s.weight != null || s.reps != null);
+const hasValues = (s: ActiveSet) =>
+  s.weight != null || s.reps != null || s.distance != null || s.duration != null || s.calories != null;
+
+export const isFilledUnconfirmed = (s: ActiveSet) => !s.completed && !s.prefilled && hasValues(s);
 
 /** Serie da fare con valori solo proposti (o vuota): può seguire la serie precedente */
-const isSuggestionOrEmpty = (s: ActiveSet) =>
-  !s.completed && (s.prefilled || (s.weight == null && s.reps == null));
+const isSuggestionOrEmpty = (s: ActiveSet) => !s.completed && (s.prefilled || !hasValues(s));
 
 export const useSessionStore = create<SessionState>()(
   persist(
@@ -121,9 +122,10 @@ export const useSessionStore = create<SessionState>()(
 
         updateSet: (exerciseId, setIndex, updates) =>
           update((session) => {
-            // Se peso o ripetizioni arrivano dall'utente, la serie non è più un suggerimento
+            // Se un valore arriva dall'utente, la serie non è più un suggerimento
             const touched =
-              ("weight" in updates || "reps" in updates) && updates.prefilled === undefined
+              (["weight", "reps", "distance", "duration", "calories"] as const).some((k) => k in updates) &&
+              updates.prefilled === undefined
                 ? { prefilled: false }
                 : {};
             return mapExercise(session, exerciseId, (ex) =>
@@ -153,7 +155,15 @@ export const useSessionStore = create<SessionState>()(
                 sets: ex.sets.map((s, i) => {
                   if (i === setIndex) return done;
                   if (i > setIndex && isSuggestionOrEmpty(s)) {
-                    return { ...s, weight: done.weight, reps: done.reps, prefilled: true };
+                    return {
+                      ...s,
+                      weight: done.weight,
+                      reps: done.reps,
+                      distance: done.distance,
+                      duration: done.duration,
+                      calories: done.calories,
+                      prefilled: true,
+                    };
                   }
                   return s;
                 }),

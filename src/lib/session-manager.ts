@@ -2,7 +2,9 @@
 
 import { prisma } from "./prisma";
 import { calculateSessionVolume } from "./volume-calculator";
-import { checkAndSavePersonalRecords } from "./pr-detector";
+import { checkAndSavePersonalRecords, checkTrackedRecords } from "./pr-detector";
+import { isStrengthTracking, trackingOf } from "./tracking";
+import { trackedRecordChecks } from "./tracked-records";
 import { updateUserStreak } from "./streak-calculator";
 import { isAbnormalDuration, resolveEndedAt } from "./session-duration";
 import { estimateSessionDuration } from "./session-duration-server";
@@ -24,7 +26,7 @@ export async function finalizeSession(
       exercises: {
         include: {
           sets: true,
-          exercise: { select: { id: true } },
+          exercise: { select: { id: true, trackingType: true } },
         },
       },
     },
@@ -75,8 +77,16 @@ export async function finalizeSession(
     },
   });
 
-  // Check PRs per exercise
-  const prCandidates = session.exercises.map((ex) => {
+  // Esercizi a metri, tempo, calorie o kg + metri: i loro record
+  for (const ex of session.exercises) {
+    const type = trackingOf(ex.exercise.trackingType);
+    if (isStrengthTracking(type)) continue;
+    const sets = ex.sets.filter((s) => s.type !== "WARMUP");
+    await checkTrackedRecords(userId, sessionId, ex.exerciseId, trackedRecordChecks(type, sets));
+  }
+
+  // Check PRs per exercise (peso × ripetizioni e solo ripetizioni)
+  const prCandidates = session.exercises.filter((ex) => isStrengthTracking(trackingOf(ex.exercise.trackingType))).map((ex) => {
     const workingSets = ex.sets.filter((s) => s.type !== "WARMUP" && s.weight && s.reps);
     const maxWeight = workingSets.length ? Math.max(...workingSets.map((s) => s.weight ?? 0)) : 0;
     const maxReps = workingSets.length ? Math.max(...workingSets.map((s) => s.reps ?? 0)) : 0;

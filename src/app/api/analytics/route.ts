@@ -6,6 +6,8 @@ import { weekOverview } from "@/lib/overview";
 import { startOfWeek, endOfWeek, subWeeks, subDays, differenceInDays, format } from "date-fns";
 import { it } from "date-fns/locale";
 import { clampInt, parseInstant } from "@/lib/query-params";
+import { isStrengthTracking, trackingOf } from "@/lib/tracking";
+import { conditioningTotals } from "@/lib/conditioning";
 import {
   accumulateMuscleSets,
   countWorkingSets,
@@ -56,7 +58,7 @@ export async function GET(req: Request) {
       include: {
         exercises: {
           include: {
-            exercise: { select: { primaryMuscle: true, muscleGroups: true, muscleContributions: true } },
+            exercise: { select: { primaryMuscle: true, muscleGroups: true, muscleContributions: true, trackingType: true } },
             sets: {
               where: { type: { not: "WARMUP" } },
               select: { weight: true, reps: true, rpe: true, type: true },
@@ -87,6 +89,26 @@ export async function GET(req: Request) {
     return NextResponse.json(result);
   }
 
+  if (type === "conditioning") {
+    // Esercizi a metri, tempo o calorie nel periodo [from, to): totali per esercizio
+    const weeks = clampInt(searchParams.get("weeks"), 8, 1, 520);
+    const from = parseInstant(searchParams.get("from")) ?? subWeeks(new Date(), weeks);
+    const to = parseInstant(searchParams.get("to"));
+    const rows = await prisma.workoutExercise.findMany({
+      where: {
+        session: { userId, status: "COMPLETED", startedAt: { gte: from, ...(to ? { lt: to } : {}) } },
+        exercise: { trackingType: { notIn: ["WEIGHT_REPS", "REPS"] } },
+      },
+      select: {
+        exerciseId: true,
+        sessionId: true,
+        exercise: { select: { name: true, nameIt: true, trackingType: true } },
+        sets: { where: { type: { not: "WARMUP" } }, select: { distance: true, duration: true, calories: true, weight: true } },
+      },
+    });
+    return NextResponse.json(conditioningTotals(rows));
+  }
+
   if (type === "muscle-stats") {
     // Intervallo [from, to) dal periodo scelto nel client, altrimenti le ultime N settimane
     const weeks = clampInt(searchParams.get("weeks"), 8, 1, 520);
@@ -97,7 +119,7 @@ export async function GET(req: Request) {
       include: {
         exercises: {
           include: {
-            exercise: { select: { primaryMuscle: true, muscleGroups: true, muscleContributions: true } },
+            exercise: { select: { primaryMuscle: true, muscleGroups: true, muscleContributions: true, trackingType: true } },
             sets: {
               where: { type: { not: "WARMUP" } },
               select: { volume: true, reps: true, weight: true, rpe: true, type: true },
@@ -128,7 +150,8 @@ export async function GET(req: Request) {
         accumulateMuscleSets(muscleData, ex.exercise, ex.sets);
 
         const muscle = ex.exercise.primaryMuscle;
-        if (!muscle) continue;
+        // SkiErg, slitta, plank: lavoro di condizionamento, non serie di forza per il muscolo
+        if (!muscle || !isStrengthTracking(trackingOf(ex.exercise.trackingType))) continue;
         if (!stats[muscle]) {
           stats[muscle] = {
             totalSets: 0,
@@ -183,7 +206,7 @@ export async function GET(req: Request) {
         totalVolume: true,
         exercises: {
           select: {
-            exercise: { select: { primaryMuscle: true, muscleGroups: true, muscleContributions: true } },
+            exercise: { select: { primaryMuscle: true, muscleGroups: true, muscleContributions: true, trackingType: true } },
             sets: {
               where: { type: { not: "WARMUP" } },
               select: { weight: true, reps: true, rpe: true, type: true },

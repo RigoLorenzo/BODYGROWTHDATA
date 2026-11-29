@@ -12,6 +12,10 @@ export const programExerciseSchema = z
     rpe: z.number().min(1).max(10).nullish(),
     restSeconds: z.number().int().min(0).max(600).default(90),
     notes: z.string().trim().max(300).nullish(),
+    /** Obiettivo per serie degli esercizi a distanza, tempo o calorie (es. SkiErg 500 m) */
+    targetDistance: z.number().positive().max(100_000).nullish(),
+    targetDuration: z.number().int().positive().max(36_000).nullish(),
+    targetCalories: z.number().int().positive().max(2_000).nullish(),
   })
   .refine((ex) => ex.repsMax >= ex.repsMin, { message: "repsMax deve essere ≥ repsMin", path: ["repsMax"] });
 

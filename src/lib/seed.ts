@@ -1,4 +1,4 @@
-import { PrismaClient, ExerciseCategory, MuscleGroup, Equipment } from "@prisma/client";
+import { PrismaClient, ExerciseCategory, TrackingType, MuscleGroup, Equipment } from "@prisma/client";
 import { prisma as defaultPrisma } from "./prisma";
 import { exerciseLibrary } from "./exercise-library";
 
@@ -85,6 +85,7 @@ export async function seedDatabase(
       nameIt: ex.nameIt,
       aliases: Array.from(new Set([...ex.aliases, ex.nameIt.toLowerCase()])),
       category: ex.category as ExerciseCategory,
+      trackingType: ex.trackingType as TrackingType,
       muscleGroups: ex.muscleGroups as MuscleGroup[],
       primaryMuscle: ex.primaryMuscle as MuscleGroup,
       equipment: ex.equipment as Equipment[],

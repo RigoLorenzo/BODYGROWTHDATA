@@ -15,7 +15,7 @@ const MUSCLES = [
 ];
 
 interface Props {
-  onSelect: (exercise: { id: string; name: string; nameIt?: string | null }) => void;
+  onSelect: (exercise: { id: string; name: string; nameIt?: string | null; trackingType?: string }) => void;
   onClose: () => void;
 }
 
@@ -171,7 +171,7 @@ export function ExerciseSelector({ onSelect, onClose }: Props) {
           {exercises?.map((exercise: ExerciseSearchResult) => (
             <div key={exercise.id} className="flex items-center gap-1">
               <button
-                onClick={() => onSelect({ id: exercise.id, name: exercise.name, nameIt: exercise.nameIt })}
+                onClick={() => onSelect({ id: exercise.id, name: exercise.name, nameIt: exercise.nameIt, trackingType: exercise.trackingType })}
                 className="flex-1 text-left p-3 rounded-xl hover:bg-muted/50 active:scale-[0.99] transition-all"
               >
                 <div className="flex items-start justify-between gap-3">

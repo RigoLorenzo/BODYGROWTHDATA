@@ -1,4 +1,5 @@
 import type { LoggedSet } from "./progression";
+import { isSetLogged, targetMetrics, trackingOf, type SetMetrics } from "./tracking";
 import type { ActiveExercise, ActiveSet } from "@/types";
 
 export type ExerciseHistory = Record<
@@ -18,11 +19,16 @@ export interface ExerciseSeed {
   exerciseId: string;
   exerciseName: string;
   exerciseNameIt?: string | null;
+  /** Cosa si misura (default peso × ripetizioni) */
+  trackingType?: string | null;
   orderIndex: number;
   restSeconds?: number;
   sets?: number;
   repsMin?: number;
   repsMax?: number;
+  targetDistance?: number | null;
+  targetDuration?: number | null;
+  targetCalories?: number | null;
   notes?: string;
   fromPlan?: boolean;
 }
@@ -43,24 +49,40 @@ export async function fetchExerciseHistory(ids: string[], programDayId?: string)
   }
 }
 
+/** Solo i valori presenti, senza null: è il formato delle serie in allenamento */
+function proposalValues(s: SetMetrics): Pick<ActiveSet, "weight" | "reps" | "distance" | "duration" | "calories"> {
+  const out: Pick<ActiveSet, "weight" | "reps" | "distance" | "duration" | "calories"> = {};
+  for (const key of ["weight", "reps", "distance", "duration", "calories"] as const) {
+    const v = s[key];
+    if (v != null) out[key] = v;
+  }
+  return out;
+}
+
 /**
  * Esercizio pronto per l'allenamento: le serie sono già compilate con i
  * numeri dell'ultima volta, serie per serie, in grigio finché non le
  * confermi. Nessun consiglio di carico: decidi tu.
  */
 export function buildActiveExercise(seed: ExerciseSeed, history?: ExerciseHistory[string]): ActiveExercise {
+  const trackingType = trackingOf(seed.trackingType);
   const last = history?.sets ?? [];
   const count = Math.max(1, seed.sets ?? last.length ?? 1);
-  const logged = last.filter((s): s is { weight: number; reps: number } => (s.weight ?? 0) > 0 && (s.reps ?? 0) > 0);
+  // Peso × ripetizioni: solo le serie con entrambi (come sempre); gli altri tipi secondo i loro campi
+  const logged = last.filter((s) =>
+    trackingType === "WEIGHT_REPS" ? (s.weight ?? 0) > 0 && (s.reps ?? 0) > 0 : isSetLogged(trackingType, s)
+  );
+  // Senza storico, l'obiettivo del piano (es. 500 m) come proposta
+  const target = targetMetrics(trackingType, seed);
 
   const sets: ActiveSet[] = Array.from({ length: count }, (_, i) => {
     // Oltre le serie dell'ultima volta si ripete l'ultima
-    const proposal = logged.length ? logged[Math.min(i, logged.length - 1)] : null;
+    const proposal: SetMetrics | null = logged.length ? logged[Math.min(i, logged.length - 1)] : target;
     return {
       setNumber: i + 1,
       type: "WORKING",
       completed: false,
-      ...(proposal ? { weight: proposal.weight, reps: proposal.reps, prefilled: true } : {}),
+      ...(proposal ? { ...proposalValues(proposal), prefilled: true } : {}),
     };
   });
 
@@ -69,12 +91,16 @@ export function buildActiveExercise(seed: ExerciseSeed, history?: ExerciseHistor
     exerciseId: seed.exerciseId,
     exerciseName: seed.exerciseName,
     exerciseNameIt: seed.exerciseNameIt ?? null,
+    ...(trackingType !== "WEIGHT_REPS" ? { trackingType } : {}),
     orderIndex: seed.orderIndex,
     restTimerSeconds: seed.restSeconds ?? 90,
     fromPlan: seed.fromPlan,
     targetSets: seed.sets,
     targetRepsMin: seed.repsMin,
     targetRepsMax: seed.repsMax,
+    ...(seed.targetDistance ? { targetDistance: seed.targetDistance } : {}),
+    ...(seed.targetDuration ? { targetDuration: seed.targetDuration } : {}),
+    ...(seed.targetCalories ? { targetCalories: seed.targetCalories } : {}),
     // Senza nota del piano resta quella dell'ultima volta, finché non la cambi
     notes: seed.notes ?? history?.notes ?? undefined,
     lastSets: last.length ? last : undefined,

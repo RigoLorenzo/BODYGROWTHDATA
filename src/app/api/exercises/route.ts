@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { z } from "zod";
+import { TRACKING_TYPES } from "@/lib/tracking";
 import type { MuscleGroup, Equipment } from "@prisma/client";
 
 export async function GET(req: Request) {
@@ -46,6 +47,7 @@ export async function GET(req: Request) {
       nameIt: true,
       aliases: true,
       category: true,
+      trackingType: true,
       muscleGroups: true,
       primaryMuscle: true,
       equipment: true,
@@ -63,6 +65,7 @@ const createExerciseSchema = z.object({
   primaryMuscle: z.string().min(1),
   muscleGroups: z.array(z.string()).default([]),
   category: z.enum(["COMPOUND", "ISOLATION", "CARDIO", "STRETCHING"]).default("COMPOUND"),
+  trackingType: z.enum(TRACKING_TYPES).default("WEIGHT_REPS"),
   equipment: z.array(z.string()).default([]),
 });
 
@@ -82,6 +85,7 @@ export async function POST(req: Request) {
       primaryMuscle: data.primaryMuscle as MuscleGroup,
       muscleGroups: muscleGroups as MuscleGroup[],
       category: data.category as never,
+      trackingType: data.trackingType,
       equipment: data.equipment as Equipment[],
       isCustom: true,
       isPublic: false,
@@ -93,6 +97,7 @@ export async function POST(req: Request) {
       nameIt: true,
       aliases: true,
       category: true,
+      trackingType: true,
       muscleGroups: true,
       primaryMuscle: true,
       equipment: true,

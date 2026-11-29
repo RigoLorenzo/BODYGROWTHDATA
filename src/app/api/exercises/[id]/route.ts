@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { z } from "zod";
+import { TRACKING_TYPES } from "@/lib/tracking";
 import type { MuscleGroup, Equipment } from "@prisma/client";
 
 interface Params {
@@ -15,6 +16,7 @@ const updateSchema = z.object({
   primaryMuscle: z.string().optional(),
   muscleGroups: z.array(z.string()).optional(),
   category: z.enum(["COMPOUND", "ISOLATION", "CARDIO", "STRETCHING"]).optional(),
+  trackingType: z.enum(TRACKING_TYPES).optional(),
   equipment: z.array(z.string()).optional(),
 });
 
@@ -44,9 +46,10 @@ export async function PATCH(req: Request, { params }: Params) {
       ...(muscleGroups && { muscleGroups: muscleGroups as MuscleGroup[] }),
       ...(data.category && { category: data.category as never }),
       ...(data.equipment && { equipment: data.equipment as Equipment[] }),
+      ...(data.trackingType && { trackingType: data.trackingType }),
     },
     select: {
-      id: true, name: true, nameIt: true, aliases: true, category: true,
+      id: true, name: true, nameIt: true, aliases: true, category: true, trackingType: true,
       muscleGroups: true, primaryMuscle: true, equipment: true,
       difficulty: true, isCustom: true,
     },

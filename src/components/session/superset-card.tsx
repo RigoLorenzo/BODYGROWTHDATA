@@ -13,13 +13,23 @@ import { useSessionStore } from "@/store/session-store";
 import type { ActiveExercise } from "@/types";
 import { lastTimeLabel, newSetFor } from "./exercise-card";
 import { ExerciseNote } from "./exercise-note";
-import { SetRow, setGrid } from "./set-row";
+import { SetHeader, SetRow } from "./set-row";
+import { formatPlanTarget, isStrengthTracking, paceBase } from "@/lib/tracking";
 
 const LETTERS = ["A", "B"] as const;
 
+const typeOf = (ex: ActiveExercise) => ex.trackingType ?? "WEIGHT_REPS";
+
 const target = (ex: ActiveExercise) =>
   ex.targetSets
-    ? `${ex.targetSets}×${ex.targetRepsMin === ex.targetRepsMax ? ex.targetRepsMin : `${ex.targetRepsMin}-${ex.targetRepsMax}`}`
+    ? formatPlanTarget(typeOf(ex), {
+        sets: ex.targetSets,
+        repsMin: ex.targetRepsMin,
+        repsMax: ex.targetRepsMax,
+        targetDistance: ex.targetDistance,
+        targetDuration: ex.targetDuration,
+        targetCalories: ex.targetCalories,
+      })
     : null;
 
 function Letter({ which }: { which: 0 | 1 }) {
@@ -39,18 +49,19 @@ function Letter({ which }: { which: 0 | 1 }) {
 /** Nota e serie dell'ultima volta di un esercizio della coppia */
 function ExerciseContext({ exercise, which }: { exercise: ActiveExercise; which: 0 | 1 }) {
   const last = lastTimeLabel(exercise);
+  const summary = exercise.lastSets ? formatLoggedSets(exercise.lastSets, typeOf(exercise)) : "";
   return (
     <div className="space-y-0.5 border-l-2 border-border/60 pl-2">
       <p className="flex items-center gap-1.5 text-xs font-semibold">
         <Letter which={which} /> <span className="truncate">{exercise.exerciseNameIt || exercise.exerciseName}</span>
       </p>
       <ExerciseNote exercise={exercise} />
-      {exercise.lastSets && (
+      {summary && (
         <p className="flex items-start gap-1.5 px-1 text-xs text-muted-foreground">
           <History className="mt-0.5 h-3 w-3 shrink-0 text-primary/70" aria-hidden />
           <span>
             Ultima volta{last ? ` (${last})` : ""}:{" "}
-            <span className="font-semibold text-foreground">{formatLoggedSets(exercise.lastSets)}</span>
+            <span className="font-semibold text-foreground">{summary}</span>
           </span>
         </p>
       )}
@@ -80,10 +91,16 @@ function SupersetCardComponent({ first, second, expanded, onToggle, onFinished }
   const all = [...first.sets, ...second.sets];
   const done = all.filter((s) => s.completed).length;
   const allDone = all.length > 0 && done === all.length;
+  // Volume in kg solo degli esercizi di carico (in un circuito ibrido c'è anche lo SkiErg)
   const volume = pair.reduce(
-    (sum, ex) => sum + calculateExerciseVolume(ex.sets.filter((s) => s.completed).map((s) => ({ weight: s.weight, reps: s.reps, type: s.type, rpe: s.rpe }))),
+    (sum, ex) =>
+      isStrengthTracking(typeOf(ex))
+        ? sum + calculateExerciseVolume(ex.sets.filter((s) => s.completed).map((s) => ({ weight: s.weight, reps: s.reps, type: s.type, rpe: s.rpe })))
+        : sum,
     0
   );
+  // Stesso tipo di misura: un'intestazione sola; tipi diversi: parlano i segnaposto (kg, metri, m:ss)
+  const sameType = typeOf(first) === typeOf(second);
 
   // Finito il giro completo, si apre l'esercizio successivo
   const wasDone = useRef(allDone);
@@ -151,13 +168,7 @@ function SupersetCardComponent({ first, second, expanded, onToggle, onFinished }
               <ExerciseContext key={ex.id} exercise={ex} which={i as 0 | 1} />
             ))}
 
-            <div className={cn(setGrid(true), "px-1 pt-1 text-[11px] font-medium text-muted-foreground")}>
-              <span className="text-center">#</span>
-              <span className="text-center">Peso (kg)</span>
-              <span className="text-center">Reps</span>
-              <span className="text-center">Fatta</span>
-              <span />
-            </div>
+            {sameType && <SetHeader trackingType={typeOf(first)} wide />}
 
             <div className="space-y-1">
               {interleave(first.sets.length, second.sets.length).map(({ which, index }) => {
@@ -171,6 +182,8 @@ function SupersetCardComponent({ first, second, expanded, onToggle, onFinished }
                       previous={ex.lastSets?.[index]}
                       onRemove={which === 0 ? removeFirst : removeSecond}
                       label={`${LETTERS[which]}${index + 1}`}
+                      trackingType={typeOf(ex)}
+                      paceBase={paceBase(ex.exerciseName)}
                     />
                   </div>
                 );

@@ -151,11 +151,20 @@ export interface ShareMetric {
  */
 export function shareMetrics(stats: WorkoutShareStats): ShareMetric[] {
   const volume = splitTonnage(stats.tonnage);
+  const meters: ShareMetric = { label: "Metri", value: formatNumberIt(stats.distance), unit: "m" };
+  const exercises: ShareMetric = { label: "Esercizi", value: formatNumberIt(stats.exerciseCount) };
+  const reps: ShareMetric = { label: "Ripetizioni", value: formatNumberIt(stats.reps) };
+  // Senza pesi (SkiErg, slitta, corsa sul tapis) i metri prendono il posto del volume
+  const second: ShareMetric =
+    stats.tonnage > 0 ? { label: "Volume", value: volume.value, unit: volume.unit } : stats.distance > 0 ? meters : exercises;
+  // Le ripetizioni se ci sono; in una seduta ibrida senza ripetizioni i metri
+  const fourth: ShareMetric =
+    stats.reps > 0 ? reps : stats.tonnage > 0 && stats.distance > 0 ? meters : second === exercises ? reps : exercises;
   return [
     { label: "Durata", value: stats.durationSeconds ? formatShareDuration(stats.durationSeconds) : "—" },
-    stats.tonnage > 0 ? { label: "Volume", value: volume.value, unit: volume.unit } : { label: "Esercizi", value: formatNumberIt(stats.exerciseCount) },
+    second,
     { label: "Serie", value: formatNumberIt(stats.workingSets) },
-    { label: "Ripetizioni", value: formatNumberIt(stats.reps) },
+    fourth,
   ];
 }
 

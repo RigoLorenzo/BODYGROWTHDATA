@@ -1,3 +1,5 @@
+import type { TrackingType } from "@/lib/tracking";
+import type { LoggedSet } from "@/lib/progression";
 import type { Session, User, WorkoutSession, Exercise, Set, WorkoutExercise, PersonalRecord } from "@prisma/client";
 
 export type { Session, User };
@@ -28,6 +30,8 @@ export interface ExerciseSearchResult {
   equipment: string[];
   difficulty: number;
   isCustom: boolean;
+  /** Cosa si misura: peso × ripetizioni, metri + tempo… (lib/tracking) */
+  trackingType?: string;
 }
 
 export interface AnalyticsOverview {
@@ -62,16 +66,22 @@ export interface ActiveExercise {
   exerciseId: string;
   exerciseName: string;
   exerciseNameIt?: string | null;
+  /** Cosa si misura (lib/tracking); assente = peso × ripetizioni */
+  trackingType?: TrackingType;
   orderIndex: number;
   restTimerSeconds: number;
   fromPlan?: boolean;
   targetSets?: number;
   targetRepsMin?: number;
   targetRepsMax?: number;
+  /** Obiettivo per serie degli esercizi a distanza, tempo o calorie */
+  targetDistance?: number;
+  targetDuration?: number;
+  targetCalories?: number;
   /** Nota dell'esercizio: dal piano o dall'ultima volta, modificabile in allenamento */
   notes?: string;
   /** Serie di lavoro dell'ultima volta che hai fatto l'esercizio */
-  lastSets?: { weight: number | null; reps: number | null }[];
+  lastSets?: LoggedSet[];
   /** Data di quelle serie (ISO) */
   lastDate?: string;
   /** true se vengono dall'ultima volta che hai fatto lo stesso giorno del piano */
@@ -91,6 +101,11 @@ export interface ActiveSet {
   reps?: number;
   rpe?: number;
   tempo?: string;
+  /** metri */
+  distance?: number;
+  /** secondi */
+  duration?: number;
+  calories?: number;
   completed: boolean;
   /** Quando è stata spuntata (ISO): serve a capire se l'allenamento è stato dimenticato aperto */
   completedAt?: string;
@@ -104,7 +119,10 @@ export interface PlanExercise {
   repsMax: number;
   restSeconds?: number;
   notes?: string | null;
-  exercise: { id: string; name: string; nameIt?: string | null; primaryMuscle: string | null } | null;
+  targetDistance?: number | null;
+  targetDuration?: number | null;
+  targetCalories?: number | null;
+  exercise: { id: string; name: string; nameIt?: string | null; primaryMuscle: string | null; trackingType?: string } | null;
 }
 
 /** Giorno del piano di allenamento */
@@ -141,13 +159,16 @@ export interface ServerActiveSession {
     exerciseId: string;
     orderIndex: number;
     restTimerSeconds: number;
-    exercise: { id: string; name: string; nameIt: string | null };
+    exercise: { id: string; name: string; nameIt: string | null; trackingType?: string };
     sets: {
       setNumber: number;
       type: string;
       weight: number | null;
       reps: number | null;
       rpe: number | null;
+      distance?: number | null;
+      duration?: number | null;
+      calories?: number | null;
     }[];
   }[];
 }

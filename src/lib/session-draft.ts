@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { ActiveSession } from "@/types";
+import { TRACKING_TYPES } from "./tracking";
 
 const num = z.number().finite();
 
@@ -9,6 +10,9 @@ const draftSetSchema = z.object({
   weight: num.min(0).max(1000).nullish(),
   reps: z.number().int().min(0).max(1000).nullish(),
   rpe: num.min(1).max(10).nullish(),
+  distance: num.min(0).max(1_000_000).nullish(),
+  duration: z.number().int().min(0).max(86_400).nullish(),
+  calories: z.number().int().min(0).max(10_000).nullish(),
   completed: z.boolean(),
   prefilled: z.boolean().optional(),
   completedAt: z.string().max(40).optional(),
@@ -19,14 +23,29 @@ const draftExerciseSchema = z.object({
   exerciseId: z.string().max(60),
   exerciseName: z.string().max(200),
   exerciseNameIt: z.string().max(200).nullish(),
+  trackingType: z.enum(TRACKING_TYPES).optional(),
   orderIndex: z.number().int().min(0).max(100),
   restTimerSeconds: z.number().int().min(0).max(3600),
   fromPlan: z.boolean().optional(),
   targetSets: z.number().int().optional(),
   targetRepsMin: z.number().int().optional(),
   targetRepsMax: z.number().int().optional(),
+  targetDistance: num.optional(),
+  targetDuration: z.number().int().optional(),
+  targetCalories: z.number().int().optional(),
   notes: z.string().max(300).optional(),
-  lastSets: z.array(z.object({ weight: num.nullable(), reps: num.nullable() })).max(30).optional(),
+  lastSets: z
+    .array(
+      z.object({
+        weight: num.nullable(),
+        reps: num.nullable(),
+        distance: num.nullish(),
+        duration: num.nullish(),
+        calories: num.nullish(),
+      })
+    )
+    .max(30)
+    .optional(),
   lastDate: z.string().max(40).optional(),
   lastSameDay: z.boolean().optional(),
   supersetWith: z.string().max(120).optional(),
@@ -45,12 +64,15 @@ export const draftFromSession = (session: ActiveSession): SessionDraft => ({
   programDayName: session.programDayName,
   exercises: session.exercises.map((ex) => ({
     ...ex,
-    sets: ex.sets.map(({ setNumber, type, weight, reps, rpe, completed, prefilled, completedAt }) => ({
+    sets: ex.sets.map(({ setNumber, type, weight, reps, rpe, distance, duration, calories, completed, prefilled, completedAt }) => ({
       setNumber,
       type,
       weight,
       reps,
       rpe,
+      distance,
+      duration,
+      calories,
       completed,
       prefilled,
       completedAt,
@@ -77,6 +99,9 @@ export function sessionFromDraft(
         weight: s.weight ?? undefined,
         reps: s.reps ?? undefined,
         rpe: s.rpe ?? undefined,
+        distance: s.distance ?? undefined,
+        duration: s.duration ?? undefined,
+        calories: s.calories ?? undefined,
       })),
     })),
   };

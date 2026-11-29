@@ -19,7 +19,7 @@ export async function GET() {
       exercises: {
         orderBy: { orderIndex: "asc" },
         include: {
-          exercise: { select: { id: true, name: true, nameIt: true } },
+          exercise: { select: { id: true, name: true, nameIt: true, trackingType: true } },
           sets: { orderBy: { setNumber: "asc" } },
         },
       },

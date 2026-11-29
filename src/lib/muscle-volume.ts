@@ -1,3 +1,4 @@
+import { isStrengthTracking, trackingOf } from "./tracking";
 /**
  * Muscle Volume: le serie di lavoro attribuite ai singoli muscoli.
  *
@@ -23,6 +24,8 @@ export interface ExerciseLike {
   muscleGroups?: string[] | null;
   /** Override configurabile per esercizio (Exercise.muscleContributions) */
   muscleContributions?: unknown;
+  /** SkiErg, slitta, plank…: non contano come serie di forza per il muscolo */
+  trackingType?: string | null;
 }
 
 export interface WorkingSetLike {
@@ -109,6 +112,7 @@ export function accumulateMuscleSets(
   exercise: ExerciseLike,
   sets: WorkingSetLike[]
 ): Record<string, MuscleSetTotals> {
+  if (!isStrengthTracking(trackingOf(exercise.trackingType))) return into;
   const contributions = getMuscleContributions(exercise);
   const working = sets.filter(isWorkingSet);
   if (working.length === 0) return into;

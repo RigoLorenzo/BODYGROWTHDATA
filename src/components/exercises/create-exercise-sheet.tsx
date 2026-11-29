@@ -9,6 +9,7 @@ import { X, Trash2 } from "lucide-react";
 import { getMuscleColor, getMuscleLabel, getEquipmentLabel, cn } from "@/lib/utils";
 import { useCreateExercise, useUpdateExercise, useDeleteExercise } from "@/hooks/use-workout-session";
 import type { ExerciseSearchResult } from "@/types";
+import { TRACKING, TRACKING_TYPES, trackingOf, type TrackingType } from "@/lib/tracking";
 
 const MUSCLES = [
   "CHEST", "BACK", "SHOULDERS", "BICEPS", "TRICEPS",
@@ -40,6 +41,7 @@ export function CreateExerciseSheet({ exercise, onClose }: Props) {
   const [primaryMuscle, setPrimaryMuscle] = useState(exercise?.primaryMuscle ?? "");
   const [muscleGroups, setMuscleGroups] = useState<string[]>(exercise?.muscleGroups ?? []);
   const [category, setCategory] = useState(exercise?.category ?? "COMPOUND");
+  const [trackingType, setTrackingType] = useState<TrackingType>(trackingOf(exercise?.trackingType));
   const [equipment, setEquipment] = useState<string[]>(exercise?.equipment ?? []);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [viewport, setViewport] = useState<{ height: number; offsetTop: number } | null>(null);
@@ -84,6 +86,7 @@ export function CreateExerciseSheet({ exercise, onClose }: Props) {
       primaryMuscle,
       muscleGroups: Array.from(new Set([primaryMuscle, ...muscleGroups])),
       category,
+      trackingType,
       equipment,
     };
     if (isEdit && exercise) {
@@ -223,6 +226,30 @@ export function CreateExerciseSheet({ exercise, onClose }: Props) {
                   )}
                 >
                   {cat.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Cosa si misura: decide i campi della serie in allenamento */}
+          <div className="space-y-2">
+            <Label>Cosa misuri</Label>
+            <div className="grid grid-cols-2 gap-1.5">
+              {TRACKING_TYPES.map((type) => (
+                <button
+                  key={type}
+                  type="button"
+                  onClick={() => setTrackingType(type)}
+                  aria-pressed={trackingType === type}
+                  className={cn(
+                    "rounded-xl border px-3 py-2 text-left transition-colors",
+                    trackingType === type
+                      ? "bg-primary text-primary-foreground border-transparent"
+                      : "border-border text-muted-foreground hover:border-foreground"
+                  )}
+                >
+                  <span className="block text-xs font-semibold">{TRACKING[type].label}</span>
+                  <span className="block text-[11px] opacity-80">{TRACKING[type].example}</span>
                 </button>
               ))}
             </div>
