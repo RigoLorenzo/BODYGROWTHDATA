@@ -10,7 +10,7 @@
  */
 import { pace, type SetMetrics, type TrackingType } from "./tracking";
 
-export type SetDeltaKind = "volume" | "reps" | "weight" | "time" | "distance" | "pace" | "calories";
+export type SetDeltaKind = "volume" | "reps" | "weight" | "time" | "distance" | "pace" | "calories" | "calorieRate";
 
 export interface SetDelta {
   kind: SetDeltaKind;
@@ -51,10 +51,10 @@ function amountAndTime(
   if (amounts && times) {
     if (amount === prevAmount) return delta("time", time! - prevTime!, true);
     if (time === prevTime) return delta(kind, amount! - prevAmount!);
-    // Quantità e tempo diversi: il ritmo (secondi ogni `base` metri, o per caloria)
-    const before = kind === "distance" ? pace(prevAmount, prevTime, base)! : prevTime! / prevAmount!;
-    const now = kind === "distance" ? pace(amount, time, base)! : time! / amount!;
-    return delta("pace", now - before, true);
+    // Quantità e tempo diversi: il ritmo. Metri: secondi ogni `base` metri (meno è meglio);
+    // calorie: calorie al minuto (più è meglio)
+    if (kind === "calories") return delta("calorieRate", (amount! / time! - prevAmount! / prevTime!) * 60);
+    return delta("pace", pace(amount, time, base)! - pace(prevAmount, prevTime, base)!, true);
   }
   if (amounts) return delta(kind, amount! - prevAmount!);
   return null;

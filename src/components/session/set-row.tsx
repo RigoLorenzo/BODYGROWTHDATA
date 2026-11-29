@@ -103,6 +103,7 @@ const DELTA_TEXT: Record<SetDeltaKind, (d: SetDelta, base: number) => string> = 
   distance: (d) => formatDistance(Math.abs(d.diff)),
   pace: (d, base) => `${formatSeconds(d.diff)}/${base === 1000 ? "km" : `${base} m`}`,
   calories: (d) => `${Math.abs(d.diff)} cal`,
+  calorieRate: (d) => `${formatWeight(Math.round(Math.abs(d.diff) * 10) / 10)} cal/min`,
 };
 
 /**

@@ -69,6 +69,15 @@ describe("setDelta: altri tipi", () => {
     });
   });
 
+  it("calorie e tempo diversi: calorie al minuto, più è meglio", () => {
+    // 20 cal in 1:00 = 20 cal/min; 30 cal in 2:00 = 15 cal/min
+    expect(setDelta({ calories: 20, duration: 60 }, { calories: 30, duration: 120 }, "CALORIES_TIME")).toEqual({
+      kind: "calorieRate",
+      diff: -5,
+      better: false,
+    });
+  });
+
   it("solo tempo: più a lungo è meglio", () => {
     expect(setDelta({ duration: 60 }, { duration: 75 }, "TIME")).toEqual({ kind: "time", diff: 15, better: true });
   });

@@ -87,7 +87,9 @@ export async function finalizeSession(
 
   // Check PRs per exercise (peso × ripetizioni e solo ripetizioni)
   const prCandidates = session.exercises.filter((ex) => isStrengthTracking(trackingOf(ex.exercise.trackingType))).map((ex) => {
-    const workingSets = ex.sets.filter((s) => s.type !== "WARMUP" && s.weight && s.reps);
+    // Solo ripetizioni (burpee, esercizi a corpo libero): il peso non c'è e non serve
+    const repsOnly = trackingOf(ex.exercise.trackingType) === "REPS";
+    const workingSets = ex.sets.filter((s) => s.type !== "WARMUP" && (repsOnly || s.weight) && s.reps);
     const maxWeight = workingSets.length ? Math.max(...workingSets.map((s) => s.weight ?? 0)) : 0;
     const maxReps = workingSets.length ? Math.max(...workingSets.map((s) => s.reps ?? 0)) : 0;
     const volume = workingSets.reduce((sum, s) => sum + (s.weight ?? 0) * (s.reps ?? 0), 0);
