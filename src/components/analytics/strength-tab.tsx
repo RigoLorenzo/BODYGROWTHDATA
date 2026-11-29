@@ -11,7 +11,7 @@ import type { WeeklyAnalytics } from "@/types";
 import { compareContext } from "./compare";
 import { formatDecimal, formatHours } from "./format";
 import { PeriodBar, PeriodSwipe, firstActivity } from "./period-bar";
-import { MetricTiles, TrendChart, type PeriodMetric } from "./period-metrics";
+import { MetricTiles, TrendChart, periodDays, type PeriodMetric } from "./period-metrics";
 import { usePeriodSelection } from "./period-picker";
 import { LIFTED } from "./metrics";
 import type { TrainingStyle } from "@/lib/training-style";
@@ -93,6 +93,7 @@ const GYM_SESSIONS: PeriodMetric = {
   parts: (t) => ({ primary: t.gym }),
   caption: (v) => formatDecimal(v),
   unit: "allenamenti",
+  perDay: true,
 };
 
 const SETS: PeriodMetric = {
@@ -275,6 +276,7 @@ export function StrengthTab({ style }: { style?: TrainingStyle | null } = {}) {
           current={current}
           previous={period === "all" ? null : previous}
           ctx={compareContext(period, anchor, now)}
+          days={periodDays(span)}
           selected={metric.key}
           onSelect={setMetricKey}
         />

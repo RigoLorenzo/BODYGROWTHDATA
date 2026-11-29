@@ -14,6 +14,7 @@ export const SESSIONS: PeriodMetric = {
   parts: (t) => ({ primary: t.gym, secondary: t.runs, tertiary: t.other }),
   caption: (v) => formatDecimal(v),
   unit: "allenamenti",
+  perDay: true,
 };
 
 export const TIME: PeriodMetric = {
