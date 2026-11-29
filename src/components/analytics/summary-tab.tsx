@@ -13,7 +13,7 @@ import { Frequency, type Fact } from "./frequency";
 import { PeriodBar, PeriodSwipe, firstActivity } from "./period-bar";
 import { bestOfPeriod } from "./period-best";
 import { KM, LIFTED, SESSIONS, TIME } from "./metrics";
-import { MetricTiles, TrendChart } from "./period-metrics";
+import { MetricTiles, TrendChart, periodDays } from "./period-metrics";
 import { usePeriodSelection } from "./period-picker";
 import { RecordList } from "./record-list";
 import { Block, EmptyState } from "./ui";
@@ -97,6 +97,7 @@ export function SummaryTab() {
           current={current}
           previous={period === "all" ? null : previous}
           ctx={compareContext(period, anchor, now)}
+          days={periodDays(periodWindow(period, anchor, now))}
           selected={metric.key}
           onSelect={setMetricKey}
         />

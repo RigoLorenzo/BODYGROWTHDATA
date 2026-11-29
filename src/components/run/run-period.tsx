@@ -6,9 +6,9 @@ import { formatDecimal, formatHours } from "@/components/analytics/format";
 import { Facts, Frequency, type DayTone, type Fact } from "@/components/analytics/frequency";
 import { KM } from "@/components/analytics/metrics";
 import { PeriodBar, PeriodSwipe, type PeriodSelection } from "@/components/analytics/period-bar";
-import { MetricTiles, TrendChart, type PeriodMetric } from "@/components/analytics/period-metrics";
+import { MetricTiles, TrendChart, periodDays, type PeriodMetric } from "@/components/analytics/period-metrics";
 import { Block } from "@/components/analytics/ui";
-import { periodConsistency, periodTotals, type ActivityItem } from "@/lib/insights";
+import { periodConsistency, periodTotals, periodWindow, type ActivityItem } from "@/lib/insights";
 import { formatKm, formatPace } from "@/lib/run/format";
 import { runPeriod, weeksOnGoal, type RunEntry } from "@/lib/run/period";
 import { cn } from "@/lib/utils";
@@ -49,6 +49,7 @@ const RUNS: PeriodMetric = {
   parts: (t) => ({ primary: 0, secondary: t.runs }),
   caption: (v) => formatDecimal(v),
   unit: "uscite",
+  perDay: true,
 };
 
 const RUN_TIME: PeriodMetric = {
@@ -146,6 +147,7 @@ export function RunProgress({ stats, runs, now, selection }: { stats: RunStats; 
           current={current}
           previous={period === "all" ? null : previous}
           ctx={compareContext(period, anchor, now)}
+          days={periodDays(periodWindow(period, anchor, now))}
           selected={metric.key}
           onSelect={setMetricKey}
           extra={(key, active) => (key === KM.key && goalThisWeek ? <GoalBar distance={current.distance} goal={goal} active={active} /> : null)}

@@ -1,6 +1,6 @@
 "use client";
 
-import { addDays, addMonths, addWeeks, addYears, format, max as latest, min as earliest, subDays } from "date-fns";
+import { addDays, addMonths, addWeeks, addYears, differenceInCalendarDays, format, max as latest, min as earliest, subDays } from "date-fns";
 import { it } from "date-fns/locale";
 import { periodSeries, periodWindow, type ActivityItem, type Bucket, type SeriesUnit, type Totals } from "@/lib/insights";
 import { cn } from "@/lib/utils";
@@ -29,6 +29,14 @@ export interface PeriodMetric {
   caption?: (v: number) => string;
   /** unità detta nella media: "media 75 km al mese" */
   unit?: string;
+  /** conteggio da leggere sui giorni del periodo: "18/31" */
+  perDay?: boolean;
+}
+
+/** Giorni del periodo selezionato (31 a dicembre, 7 in una settimana); null per "sempre" */
+export function periodDays(span: { from: Date | null; to: Date | null }): number | null {
+  if (!span.from || !span.to) return null;
+  return differenceInCalendarDays(span.to, span.from);
 }
 
 /* ─── Riquadri ─── */
@@ -46,6 +54,7 @@ export function MetricTiles({
   selected,
   onSelect,
   extra,
+  days,
 }: {
   metrics: PeriodMetric[];
   current: Totals;
@@ -55,6 +64,8 @@ export function MetricTiles({
   onSelect: (key: string) => void;
   /** contenuto in fondo a un riquadro (es. l'obiettivo dei km) */
   extra?: (key: string, active: boolean) => React.ReactNode;
+  /** giorni del periodo: i conteggi si leggono come "18/31" */
+  days?: number | null;
 }) {
   const showDiffs = !!previous && !!ctx && !ctx.early;
   return (
@@ -77,6 +88,12 @@ export function MetricTiles({
               <span className="mt-1 block truncate font-display text-[2rem] font-bold leading-none tabular-nums">
                 {text}
                 {unit && <span className="ml-0.5 text-sm font-semibold opacity-60">{unit}</span>}
+                {m.perDay && days ? (
+                  <span className="text-base font-semibold opacity-60">
+                    /{days}
+                    <span className="sr-only"> giorni</span>
+                  </span>
+                ) : null}
               </span>
               <span className="mt-1.5 block min-h-4 text-xs">
                 {tone && <DiffBadge inverse={active} diff={value - before} format={m.diff} tone={tone} />}
