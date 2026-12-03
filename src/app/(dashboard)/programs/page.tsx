@@ -5,9 +5,9 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Plus, ChevronLeft, ChevronRight, Play, Square, Trash2, CalendarDays, Pencil } from "lucide-react";
+import { Plus, ChevronLeft, ChevronRight, Play, Square, Trash2, CalendarDays, Pencil, FileUp } from "lucide-react";
 import Link from "next/link";
-import { PLAN_PATH } from "@/lib/routes";
+import { PLAN_IMPORT_PATH, PLAN_PATH } from "@/lib/routes";
 import { toast } from "@/hooks/use-toast";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 
@@ -106,6 +106,9 @@ export default function ProgramsPage() {
           <h1 className="text-2xl font-bold">Piani di Allenamento</h1>
           <p className="text-muted-foreground text-sm">Gestisci i tuoi programmi</p>
         </div>
+        <Button size="sm" variant="outline" asChild>
+          <Link href={PLAN_IMPORT_PATH}><FileUp className="h-4 w-4 mr-1" />Carica</Link>
+        </Button>
         <Button size="sm" asChild>
           <Link href="/programs/new"><Plus className="h-4 w-4 mr-1" />Nuovo</Link>
         </Button>
@@ -125,7 +128,10 @@ export default function ProgramsPage() {
             <p className="text-sm text-muted-foreground mb-4">
               Crea un programma strutturato per seguire i tuoi allenamenti.
             </p>
-            <Button asChild><Link href="/programs/new"><Plus className="h-4 w-4 mr-1" />Crea Piano</Link></Button>
+            <div className="flex flex-wrap justify-center gap-2">
+              <Button variant="outline" asChild><Link href={PLAN_IMPORT_PATH}><FileUp className="h-4 w-4 mr-1" />Carica il tuo piano</Link></Button>
+              <Button asChild><Link href="/programs/new"><Plus className="h-4 w-4 mr-1" />Crea Piano</Link></Button>
+            </div>
           </CardContent>
         </Card>
       )}

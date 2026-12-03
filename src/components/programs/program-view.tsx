@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronLeft, ChevronRight, Copy, Pencil, Play, Zap } from "lucide-react";
+import { ChevronLeft, ChevronRight, Copy, FileUp, Pencil, Play, Zap } from "lucide-react";
+import { PLAN_IMPORT_PATH } from "@/lib/routes";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/hooks/use-toast";
@@ -163,12 +164,17 @@ export function ProgramView({
         {variant === "plan" ? (
           <div className="flex items-center justify-between">
             <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">{weekLabel ?? "Piano attivo"}</p>
-            <Link
-              href="/programs"
-              className="-mr-2 flex h-10 items-center gap-0.5 rounded-full pl-3 pr-1 text-sm text-muted-foreground active:bg-muted"
-            >
-              Tutti i piani <ChevronRight className="h-4 w-4" aria-hidden />
-            </Link>
+            <div className="-mr-2 flex items-center">
+              <Link
+                href={PLAN_IMPORT_PATH}
+                className="flex h-10 items-center gap-1 rounded-full px-3 text-sm text-muted-foreground active:bg-muted"
+              >
+                <FileUp className="h-4 w-4" aria-hidden /> Carica
+              </Link>
+              <Link href="/programs" className="flex h-10 items-center gap-0.5 rounded-full pl-3 pr-1 text-sm text-muted-foreground active:bg-muted">
+                Tutti i piani <ChevronRight className="h-4 w-4" aria-hidden />
+              </Link>
+            </div>
           </div>
         ) : (
           <div className="flex items-center justify-between">

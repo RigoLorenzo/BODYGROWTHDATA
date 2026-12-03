@@ -235,6 +235,7 @@ model User {
   athleteBrief        AthleteBrief?
   coachAccess         CoachAccess?
   coachWaitlist       CoachWaitlist?
+  planImports         PlanImport[]
 
   following Follows[] @relation("Following")
   followers Follows[] @relation("Followers")
@@ -985,4 +986,37 @@ model CoachInvite {
   expiresAt DateTime?
   disabled  Boolean   @default(false)
   createdAt DateTime  @default(now())
+}
+
+// ─── Piani importati ──────────────────────────────────────────────────────────
+
+/// Piano caricato dall'utente (PDF, Excel, foto): letto dall'AI e completato
+/// con le risposte dell'utente. Il file non si conserva: resta la trascrizione.
+model PlanImport {
+  id            String   @id @default(cuid())
+  userId        String
+  /// needs_input | applied | invalid
+  status        String   @default("needs_input")
+  fileNames     String[]
+  /// Bozza validata (PlanDraft): giorni ed esercizi già collegati alla libreria
+  draft         Json?
+  /// Risposte dell'utente alle domande (id domanda → valore)
+  answers       Json?
+  /// Il piano com'era scritto nel file: lo legge il Coach
+  transcript    String?  @db.Text
+  /// Perché il file non è stato accettato (status invalid)
+  invalidReason String?
+  /// Nuove analisi chieste dopo la risposta sui giorni
+  splitAttempts Int      @default(0)
+  /// Piano creato all'applicazione
+  programId     String?
+  /// Token usati (per i costi)
+  usage         Json?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([programId])
 }

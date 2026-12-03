@@ -6,6 +6,7 @@ import { firstActivity, loadPlanBlocks, loadSessions, searchExercises } from "..
 import { runTrainingQuery } from "../data/training-query";
 import { checkProposal, createProposal, loadExerciseMeta, missingBriefSlots, toView } from "../proposals";
 import type { CoachEvent } from "../types";
+import { importedPlanFor } from "@/lib/plan-import/store";
 import { athleteOverview, exerciseHistory, programDetail, recoverySummary } from "./athlete";
 import {
   askUserSchema,
@@ -63,6 +64,20 @@ const tools = [
     description: "Il piano attivo (o un piano dell'utente per id) con giorni, esercizi e id, serie, ripetizioni, RPE e recuperi.",
     schema: getProgramSchema,
     run: async (input, ctx) => ok(await programDetail(ctx.userId, input.programId)),
+  }),
+  tool({
+    name: "get_imported_plan",
+    description:
+      "Il piano attivo (o un piano per id) com'era scritto nel file caricato dall'utente (PDF, Excel, foto): trascrizione completa, note generali, nomi originali degli esercizi e risposte date dall'utente durante l'importazione. Usalo quando il piano è stato importato e serve il testo originale: carichi, tecniche, progressioni settimanali, indicazioni che non stanno nei campi del piano.",
+    schema: getProgramSchema,
+    run: async (input, ctx) => {
+      const id =
+        input.programId ??
+        (await prisma.activeProgram.findUnique({ where: { userId: ctx.userId }, select: { programId: true } }))?.programId;
+      if (!id) return fail("Nessun piano attivo.");
+      const imported = await importedPlanFor(ctx.userId, id);
+      return imported ? ok(imported) : ok({ imported: false, note: "Questo piano non è stato importato da un file." });
+    },
   }),
   tool({
     name: "query_training_data",
