@@ -66,3 +66,33 @@ export function nextLoad(last: LoggedSet[], target: { repsMin?: number | null; r
   }
   return null;
 }
+
+export interface NextTimeItem {
+  exercise: string;
+  kind: ProgressionTip["kind"];
+  /** "82,5 kg × 6" */
+  target: string;
+}
+
+/** A fine seduta: cosa proporre la prossima volta, esercizio per esercizio (solo con obiettivo del piano) */
+export function nextTimePlan(
+  exercises: { name: string; sets: (LoggedSet & { type?: string })[]; repsMin?: number | null; repsMax?: number | null }[]
+): NextTimeItem[] {
+  return exercises.flatMap((ex) => {
+    const tip = nextLoad(
+      ex.sets.filter((s) => s.type !== "WARMUP"),
+      { repsMin: ex.repsMin, repsMax: ex.repsMax }
+    );
+    return tip ? [{ exercise: ex.name, kind: tip.kind, target: `${kg(tip.weight)} × ${tip.reps}` }] : [];
+  });
+}
+
+/** Frase di chiusura della seduta, dai fatti (record e progressi) */
+export function sessionVerdict(records: number, next: NextTimeItem[]): string {
+  const ups = next.filter((n) => n.kind === "up").length;
+  if (records > 0 && ups > 0) return `${records === 1 ? "Un record" : `${records} record`} e ${ups === 1 ? "un esercizio pronto" : `${ups} esercizi pronti`} a salire: ottima seduta.`;
+  if (records > 0) return records === 1 ? "Nuovo record: giornata da ricordare." : `${records} record in una seduta: giornata da ricordare.`;
+  if (ups > 0) return ups === 1 ? "Hai chiuso tutte le serie su un esercizio: la prossima volta si sale." : `Hai chiuso tutte le serie su ${ups} esercizi: la prossima volta si sale.`;
+  if (next.length > 0) return "Stessi pesi la prossima volta, con qualche ripetizione in più.";
+  return "Seduta registrata. La costanza è quella che fa la differenza.";
+}

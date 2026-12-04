@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { formatLoggedSets, loadIncrement, nextLoad } from "../progression";
+import { formatLoggedSets, loadIncrement, nextLoad, nextTimePlan, sessionVerdict } from "../progression";
 
 describe("formatLoggedSets", () => {
   it("usa la virgola decimale e salta le serie vuote", () => {
@@ -24,5 +24,25 @@ describe("nextLoad", () => {
   it("ignora le serie vuote e richiede l'obiettivo massimo", () => {
     expect(nextLoad([{ weight: null, reps: 10 }], { repsMax: 10 })).toBeNull();
     expect(nextLoad([{ weight: 50, reps: 10 }], {})).toBeNull();
+  });
+});
+
+describe("nextTimePlan e sessionVerdict", () => {
+  const ex = (name: string, reps: number[], repsMax?: number) => ({
+    name,
+    repsMin: 6,
+    repsMax,
+    sets: [{ weight: 60, reps: 5, type: "WARMUP" }, ...reps.map((r) => ({ weight: 80, reps: r, type: "WORKING" }))],
+  });
+
+  it("propone il peso successivo solo dove hai chiuso tutto, ignorando il riscaldamento", () => {
+    const next = nextTimePlan([ex("Panca", [8, 8, 8], 8), ex("Rematore", [7, 6], 8), ex("Curl", [12])]);
+    expect(next).toEqual([
+      { exercise: "Panca", kind: "up", target: "82,5 kg × 6" },
+      { exercise: "Rematore", kind: "reps", target: "80 kg × 7" },
+    ]);
+    expect(sessionVerdict(0, next)).toBe("Hai chiuso tutte le serie su un esercizio: la prossima volta si sale.");
+    expect(sessionVerdict(2, next)).toBe("2 record e un esercizio pronto a salire: ottima seduta.");
+    expect(sessionVerdict(0, [])).toContain("Seduta registrata");
   });
 });
