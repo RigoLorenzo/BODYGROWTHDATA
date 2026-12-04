@@ -91,6 +91,7 @@ export interface ThreadSummary {
 /** Etichette leggibili dei tool, mostrate mentre il Coach lavora */
 export const TOOL_LABELS: Record<string, string> = {
   get_athlete_overview: "Leggo il tuo profilo",
+  get_coaching_guide: "Ripasso la teoria",
   get_program: "Guardo il tuo piano",
   get_imported_plan: "Leggo il piano che hai caricato",
   query_training_data: "Conto i tuoi dati",
