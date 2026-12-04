@@ -5,6 +5,9 @@ import { updateUserStreak } from "@/lib/streak-calculator";
 import { DEFAULT_MAX_HR, DEFAULT_RESTING_HR, trimp } from "./load";
 import type { BestEffort, RunSplit } from "./track";
 import { linkRunToPlan } from "@/lib/run-plan-link";
+import { localDayKey } from "@/lib/coach/data/periods";
+import { runSyncedMessage } from "@/lib/notifications/policy";
+import { deliverSafely } from "@/lib/notifications/send";
 
 /** Dati di una corsa, da qualsiasi fonte */
 export interface RunInput {
@@ -156,9 +159,24 @@ export async function saveRun(userId: string, input: RunInput, opts: { updateStr
   });
 
   // Corsa nuova: può essere il giorno di corsa previsto dal piano
-  if (!existing) await linkRunToPlan(userId, run).catch((error) => console.error("run plan link", error));
+  if (!existing) {
+    const dayId = await linkRunToPlan(userId, run).catch((error) => {
+      console.error("run plan link", error);
+      return null;
+    });
+    if (SYNCED_SOURCES.has(input.source)) await notifyRun(userId, run, dayId);
+  }
   if (opts.updateStreak !== false) await updateUserStreak(userId);
   return run;
+}
+
+const NOTIFY_RECENT_MS = 36 * 60 * 60 * 1000;
+
+/** Push per una corsa arrivata dall'orologio o da Strava (non per lo storico riletto) */
+async function notifyRun(userId: string, run: { distance: number; movingTime: number; startedAt: Date }, dayId: string | null) {
+  if (Date.now() - run.startedAt.getTime() > NOTIFY_RECENT_MS) return;
+  const day = dayId ? await prisma.programDay.findUnique({ where: { id: dayId }, select: { name: true } }) : null;
+  await deliverSafely(userId, runSyncedMessage({ ...run, day: localDayKey(run.startedAt), planDay: day?.name ?? null }));
 }
 
 /** Elimina la corsa insieme alla sua seduta */

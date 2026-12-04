@@ -28,9 +28,11 @@ function weekStart(key: string): Date {
   return localMidnight({ year, month, day });
 }
 
-/** Obiettivo della settimana in corso, con avanzamento e settimane di fila */
-// Settimane da lunedì a domenica nel fuso di Roma: il server gira in UTC
-export async function weeklyGoalSummary(userId: string, now: Date = new Date()): Promise<WeeklyGoalSummary> {
+/**
+ * Obiettivi in vigore e totali delle ultime settimane (l'ultima è quella in
+ * corso). Settimane da lunedì a domenica nel fuso di Roma: il server gira in UTC.
+ */
+export async function weeklyGoalHistory(userId: string, now: Date = new Date()) {
   const currentWeek = weekKey(now);
   const from = weekStart(shiftWeek(currentWeek, -(HISTORY_WEEKS - 1)));
   const [user, active, sessions, runs] = await Promise.all([
@@ -67,7 +69,12 @@ export async function weeklyGoalSummary(userId: string, now: Date = new Date()):
   const style = isTrainingStyle(user?.trainingStyle) ? user.trainingStyle : null;
   const planFrequency = active?.program.frequency ?? null;
   const goals = goalsFor(style, user?.profile ?? null, planFrequency);
-  const history = Array.from(weeks.values());
+  return { style, planFrequency, goals, profile: user?.profile ?? null, history: Array.from(weeks.values()) };
+}
+
+/** Obiettivo della settimana in corso, con avanzamento e settimane di fila */
+export async function weeklyGoalSummary(userId: string, now: Date = new Date()): Promise<WeeklyGoalSummary> {
+  const { style, planFrequency, goals, profile, history } = await weeklyGoalHistory(userId, now);
   const current = history[history.length - 1];
   const progress = weekProgress(current, goals);
   const pastSessions = history.slice(0, -1).map((w) => w.gymSessions + (goals.runsCount ? w.runs : 0));
@@ -77,7 +84,7 @@ export async function weeklyGoalSummary(userId: string, now: Date = new Date()):
     sessions: goals.sessions,
     km: goals.km,
     runsCount: goals.runsCount,
-    chosen: { sessions: user?.profile?.weeklySessionsGoal ?? null, km: user?.profile?.weeklyRunKmGoal ?? null },
+    chosen: { sessions: profile?.weeklySessionsGoal ?? null, km: profile?.weeklyRunKmGoal ?? null },
     planFrequency,
     items: progress.items,
     reached: progress.reached,
