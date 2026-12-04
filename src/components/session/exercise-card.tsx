@@ -10,7 +10,7 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { SetHeader, SetRow } from "./set-row";
 import { formatDistance, formatPlanTarget, isStrengthTracking, paceBase } from "@/lib/tracking";
-import { Plus, ChevronDown, ChevronUp, Trash2, CheckCircle2, History, Repeat, Link2 } from "lucide-react";
+import { Plus, ChevronDown, ChevronUp, Trash2, CheckCircle2, History, Repeat, Link2, TrendingUp } from "lucide-react";
 import { ExerciseSelector } from "./exercise-selector";
 import { ExerciseNote } from "./exercise-note";
 import { buildActiveExercise, fetchExerciseHistory } from "@/lib/active-exercise";
@@ -163,6 +163,12 @@ function ExerciseCardComponent({ exercise, expanded, onToggle, onFinished, canLi
                 {volume > 0 ? ` · ${formatVolume(volume)}` : ""}
                 {meters > 0 ? ` · ${formatDistance(meters)}` : ""}
               </p>
+              {completedSets.length === 0 && exercise.progression && (
+                <p className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
+                  <TrendingUp className={cn("h-3 w-3 shrink-0", exercise.progression.kind === "up" ? "text-success" : "text-primary/70")} aria-hidden />
+                  <span className="truncate">{exercise.progression.text}</span>
+                </p>
+              )}
               {!expanded && completedSets.length === 0 && lastSummary && (
                 <p className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
                   <History className="h-3 w-3 shrink-0 text-primary/70" aria-hidden />

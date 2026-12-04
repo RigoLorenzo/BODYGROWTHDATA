@@ -1,4 +1,4 @@
-import type { LoggedSet } from "./progression";
+import { nextLoad, type LoggedSet } from "./progression";
 import { isSetLogged, targetMetrics, trackingOf, type SetMetrics } from "./tracking";
 import type { ActiveExercise, ActiveSet } from "@/types";
 
@@ -62,7 +62,9 @@ function proposalValues(s: SetMetrics): Pick<ActiveSet, "weight" | "reps" | "dis
 /**
  * Esercizio pronto per l'allenamento: le serie sono già compilate con i
  * numeri dell'ultima volta, serie per serie, in grigio finché non le
- * confermi. Nessun consiglio di carico: decidi tu.
+ * confermi. Con un obiettivo di ripetizioni del piano si applica la doppia
+ * progressione (nextLoad): peso più alto se l'ultima volta hai chiuso tutto.
+ * Resta una proposta: la cambi toccando.
  */
 export function buildActiveExercise(seed: ExerciseSeed, history?: ExerciseHistory[string]): ActiveExercise {
   const trackingType = trackingOf(seed.trackingType);
@@ -75,9 +77,15 @@ export function buildActiveExercise(seed: ExerciseSeed, history?: ExerciseHistor
   // Senza storico, l'obiettivo del piano (es. 500 m) come proposta
   const target = targetMetrics(trackingType, seed);
 
+  const tip = trackingType === "WEIGHT_REPS" ? nextLoad(logged, { repsMin: seed.repsMin, repsMax: seed.repsMax }) : null;
+  const top = logged.length ? Math.max(...logged.map((s) => s.weight ?? 0)) : 0;
+
   const sets: ActiveSet[] = Array.from({ length: count }, (_, i) => {
     // Oltre le serie dell'ultima volta si ripete l'ultima
-    const proposal: SetMetrics | null = logged.length ? logged[Math.min(i, logged.length - 1)] : target;
+    const previous: SetMetrics | null = logged.length ? logged[Math.min(i, logged.length - 1)] : target;
+    // Si sale di peso solo sulle serie che erano al peso più alto
+    const proposal =
+      tip?.kind === "up" && previous && previous.weight === top ? { ...previous, weight: tip.weight, reps: tip.reps } : previous;
     return {
       setNumber: i + 1,
       type: "WORKING",
@@ -106,6 +114,7 @@ export function buildActiveExercise(seed: ExerciseSeed, history?: ExerciseHistor
     lastSets: last.length ? last : undefined,
     lastDate: last.length ? history?.date : undefined,
     lastSameDay: last.length ? history?.sameDay : undefined,
+    ...(tip ? { progression: { kind: tip.kind, text: tip.text } } : {}),
     sets,
   };
 }

@@ -86,6 +86,8 @@ export interface ActiveExercise {
   lastDate?: string;
   /** true se vengono dall'ultima volta che hai fatto lo stesso giorno del piano */
   lastSameDay?: boolean;
+  /** Proposta di progressione rispetto all'ultima volta (doppia progressione) */
+  progression?: { kind: "up" | "reps"; text: string };
   /** In superset con questo esercizio (id della sessione): serie alternate */
   supersetWith?: string;
   sets: ActiveSet[];
