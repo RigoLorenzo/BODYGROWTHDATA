@@ -10,7 +10,8 @@ export const useWellness = () =>
   useQuery<WellnessResponse>({
     queryKey: ["wellness"],
     queryFn: async () => {
-      const res = await fetch("/api/wellness?days=400");
+      // Tre anni (il massimo del server): basta per scegliere anche un anno passato intero
+      const res = await fetch("/api/wellness?days=1095");
       if (!res.ok) throw new Error(`Errore ${res.status}`);
       return res.json();
     },

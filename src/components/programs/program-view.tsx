@@ -1,12 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronLeft, ChevronRight, Copy, FileUp, Pencil, Play, Zap } from "lucide-react";
-import { PLAN_IMPORT_PATH } from "@/lib/routes";
+import { ChevronLeft, Pencil, Play, Zap } from "lucide-react";
 import { RunWorkoutCard } from "@/components/run-plan/run-workout-card";
-import { SharePlan } from "./share-plan";
+import { PlanActions } from "./plan-actions";
 import { parseRunWorkout } from "@/lib/run-workout";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -98,7 +96,6 @@ export function ProgramView({
   /** giorno suggerito come prossimo allenamento */
   nextDayIndex?: number;
 }) {
-  const router = useRouter();
   const queryClient = useQueryClient();
   const { startDay, isLoading: starting } = useStartPlanDay();
 
@@ -127,20 +124,6 @@ export function ProgramView({
     onError: () => toast({ title: "Errore", description: "Impossibile attivare il piano", variant: "destructive" }),
   });
 
-  const duplicate = useMutation({
-    mutationFn: async () => {
-      const res = await fetch(`/api/programs/${id}/duplicate`, { method: "POST" });
-      if (!res.ok) throw new Error("Failed");
-      return (await res.json()) as { id: string; name: string };
-    },
-    onSuccess: (copy) => {
-      queryClient.invalidateQueries({ queryKey: ["programs"] });
-      toast({ title: "Piano duplicato", description: copy.name });
-      router.push(`/programs/${copy.id}/edit`);
-    },
-    onError: () => toast({ title: "Errore", description: "Impossibile duplicare il piano", variant: "destructive" }),
-  });
-
   if (isPending) {
     return (
       <div className="container mx-auto max-w-2xl space-y-4 p-4">
@@ -164,37 +147,27 @@ export function ProgramView({
   return (
     <div className="container mx-auto max-w-2xl space-y-4 p-4 pb-8">
       <header className="pt-2">
-        {variant === "plan" ? (
-          <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-2">
+          {variant === "plan" ? (
             <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">{weekLabel ?? "Piano attivo"}</p>
-            <div className="-mr-2 flex items-center">
+          ) : (
+            <div className="flex items-center gap-2">
               <Link
-                href={PLAN_IMPORT_PATH}
-                className="flex h-10 items-center gap-1 rounded-full px-3 text-sm text-muted-foreground active:bg-muted"
+                href="/programs"
+                aria-label="Tutti i piani"
+                className="-ml-2 flex h-10 items-center gap-1 rounded-full pr-3 pl-1 text-sm text-muted-foreground active:bg-muted"
               >
-                <FileUp className="h-4 w-4" aria-hidden /> Carica
+                <ChevronLeft className="h-5 w-5" /> Piani
               </Link>
-              <Link href="/programs" className="flex h-10 items-center gap-0.5 rounded-full pl-3 pr-1 text-sm text-muted-foreground active:bg-muted">
-                Tutti i piani <ChevronRight className="h-4 w-4" aria-hidden />
-              </Link>
+              {program.isActive && (
+                <span className="rounded-full bg-brand/20 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-brand-strong">
+                  Piano attivo
+                </span>
+              )}
             </div>
-          </div>
-        ) : (
-          <div className="flex items-center justify-between">
-            <Link
-              href="/programs"
-              aria-label="Tutti i piani"
-              className="-ml-2 flex h-10 items-center gap-1 rounded-full pr-3 pl-1 text-sm text-muted-foreground active:bg-muted"
-            >
-              <ChevronLeft className="h-5 w-5" /> Piani
-            </Link>
-            {program.isActive && (
-              <span className="rounded-full bg-brand/20 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-brand-strong">
-                Piano attivo
-              </span>
-            )}
-          </div>
-        )}
+          )}
+          <PlanActions programId={id} shareToken={program.shareToken ?? null} showLibrary={variant === "plan"} />
+        </div>
         <h1 className="mt-1 font-display text-4xl font-extrabold uppercase leading-[0.95]">{program.name}</h1>
         {program.description && <p className="mt-2 text-sm text-muted-foreground">{program.description}</p>}
         <div className="mt-3 flex flex-wrap gap-1.5 text-xs">
@@ -227,16 +200,6 @@ export function ProgramView({
             </Button>
           )}
         </div>
-        <Button
-          variant="ghost"
-          className="mt-1 h-11 w-full text-muted-foreground"
-          onClick={() => duplicate.mutate()}
-          disabled={duplicate.isPending}
-        >
-          <Copy className="mr-2 h-4 w-4" />
-          {duplicate.isPending ? "Duplicazione..." : "Duplica per creare una variante"}
-        </Button>
-        <SharePlan programId={id} shareToken={program.shareToken ?? null} />
       </header>
 
       <WeeklyVolume program={program} />

@@ -14,6 +14,7 @@ import { TrainingFormCard } from "./training-form";
 import { HistoryProgress, SyncStatus, WellnessEmpty } from "./sync-status";
 import { useWellnessBackfill } from "./use-wellness-backfill";
 import { VitalsTab } from "./vitals-tab";
+import { WellnessPeriodBar, useWellnessPeriod, type WellnessPeriod } from "./period";
 
 const TABS = [
   { value: "panoramica", label: "Panoramica" },
@@ -24,16 +25,16 @@ const TABS = [
 ] as const;
 type Tab = (typeof TABS)[number]["value"];
 
-function TabContent({ tab, data }: { tab: Tab; data: WellnessResponse }) {
+function TabContent({ tab, data, period }: { tab: Tab; data: WellnessResponse; period: WellnessPeriod }) {
   switch (tab) {
     case "battiti":
-      return <HeartTab data={data} />;
+      return <HeartTab data={data} period={period} />;
     case "sonno":
-      return <SleepTab data={data} />;
+      return <SleepTab data={data} period={period} />;
     case "attivita":
-      return <ActivityTab data={data} />;
+      return <ActivityTab data={data} period={period} />;
     case "vitali":
-      return <VitalsTab data={data} />;
+      return <VitalsTab data={data} period={period} />;
     default:
       return <OverviewTab data={data} />;
   }
@@ -44,6 +45,7 @@ export function WellnessTabs() {
   const [tab, select] = useUrlTab(TABS);
   const { data, isLoading, isError } = useWellness();
   const backfill = useWellnessBackfill(data);
+  const period = useWellnessPeriod(data);
 
   return (
     <div className="space-y-5">
@@ -62,8 +64,15 @@ export function WellnessTabs() {
               {/* La forma viene dalle corse: si vede anche senza dati dell'orologio */}
               {tab === "panoramica" && <TrainingFormCard />}
             </>
+          ) : tab === "panoramica" ? (
+            // La panoramica è "oggi": il periodo si sceglie nelle altre schede
+            <TabContent tab={tab} data={data} period={period} />
           ) : (
-            <TabContent tab={tab} data={data} />
+            <>
+              <WellnessPeriodBar data={data} period={period} />
+              {/* Niente scorrimento per cambiare periodo: i grafici si esplorano trascinando */}
+              <TabContent tab={tab} data={data} period={period} />
+            </>
           )}
           {data.connected && <SyncStatus data={data} />}
         </>

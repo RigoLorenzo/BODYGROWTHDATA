@@ -3,9 +3,9 @@
 import { useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
-import { periodLabel, periodStart, periodWindow, shiftPeriod, type ActivityItem, type Period } from "@/lib/insights";
+import { periodLabel, periodStart, periodWindow, shiftPeriod, type Period } from "@/lib/insights";
 import { cn } from "@/lib/utils";
-import { PERIOD_OPTIONS, PeriodPickerDialog } from "./period-picker";
+import { PERIOD_OPTIONS, PeriodPickerDialog, type PickerCounting } from "./period-picker";
 import { Segmented } from "./ui";
 
 export interface PeriodSelection {
@@ -37,12 +37,14 @@ export function PeriodBar({
   now,
   first,
   pickerItems,
+  counting,
 }: {
   selection: PeriodSelection;
   now: Date;
   first: Date | null;
   /** colorano i mesi nel selettore */
-  pickerItems: ActivityItem[];
+  pickerItems: { startedAt: Date }[];
+  counting?: PickerCounting;
 }) {
   const { period, anchor, setPeriod, setAnchor } = selection;
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -106,6 +108,7 @@ export function PeriodBar({
           first={first}
           items={pickerItems}
           onSelect={setAnchor}
+          counting={counting}
         />
       )}
     </div>

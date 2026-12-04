@@ -7,7 +7,7 @@ import { it } from "date-fns/locale";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
-import { periodStart, periodWindow, type ActivityItem, type Period } from "@/lib/insights";
+import { periodStart, periodWindow, type Period } from "@/lib/insights";
 
 const PERIODS: readonly Period[] = ["week", "month", "year", "all"];
 const DEFAULT_PERIOD: Period = "month";
@@ -50,8 +50,8 @@ export function usePeriodSelection(now: Date, defaultPeriod: Period = DEFAULT_PE
   };
 }
 
-/** Quanto ti sei allenato in ogni mese (chiave yyyy-MM) */
-function sessionsByMonth(items: ActivityItem[]) {
+/** Quanti elementi (allenamenti, notti…) in ogni mese (chiave yyyy-MM) */
+function sessionsByMonth(items: { startedAt: Date }[]) {
   const map = new Map<string, number>();
   for (const i of items) {
     const key = format(i.startedAt, "yyyy-MM");
@@ -77,15 +77,28 @@ interface PickerProps {
   anchor: Date;
   now: Date;
   first: Date | null;
-  items: ActivityItem[];
+  items: { startedAt: Date }[];
   onSelect: (anchor: Date) => void;
+  /** Cosa contano i colori: di base gli allenamenti */
+  counting?: PickerCounting;
 }
+
+export interface PickerCounting {
+  /** "allenamenti" */
+  noun: string;
+  /** "allen." sotto gli anni */
+  short: string;
+  /** "Più è acceso, più ti sei allenato." */
+  hint: string;
+}
+
+const TRAINING: PickerCounting = { noun: "allenamenti", short: "allen.", hint: "Più è acceso, più ti sei allenato." };
 
 /**
  * Scelta rapida del mese: un anno alla volta, ogni mese colorato in base a
  * quanto ti sei allenato. In modalità anno, gli anni con i loro totali.
  */
-export function PeriodPickerDialog({ open, onOpenChange, period, anchor, now, first, items, onSelect }: PickerProps) {
+export function PeriodPickerDialog({ open, onOpenChange, period, anchor, now, first, items, onSelect, counting = TRAINING }: PickerProps) {
   const [year, setYear] = useState(() => anchor.getFullYear());
   const counts = useMemo(() => sessionsByMonth(items), [items]);
   const firstMonth = first ? startOfMonth(first) : startOfMonth(now);
@@ -115,7 +128,7 @@ export function PeriodPickerDialog({ open, onOpenChange, period, anchor, now, fi
           <DialogTitle className="font-display text-2xl font-bold uppercase tracking-wide">
             {period === "month" ? "Scegli il mese" : "Scegli l'anno"}
           </DialogTitle>
-          <DialogDescription className="text-xs">Più è acceso, più ti sei allenato.</DialogDescription>
+          <DialogDescription className="text-xs">{counting.hint}</DialogDescription>
         </div>
 
         {period === "month" ? (
@@ -156,7 +169,7 @@ export function PeriodPickerDialog({ open, onOpenChange, period, anchor, now, fi
                     disabled={disabled}
                     onClick={() => choose(month)}
                     aria-pressed={selected}
-                    aria-label={`${format(month, "MMMM yyyy", { locale: it })}: ${count} allenamenti`}
+                    aria-label={`${format(month, "MMMM yyyy", { locale: it })}: ${count} ${counting.noun}`}
                     className={cn(
                       "relative flex h-[68px] flex-col items-center justify-center rounded-2xl transition active:scale-95 disabled:opacity-30",
                       intensity(count, maxInYear),
@@ -189,7 +202,7 @@ export function PeriodPickerDialog({ open, onOpenChange, period, anchor, now, fi
                   )}
                 >
                   <span className="font-display text-xl font-bold tabular-nums">{y}</span>
-                  <span className="text-[11px] font-semibold tabular-nums opacity-70">{yearCount(y)} allen.</span>
+                  <span className="text-[11px] font-semibold tabular-nums opacity-70">{yearCount(y)} {counting.short}</span>
                 </button>
               );
             })}

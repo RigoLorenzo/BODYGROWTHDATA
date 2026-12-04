@@ -6,9 +6,9 @@ import { EmptyState, Section, Stat } from "@/components/analytics/ui";
 import { mainSleeps, restingTrend, sleepByTraining } from "@/lib/wellness/insights";
 import type { WellnessResponse } from "@/lib/wellness/types";
 import { useDayIndex } from "./queries";
-import { RangeTrend } from "./range-trend";
+import { AverageStat, PeriodTrend, type WellnessPeriod } from "./period";
 
-export function HeartTab({ data }: { data: WellnessResponse }) {
+export function HeartTab({ data, period }: { data: WellnessResponse; period: WellnessPeriod }) {
   const { data: activity = [] } = useActivity();
   const index = useDayIndex(data.days);
 
@@ -30,29 +30,31 @@ export function HeartTab({ data }: { data: WellnessResponse }) {
   return (
     <div className="space-y-5">
       <Section title="FC a riposo">
-        <div className="grid grid-cols-3 gap-3">
-          <Stat label="Oggi" value={trend.latest ?? "—"} unit="bpm" />
-          <Stat label="Media 30 gg" value={trend.baseline != null ? Math.round(trend.baseline) : "—"} unit="bpm" />
-          <Stat
-            label="3 mesi"
-            value={trend.longTerm != null ? `${trend.longTerm > 0 ? "+" : trend.longTerm < 0 ? "−" : ""}${Math.round(Math.abs(trend.longTerm))}` : "—"}
-            unit="bpm"
-          />
+        <div className="grid grid-cols-2 gap-3">
+          <Stat label="Oggi" value={trend.latest ?? "—"} unit={trend.latest != null ? "bpm" : undefined} />
+          <AverageStat label="Media del periodo" period={period} value={restingOf} unit="bpm" lowerIsBetter />
         </div>
+        {period.compare && !period.compare.early && <p className="mt-3 text-xs text-muted-foreground">Variazioni {period.compare.against}</p>}
         <div className="mt-4">
-          <RangeTrend value={restingOf} unit="bpm" reference={trend.baseline} />
+          <PeriodTrend period={period} value={restingOf} unit="bpm" reference={trend.baseline} />
         </div>
       </Section>
 
       {data.days.some((d) => d.avgHr != null) && (
         <Section title="FC media del giorno">
-          <RangeTrend value={dailyAvgOf} unit="bpm" />
+          <div className="mb-4">
+            <AverageStat label="Media del periodo" period={period} value={dailyAvgOf} unit="bpm" neutral />
+          </div>
+          <PeriodTrend period={period} value={dailyAvgOf} unit="bpm" />
         </Section>
       )}
 
       {[...nights.values()].some((n) => n.avgHr != null) && (
         <Section title="FC durante il sonno">
-          <RangeTrend value={sleepHrOf} unit="bpm" tone="indigo" />
+          <div className="mb-4">
+            <AverageStat label="Media del periodo" period={period} value={sleepHrOf} unit="bpm" lowerIsBetter />
+          </div>
+          <PeriodTrend period={period} value={sleepHrOf} unit="bpm" tone="indigo" />
         </Section>
       )}
 
