@@ -12,15 +12,19 @@ const WEEKDAYS = ["domenica", "lunedì", "martedì", "mercoledì", "giovedì", "
 export async function turnContext(userId: string, now: Date): Promise<string> {
   const [user, active, pending] = await Promise.all([
     prisma.user.findUnique({ where: { id: userId }, select: { name: true, trainingStyle: true } }),
-    prisma.activeProgram.findUnique({ where: { userId }, select: { program: { select: { name: true } } } }),
+    prisma.activeProgram.findUnique({ where: { userId }, select: { programId: true, program: { select: { name: true } } } }),
     prisma.coachProposal.count({ where: { userId, status: "pending" } }),
   ]);
+  const imported = active
+    ? (await prisma.planImport.count({ where: { userId, programId: active.programId, status: "applied" } })) > 0
+    : false;
   const weekday = WEEKDAYS[new Date(`${localDayKey(now)}T12:00:00Z`).getUTCDay()];
   const style = isTrainingStyle(user?.trainingStyle) ? STYLE_INFO[user.trainingStyle].name : "non scelto";
   return [
     `Oggi è ${weekday} ${formatDayIt(localDayKey(now))} (fuso Europa/Roma).`,
     `Utente: ${user?.name ?? "senza nome"}. Stile di allenamento: ${style}.`,
     `Piano attivo: ${active?.program.name ?? "nessuno"}.`,
+    imported ? "Il piano attivo è stato importato da un file dell'utente: il testo originale è in get_imported_plan." : "",
     pending > 0 ? `Proposte di piano in attesa di essere applicate: ${pending}.` : "",
   ]
     .filter(Boolean)

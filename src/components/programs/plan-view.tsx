@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { CalendarDays, Plus } from "lucide-react";
+import { CalendarDays, FileUp, Plus } from "lucide-react";
+import { PLAN_IMPORT_PATH } from "@/lib/routes";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useActiveProgram } from "@/hooks/use-active-program";
 import { ProgramView } from "./program-view";
@@ -14,9 +15,17 @@ function NoActivePlan() {
       <div className="rounded-3xl bg-muted/60 p-6 text-center">
         <CalendarDays className="mx-auto h-8 w-8 text-muted-foreground" aria-hidden />
         <p className="mt-3 font-semibold">Nessun piano attivo</p>
-        <p className="mt-1 text-sm text-muted-foreground">Attivane uno per vederlo qui e allenarti dalla home.</p>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Hai già una scheda? Caricala da PDF, Excel o foto. Oppure scegline o creane una.
+        </p>
         <div className="mt-5 flex flex-col gap-2">
-          <Link href="/programs" className="flex h-12 items-center justify-center rounded-2xl bg-foreground text-sm font-semibold text-background active:scale-[0.98]">
+          <Link
+            href={PLAN_IMPORT_PATH}
+            className="flex h-12 items-center justify-center gap-1.5 rounded-2xl bg-foreground text-sm font-semibold text-background active:scale-[0.98]"
+          >
+            <FileUp className="h-4 w-4" aria-hidden /> Carica il tuo piano
+          </Link>
+          <Link href="/programs" className="flex h-12 items-center justify-center rounded-2xl bg-background text-sm font-semibold ring-1 ring-border active:scale-[0.98]">
             Scegli un piano
           </Link>
           <Link href="/programs/new" className="flex h-12 items-center justify-center gap-1.5 rounded-2xl text-sm font-medium text-muted-foreground active:bg-muted">

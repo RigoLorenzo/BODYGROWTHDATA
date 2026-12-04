@@ -1,0 +1,35 @@
+export const runtime = "nodejs";
+export const maxDuration = 300;
+import { NextResponse } from "next/server";
+import { auth } from "@/lib/auth";
+import { isCoachConfigured } from "@/lib/coach/access-rules";
+import { cleanFileName, MAX_FILES, MAX_TOTAL_BYTES, toSource } from "@/lib/plan-import/files";
+import { importErrorResponse } from "@/lib/plan-import/http";
+import { createImport } from "@/lib/plan-import/store";
+
+/** Carica uno o più file (PDF, Excel, Word, CSV, foto) e li fa leggere all'AI */
+export async function POST(req: Request) {
+  const session = await auth().catch(() => null);
+  if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!isCoachConfigured()) {
+    return NextResponse.json({ error: "L'importazione dei piani non è disponibile al momento." }, { status: 503 });
+  }
+
+  const form = await req.formData().catch(() => null);
+  const files = (form?.getAll("files") ?? []).filter((f): f is File => f instanceof File);
+  if (files.length === 0) return NextResponse.json({ error: "Nessun file caricato." }, { status: 400 });
+  if (files.length > MAX_FILES) return NextResponse.json({ error: `Al massimo ${MAX_FILES} file per volta.` }, { status: 400 });
+  const total = files.reduce((sum, f) => sum + f.size, 0);
+  if (total > MAX_TOTAL_BYTES) {
+    return NextResponse.json({ error: "File troppo grandi: al massimo 4 MB in tutto." }, { status: 413 });
+  }
+
+  try {
+    const names = files.map((f) => cleanFileName(f.name));
+    const sources = await Promise.all(files.map(async (f, i) => toSource(names[i], Buffer.from(await f.arrayBuffer()))));
+    const view = await createImport(session.user.id, names, sources);
+    return NextResponse.json(view, { status: 201 });
+  } catch (error) {
+    return importErrorResponse(error);
+  }
+}

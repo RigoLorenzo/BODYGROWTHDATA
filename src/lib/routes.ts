@@ -9,3 +9,9 @@ export const PLAN_PATH = "/plan";
 
 /** Secondo passo del benvenuto: proposta dell'obiettivo settimanale */
 export const WELCOME_GOAL_PATH = "/welcome/obiettivo";
+
+/** Carica il proprio piano (PDF, Excel, foto): lo legge l'AI */
+export const PLAN_IMPORT_PATH = "/plan/importa";
+
+/** Secondo passo del benvenuto: hai già un piano? Caricalo */
+export const WELCOME_PLAN_PATH = "/welcome/piano";
