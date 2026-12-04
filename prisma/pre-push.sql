@@ -36,3 +36,12 @@ BEGIN
     CREATE UNIQUE INDEX IF NOT EXISTS "Notification_userId_dedupeKey_key" ON "Notification" ("userId", "dedupeKey");
   END IF;
 END $$;
+
+-- Link di condivisione dei piani: colonna nuova (tutta NULL) e vincolo unico.
+DO $$
+BEGIN
+  IF to_regclass('"Program"') IS NOT NULL THEN
+    ALTER TABLE "Program" ADD COLUMN IF NOT EXISTS "shareToken" TEXT;
+    CREATE UNIQUE INDEX IF NOT EXISTS "Program_shareToken_key" ON "Program" ("shareToken");
+  END IF;
+END $$;

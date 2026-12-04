@@ -134,3 +134,24 @@
     box-shadow: 0 1px 3px hsl(0 0% 0% / 0.4), 0 0 0 1px hsl(var(--border));
   }
 }
+
+/* Stampa e PDF del piano: solo il contenuto, su bianco */
+@media print {
+  nav,
+  [data-print-hide] {
+    display: none !important;
+  }
+  html,
+  body,
+  .bg-background,
+  .bg-card {
+    background: #fff !important;
+    color: #000 !important;
+  }
+  .md\:pl-64 {
+    padding-left: 0 !important;
+  }
+  @page {
+    margin: 14mm;
+  }
+}

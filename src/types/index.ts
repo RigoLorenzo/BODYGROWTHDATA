@@ -226,5 +226,7 @@ export interface ProgramDetail {
   durationWeeks: number;
   splitType: string;
   isActive: boolean;
+  /** Link pubblico di sola lettura, se condiviso */
+  shareToken?: string | null;
   days: (Omit<PlanDay, "exercises"> & { exercises: ProgramDetailExercise[] })[];
 }

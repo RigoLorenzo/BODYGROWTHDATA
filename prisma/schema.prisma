@@ -517,6 +517,8 @@ model Program {
   periodization PeriodizationType @default(LINEAR)
   durationWeeks Int               @default(8)
   tags          String[]
+  /// Link pubblico di sola lettura (/piano/<token>); null = non condiviso
+  shareToken    String?           @unique
   createdAt     DateTime          @default(now())
   updatedAt     DateTime          @updatedAt
 

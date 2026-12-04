@@ -6,6 +6,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, Copy, FileUp, Pencil, Play, Zap } from "lucide-react";
 import { PLAN_IMPORT_PATH } from "@/lib/routes";
 import { RunWorkoutCard } from "@/components/run-plan/run-workout-card";
+import { SharePlan } from "./share-plan";
 import { parseRunWorkout } from "@/lib/run-workout";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -235,6 +236,7 @@ export function ProgramView({
           <Copy className="mr-2 h-4 w-4" />
           {duplicate.isPending ? "Duplicazione..." : "Duplica per creare una variante"}
         </Button>
+        <SharePlan programId={id} shareToken={program.shareToken ?? null} />
       </header>
 
       <WeeklyVolume program={program} />
