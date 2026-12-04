@@ -5,6 +5,7 @@ import { DashboardHeader } from "@/components/dashboard/dashboard-header";
 import { TodayHero } from "@/components/dashboard/today-hero";
 import { WeekCard } from "@/components/dashboard/week-card";
 import { RecentWorkouts } from "@/components/dashboard/recent-workouts";
+import { WatchInvite } from "@/components/dashboard/watch-invite";
 import { startOfWeek, endOfWeek, format } from "date-fns";
 import { weekOverview } from "@/lib/overview";
 
@@ -15,6 +16,8 @@ export default async function DashboardPage() {
   const userId = session?.user?.id;
 
   let statsData = null;
+  // Nel dubbio (database non raggiungibile) l'invito non si mostra
+  let hasDevice = true;
   let recentWorkouts = null;
   const heatmapData: Record<string, { volume: number; runs: number }> = {};
 
@@ -24,7 +27,7 @@ export default async function DashboardPage() {
     const weekEnd = endOfWeek(now, { weekStartsOn: 1 });
 
     try {
-      const [overview, sessions, recentSessions] = await Promise.all([
+      const [overview, sessions, recentSessions, devices] = await Promise.all([
         weekOverview(userId, now),
         prisma.workoutSession.findMany({
           where: { userId, status: "COMPLETED", startedAt: { gte: weekStart, lte: weekEnd } },
@@ -42,7 +45,13 @@ export default async function DashboardPage() {
             _count: { select: { personalRecords: true } },
           },
         }),
+        prisma.user.findUnique({
+          where: { id: userId },
+          select: { stravaConnection: { select: { id: true } }, miFitnessConnection: { select: { id: true } }, garminConnection: { select: { id: true } } },
+        }),
       ]);
+
+      hasDevice = Boolean(devices?.stravaConnection || devices?.miFitnessConnection || devices?.garminConnection);
 
       statsData = overview;
       recentWorkouts = await withProgramDayNames(recentSessions);
@@ -63,6 +72,8 @@ export default async function DashboardPage() {
   return (
     <div className="container max-w-xl mx-auto px-4 pt-3 pb-6 space-y-5">
       <DashboardHeader user={session?.user ?? {}} />
+
+      {!hasDevice && <WatchInvite />}
 
       <TodayHero />
 

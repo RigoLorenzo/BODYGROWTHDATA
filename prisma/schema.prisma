@@ -148,6 +148,13 @@ enum NotificationType {
   ACHIEVEMENT_UNLOCKED
   CHALLENGE_UPDATE
   SOCIAL
+  GOAL_AT_RISK
+  STREAK_AT_RISK
+  RUN_SYNCED
+  RECOVERY
+  COACH
+  COMEBACK
+  MONTHLY_REPORT
 }
 
 // ─── Auth (NextAuth) ──────────────────────────────────────────────────────────
@@ -204,9 +211,11 @@ model User {
   subscriptionTier SubscriptionTier @default(FREE)
 
   /// Smartwatch da cui la sezione Benessere prende i dati (null: nessuno collegato)
-  wellnessSource DeviceProvider?
+  wellnessSource    DeviceProvider?
   /// Che tipo di allenamento fa (null: non ancora scelto, si chiede all'ingresso)
-  trainingStyle  TrainingStyle?
+  trainingStyle     TrainingStyle?
+  /// Notifiche push attivate per tipo (vedi src/lib/notifications/kinds.ts); null = valori di default
+  notificationPrefs Json?
 
   accounts Account[]
   sessions Session[]
@@ -236,6 +245,7 @@ model User {
   coachAccess         CoachAccess?
   coachWaitlist       CoachWaitlist?
   planImports         PlanImport[]
+  pushSubscriptions   PushSubscription[]
 
   following Follows[] @relation("Following")
   followers Follows[] @relation("Followers")
@@ -507,6 +517,8 @@ model Program {
   periodization PeriodizationType @default(LINEAR)
   durationWeeks Int               @default(8)
   tags          String[]
+  /// Link pubblico di sola lettura (/piano/<token>); null = non condiviso
+  shareToken    String?           @unique
   createdAt     DateTime          @default(now())
   updatedAt     DateTime          @updatedAt
 
@@ -524,6 +536,9 @@ model ProgramDay {
   dayIndex    Int
   name        String
   workoutType WorkoutType       @default(CUSTOM)
+  /// Allenamento di corsa del giorno (RunWorkout, validato con zod): tipo,
+  /// distanza o durata, passo obiettivo, ripetute. null: giorno solo palestra
+  run         Json?
   exercises   ProgramExercise[]
 
   program Program @relation(fields: [programId], references: [id], onDelete: Cascade)
@@ -651,12 +666,34 @@ model Notification {
   body      String           @db.Text
   data      Json?
   read      Boolean          @default(false)
+  /// Una sola notifica per chiave (es. "weekly:2026-11-30"): niente doppioni tra cron ed eventi
+  dedupeKey String?
+  /// Inviata come push ad almeno un dispositivo
+  pushed    Boolean          @default(false)
   createdAt DateTime         @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+  @@unique([userId, dedupeKey])
   @@index([userId, read])
   @@index([userId, createdAt])
+}
+
+/// Iscrizione alle notifiche push di un browser o di un'app installata
+model PushSubscription {
+  id         String    @id @default(cuid())
+  userId     String
+  /// URL del servizio push (Google, Mozilla, Apple, Microsoft)
+  endpoint   String    @unique
+  p256dh     String
+  auth       String
+  userAgent  String?
+  createdAt  DateTime  @default(now())
+  lastUsedAt DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }
 
 // ─── Data provisioning ────────────────────────────────────────────────────────
@@ -924,6 +961,8 @@ model AthleteBrief {
   /// [{ area, note, avoid }]
   injuries            Json?
   notes               String?  @db.Text
+  /// Gara dichiarata dall'utente: { name, date (yyyy-MM-dd), distanceKm, targetTimeMin? }; null = nessuna
+  race                Json?
   updatedAt           DateTime @updatedAt
   createdAt           DateTime @default(now())
 

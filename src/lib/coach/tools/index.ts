@@ -1,10 +1,21 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import type { z } from "zod/v4";
+import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { InvalidPeriodError, resolvePeriod } from "../data/periods";
 import { firstActivity, loadPlanBlocks, loadSessions, searchExercises } from "../data/repository";
 import { runTrainingQuery } from "../data/training-query";
-import { checkProposal, createProposal, loadExerciseMeta, missingBriefSlots, toView } from "../proposals";
+import { buildChangedProgram, exerciseIdsIn } from "../program-changes";
+import { diffProgram } from "../program-diff";
+import {
+  activeProgramInput,
+  checkProposal,
+  createChangeProposal,
+  createProposal,
+  loadExerciseMeta,
+  missingBriefSlots,
+  toView,
+} from "../proposals";
 import type { CoachEvent } from "../types";
 import { importedPlanFor } from "@/lib/plan-import/store";
 import { athleteOverview, exerciseHistory, programDetail, recoverySummary } from "./athlete";
@@ -15,6 +26,7 @@ import {
   exerciseHistorySchema,
   getProgramSchema,
   inputSchemaOf,
+  proposeProgramChangesSchema,
   proposeProgramSchema,
   recoverySchema,
   searchExercisesSchema,
@@ -61,7 +73,7 @@ const tools = [
   }),
   tool({
     name: "get_program",
-    description: "Il piano attivo (o un piano dell'utente per id) con giorni, esercizi e id, serie, ripetizioni, RPE e recuperi.",
+    description: "Il piano attivo (o un piano dell'utente per id): giorni con dayId, esercizi con id, serie, ripetizioni, RPE, recuperi e note, corse (tipo, distanza, passo in secondi al km, segmenti) e, per il piano attivo, la settimana in corso e il prossimo giorno.",
     schema: getProgramSchema,
     run: async (input, ctx) => ok(await programDetail(ctx.userId, input.programId)),
   }),
@@ -129,7 +141,9 @@ const tools = [
       "Salva nella memoria del Coach ciò che l'utente ti dice di sé: obiettivo, giorni e durata disponibili, attrezzatura, esercizi graditi o da evitare, infortuni, note. Chiamalo appena ricevi queste informazioni. Le liste sostituiscono quelle salvate: invia sempre la lista completa aggiornata.",
     schema: briefSchema,
     run: async (input, ctx) => {
-      const data = Object.fromEntries(Object.entries(input).filter(([, v]) => v !== undefined));
+      const entries = Object.entries(input).filter(([, v]) => v !== undefined);
+      // La gara tolta (null) va cancellata dal campo JSON
+      const data = Object.fromEntries(entries.map(([k, v]) => [k, k === "race" && v === null ? Prisma.DbNull : v]));
       const fields = Object.keys(data);
       if (fields.length === 0) return fail("Nessun campo da salvare.");
       const brief = await prisma.athleteBrief.upsert({
@@ -176,6 +190,56 @@ const tools = [
           proposalId: proposal.id,
           warnings,
           note: "L'utente vede l'anteprima con il pulsante Applica. Il piano NON è ancora attivo: riassumilo in breve e invitalo a guardarlo.",
+        },
+        { events: [{ type: "proposal", proposal: toView(proposal, meta) }] }
+      );
+    },
+  }),
+  tool({
+    name: "propose_program_changes",
+    description:
+      "Propone modifiche al piano ATTIVO (progressione, scambio di esercizi, nuove serie o carichi, corse aggiornate, giorni aggiunti o tolti) senza crearne uno nuovo: lo storico resta collegato. Prima leggi il piano con get_program per avere dayId ed exerciseId. Invia solo i giorni che cambiano, ognuno completo di tutti i suoi esercizi e della corsa; i giorni non elencati restano uguali. L'utente vede le differenze e decide con 'Applica'.",
+    schema: proposeProgramChangesSchema,
+    run: async (input, ctx) => {
+      const active = await activeProgramInput(ctx.userId);
+      if (!active) return fail("Nessun piano attivo da modificare: proponine uno nuovo con propose_program.");
+      const built = buildChangedProgram(active.input, input);
+      if ("error" in built) return fail(built.error);
+
+      const [brief, user] = await Promise.all([
+        prisma.athleteBrief.findUnique({ where: { userId: ctx.userId } }),
+        prisma.user.findUnique({ where: { id: ctx.userId }, select: { trainingStyle: true } }),
+      ]);
+      const ids = Array.from(new Set([...exerciseIdsIn(built.program), ...exerciseIdsIn(active.input)]));
+      const meta = await loadExerciseMeta(ctx.userId, ids);
+      const { errors, warnings } = checkProposal({ days: input.days }, brief, meta, user?.trainingStyle ?? null, "update");
+      if (errors.length > 0) return fail(`Modifiche non valide, correggi: ${errors.join(" ")}`);
+      const dayCount = built.program.days.length;
+      if (brief?.daysPerWeek && dayCount !== active.input.days.length && dayCount !== brief.daysPerWeek) {
+        warnings.push(`Il piano avrà ${dayCount} giorni; l'utente ne ha indicati ${brief.daysPerWeek} a settimana.`);
+      }
+
+      const names = new Map(Array.from(meta.values()).map((m) => [m.id, m.name]));
+      if (diffProgram(active.input, built.program, names).length === 0) return fail("Nessuna differenza rispetto al piano attivo.");
+
+      const proposal = await createChangeProposal(
+        ctx.userId,
+        ctx.threadId,
+        {
+          program: built.program,
+          before: active.input,
+          baseProgramId: active.programId,
+          baseUpdatedAt: active.updatedAt.toISOString(),
+          fromWeek: input.fromWeek ?? null,
+          warnings,
+        },
+        input.rationale
+      );
+      return ok(
+        {
+          proposalId: proposal.id,
+          warnings,
+          note: "L'utente vede le differenze con il pulsante Applica. Il piano NON è ancora cambiato: riassumi le modifiche in breve. Applicate, valgono dalla prossima seduta.",
         },
         { events: [{ type: "proposal", proposal: toView(proposal, meta) }] }
       );

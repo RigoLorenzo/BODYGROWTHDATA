@@ -24,10 +24,27 @@ export interface ProposalDay {
   name: string;
   workoutType: string;
   exercises: ProposalExercise[];
+  /** Corsa del giorno in una riga e i suoi segmenti, se c'è */
+  run: string | null;
+  runDetails: string[];
+}
+
+export interface ProposalChangeItem {
+  kind: "added" | "removed" | "changed";
+  text: string;
+}
+
+/** Differenze di un giorno (o del piano) rispetto al piano attivo */
+export interface ProposalChange {
+  day: string;
+  status: "added" | "removed" | "changed";
+  items: ProposalChangeItem[];
 }
 
 export interface ProposalView {
   id: string;
+  /** new = piano nuovo; update = modifica del piano attivo */
+  kind: "new" | "update";
   name: string;
   description: string | null;
   durationWeeks: number;
@@ -37,6 +54,9 @@ export interface ProposalView {
   programId: string | null;
   days: ProposalDay[];
   warnings: string[];
+  /** Solo per le modifiche: cosa cambia e da quale settimana vale */
+  changes: ProposalChange[];
+  fromWeek: number | null;
 }
 
 /** Eventi inviati al browser durante una risposta (Server-Sent Events) */
@@ -79,6 +99,7 @@ export const TOOL_LABELS: Record<string, string> = {
   search_exercises: "Cerco gli esercizi",
   update_athlete_brief: "Annoto le tue preferenze",
   propose_program: "Preparo il piano",
+  propose_program_changes: "Preparo le modifiche al piano",
   ask_user: "Ti faccio qualche domanda",
   web_search: "Cerco fonti affidabili",
   web_fetch: "Leggo una fonte",

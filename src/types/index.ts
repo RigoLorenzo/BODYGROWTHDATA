@@ -86,6 +86,8 @@ export interface ActiveExercise {
   lastDate?: string;
   /** true se vengono dall'ultima volta che hai fatto lo stesso giorno del piano */
   lastSameDay?: boolean;
+  /** Proposta di progressione rispetto all'ultima volta (doppia progressione) */
+  progression?: { kind: "up" | "reps"; text: string };
   /** In superset con questo esercizio (id della sessione): serie alternate */
   supersetWith?: string;
   sets: ActiveSet[];
@@ -132,6 +134,19 @@ export interface PlanDay {
   dayIndex: number;
   workoutType: string;
   exercises: PlanExercise[];
+  /** Allenamento di corsa del giorno (RunWorkout), se c'è */
+  run?: unknown;
+  /** Ultima corsa fatta per questo giorno (solo nel dettaglio del piano) */
+  lastRun?: LastRunResult | null;
+}
+
+export interface LastRunResult {
+  date: string;
+  distance: number;
+  movingTime: number;
+  outcome: "done" | "partial";
+  paceSecPerKm: number | null;
+  paceVsTarget: "faster" | "inside" | "slower" | null;
 }
 
 /** Risposta di GET /api/programs/active */
@@ -211,5 +226,7 @@ export interface ProgramDetail {
   durationWeeks: number;
   splitType: string;
   isActive: boolean;
+  /** Link pubblico di sola lettura, se condiviso */
+  shareToken?: string | null;
   days: (Omit<PlanDay, "exercises"> & { exercises: ProgramDetailExercise[] })[];
 }

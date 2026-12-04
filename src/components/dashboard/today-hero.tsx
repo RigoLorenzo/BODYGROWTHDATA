@@ -4,7 +4,9 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { format } from "date-fns";
 import { it } from "date-fns/locale";
-import { ArrowRight, ChevronRight, Play, Trash2 } from "lucide-react";
+import { ArrowRight, ChevronRight, Footprints, Play, Trash2 } from "lucide-react";
+import { parseRunWorkout, summarizeRunWorkout } from "@/lib/run-workout";
+import { RunWorkoutCard } from "@/components/run-plan/run-workout-card";
 import { useActiveProgram, useStartPlanDay } from "@/hooks/use-active-program";
 import { useServerActiveSession } from "@/hooks/use-workout-session";
 import { useSessionStore } from "@/store/session-store";
@@ -142,6 +144,8 @@ function PlanSlab({ active }: { active: ActiveProgramResponse }) {
   const totalSets = day.exercises.reduce((sum, ex) => sum + ex.sets, 0);
   const muscles = setsByMuscle(day.exercises);
   const visible = showAll ? day.exercises : day.exercises.slice(0, 4);
+  const runWorkout = parseRunWorkout(day.run);
+  const runOnly = runWorkout != null && day.exercises.length === 0;
 
   return (
     <Slab>
@@ -209,17 +213,34 @@ function PlanSlab({ active }: { active: ActiveProgramResponse }) {
             )}
             <p className="font-display text-xl font-bold uppercase leading-tight">{title}</p>
             <p className="text-xs text-zinc-400">
-              {day.exercises.length} esercizi · <span className="tabular-nums">{totalSets}</span> serie
+              {runOnly ? (
+                summarizeRunWorkout(runWorkout)
+              ) : (
+                <>
+                  {day.exercises.length} esercizi · <span className="tabular-nums">{totalSets}</span> serie
+                </>
+              )}
             </p>
           </div>
         </div>
 
 
         {/* Azione principale subito visibile, senza scorrere */}
-        <button className={cn(ctaClass, "mt-5")} onClick={() => startDay(day)} disabled={isLoading}>
-          <Play className="h-5 w-5 fill-current" />
-          {isLoading ? "Avvio..." : `Inizia ${code}`}
-        </button>
+        {runOnly ? (
+          <>
+            <p className="mt-5 text-sm text-zinc-400">
+              Corri con l&apos;orologio o con Strava: la corsa si abbina da sola a questo giorno.
+            </p>
+            <Link href="/run/new" className={cn(ctaClass, "mt-3")}>
+              <Footprints className="h-5 w-5" /> Registra a mano
+            </Link>
+          </>
+        ) : (
+          <button className={cn(ctaClass, "mt-5")} onClick={() => startDay(day)} disabled={isLoading}>
+            <Play className="h-5 w-5 fill-current" />
+            {isLoading ? "Avvio..." : `Inizia ${code}`}
+          </button>
+        )}
         <button
           onClick={startFree}
           disabled={isLoading}
@@ -247,7 +268,13 @@ function PlanSlab({ active }: { active: ActiveProgramResponse }) {
         )}
       </div>
 
-      {day.exercises.length > 0 ? (
+      {runWorkout && (
+        <div className="mt-4">
+          <RunWorkoutCard run={day.run} tone="dark" />
+        </div>
+      )}
+
+      {runOnly ? null : day.exercises.length > 0 ? (
         <ol className="mt-4 border-t border-white/10">
           {visible.map((ex, i) => (
             <li key={`${ex.exerciseId}-${i}`} className="flex items-center gap-3 border-b border-white/5 px-5 py-2.5">

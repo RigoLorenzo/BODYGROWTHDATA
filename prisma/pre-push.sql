@@ -26,3 +26,22 @@ BEGIN
       ON "WorkoutSession" ("userId", "source", "externalId");
   END IF;
 END $$;
+
+-- Notifiche push: chiave anti-doppioni nuova (tutta NULL) e vincolo unico.
+-- Con valori NULL non ci sono duplicati.
+DO $$
+BEGIN
+  IF to_regclass('"Notification"') IS NOT NULL THEN
+    ALTER TABLE "Notification" ADD COLUMN IF NOT EXISTS "dedupeKey" TEXT;
+    CREATE UNIQUE INDEX IF NOT EXISTS "Notification_userId_dedupeKey_key" ON "Notification" ("userId", "dedupeKey");
+  END IF;
+END $$;
+
+-- Link di condivisione dei piani: colonna nuova (tutta NULL) e vincolo unico.
+DO $$
+BEGIN
+  IF to_regclass('"Program"') IS NOT NULL THEN
+    ALTER TABLE "Program" ADD COLUMN IF NOT EXISTS "shareToken" TEXT;
+    CREATE UNIQUE INDEX IF NOT EXISTS "Program_shareToken_key" ON "Program" ("shareToken");
+  END IF;
+END $$;

@@ -3,5 +3,8 @@
   "framework": "nextjs",
   "installCommand": "npm install",
   "outputDirectory": ".next",
-  "crons": [{ "path": "/api/cron/devices", "schedule": "0 5 * * *" }]
+  "crons": [
+    { "path": "/api/cron/devices", "schedule": "0 5 * * *" },
+    { "path": "/api/cron/notifications", "schedule": "30 6 * * *" }
+  ]
 }

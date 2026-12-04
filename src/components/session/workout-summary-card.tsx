@@ -6,7 +6,7 @@ import { ProgressRing } from "@/components/ui/progress-ring";
 import { goalText } from "@/lib/weekly-goal";
 import type { AnalyticsOverview } from "@/types";
 import { motion, useReducedMotion, type Variants } from "framer-motion";
-import { AlertTriangle, CalendarDays, ChevronDown, Share2, Trophy, Watch, X } from "lucide-react";
+import { AlertTriangle, CalendarDays, ChevronDown, Share2, TrendingUp, Trophy, Watch, X } from "lucide-react";
 import type { Prisma } from "@prisma/client";
 import { cn, formatDuration } from "@/lib/utils";
 import { toast } from "@/hooks/use-toast";
@@ -25,6 +25,7 @@ import { ShareWorkoutDialog } from "./share/share-workout-dialog";
 import { SOURCE_NAME } from "./imported-activity-card";
 import { primaryActionClass } from "@/components/ui/primary-action";
 import { compareSessions, sessionTotals, type SessionTotals } from "@/lib/session-compare";
+import type { NextTimeItem } from "@/lib/progression";
 
 type WorkoutDetail = Prisma.WorkoutSessionGetPayload<{
   include: {
@@ -117,6 +118,41 @@ function WeekGoalLine() {
           {goal.weeksInARow > 1 ? `${goal.weeksInARow} settimane di fila` : goal.reached ? "Continua così" : "Questa settimana"}
         </p>
       </div>
+    </div>
+  );
+}
+
+/** Frase di chiusura e pesi proposti per la prossima volta (doppia progressione sul piano) */
+function NextTime({ workout }: { workout: WorkoutDetail }) {
+  const { data } = useQuery<{ verdict: string; next: NextTimeItem[] }>({
+    queryKey: ["session", workout.id, "next"],
+    queryFn: async () => {
+      const res = await fetch(`/api/sessions/${workout.id}/next`);
+      if (!res.ok) throw new Error("next");
+      return res.json();
+    },
+    staleTime: 5 * 60 * 1000,
+  });
+  if (!data) return null;
+  const ups = data.next.filter((n) => n.kind === "up").slice(0, 4);
+  return (
+    <div className="rounded-2xl bg-white/5 p-3">
+      <p className="text-sm font-semibold text-zinc-50">{data.verdict}</p>
+      {ups.length > 0 && (
+        <>
+          <p className="mt-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-zinc-500">Prossima volta</p>
+          <ul className="mt-1.5 space-y-1">
+            {ups.map((n) => (
+              <li key={n.exercise} className="flex items-baseline justify-between gap-3 text-sm">
+                <span className="flex min-w-0 items-center gap-1.5 truncate text-zinc-300">
+                  <TrendingUp className="h-3.5 w-3.5 shrink-0 text-brand-bright" aria-hidden /> {n.exercise}
+                </span>
+                <span className="shrink-0 font-display text-base font-bold tabular-nums text-brand-bright">{n.target}</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
     </div>
   );
 }
@@ -378,6 +414,11 @@ export function WorkoutSummaryCard({ workout, dayName, celebrate = false, onClos
       {celebrate && stats.records.length > 0 && (
         <motion.div variants={item} className="mt-5">
           <NewRecords stats={stats} />
+        </motion.div>
+      )}
+      {celebrate && !workout.source && (
+        <motion.div variants={item} className="mt-3">
+          <NextTime workout={workout} />
         </motion.div>
       )}
       {celebrate && (

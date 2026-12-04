@@ -9,6 +9,9 @@ import { coachUser } from "@/lib/coach/guard";
 import { coachTurn } from "@/lib/coach/loop";
 import { claimTurn, openThread, releaseTurn, ThreadNotFoundError, userMessagesToday } from "@/lib/coach/store";
 import type { CoachEvent } from "@/lib/coach/types";
+import { localDayKey } from "@/lib/coach/data/periods";
+import { coachMessage } from "@/lib/notifications/policy";
+import { deliverSafely } from "@/lib/notifications/send";
 
 const bodySchema = z.object({
   threadId: z.string().min(1).nullish(),
@@ -46,19 +49,29 @@ export async function POST(req: Request) {
 
   const encoder = new TextEncoder();
   // Se l'utente chiude la pagina il turno continua lo stesso: la risposta viene salvata intera
+  // e, a fine turno, gli arriva una notifica push (se l'ha attivata)
+  let left = false;
+  req.signal.addEventListener("abort", () => (left = true));
   const send = (controller: ReadableStreamDefaultController, event: CoachEvent) => {
     try {
       controller.enqueue(encoder.encode(`data: ${JSON.stringify(event)}\n\n`));
     } catch {
-      // stream già chiuso dal browser
+      left = true; // stream già chiuso dal browser
     }
   };
 
   const stream = new ReadableStream({
     async start(controller) {
       send(controller, { type: "thread", threadId });
+      let reply = "";
+      let proposal = false;
       try {
-        for await (const event of coachTurn({ userId, threadId, text: parsed.data.text, now })) send(controller, event);
+        for await (const event of coachTurn({ userId, threadId, text: parsed.data.text, now })) {
+          if (event.type === "text") reply += event.delta;
+          if (event.type === "proposal") proposal = true;
+          send(controller, event);
+        }
+        if (left) await deliverSafely(userId, coachMessage({ threadId, proposal, preview: reply, day: localDayKey(new Date()) }));
       } catch (error) {
         console.error("coach turn", error);
         send(controller, { type: "error", message: errorMessage(error) });

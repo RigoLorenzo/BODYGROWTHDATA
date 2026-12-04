@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { toast } from "@/hooks/use-toast";
 import {
   Activity,
+  Bell,
   ChevronRight,
   Download,
   Dumbbell,
@@ -131,6 +132,10 @@ export function SettingsForm({ user, trainingStyle }: Props) {
 
       <Group title="Dispositivi">
         <Row href={DEVICES_PATH} icon={Watch} title="Smartwatch e app" hint={devicesHint} />
+      </Group>
+
+      <Group title="Notifiche">
+        <Row href="/profile/settings/notifiche" icon={Bell} title="Notifiche" hint="Scegli quali avvisi ricevere" />
       </Group>
 
       <Group title="Aspetto">
