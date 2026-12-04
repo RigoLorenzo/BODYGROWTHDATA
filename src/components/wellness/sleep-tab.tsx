@@ -12,7 +12,6 @@ import {
   deepShare,
   sleepEfficiency,
   formatMinutes,
-  lastDays,
   mainSleeps,
   sleepByTraining,
   sleepRoutine,
@@ -25,9 +24,10 @@ import { Hypnogram, NightBars, StageBar, StageLegend } from "./charts";
 import { FindingList } from "./finding-list";
 import { dayLabel, longDayLabel, nightsByDate, timeLabel } from "./queries";
 import { QualityStat } from "./quality-stat";
-import { RangeTrend } from "./range-trend";
+import { AverageStat, PeriodTrend, type WellnessPeriod } from "./period";
 import { ScoreHero } from "./score-hero";
 
+const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const pct = (part: number | null, total: number) => (part != null && total > 0 ? `${Math.round((part / total) * 100)}%` : "—");
 
 function NightDetail({ night }: { night: SleepJson }) {
@@ -136,7 +136,7 @@ function TrainingComparison({ groups }: { groups: SleepGroup[] }) {
   );
 }
 
-export function SleepTab({ data }: { data: WellnessResponse }) {
+export function SleepTab({ data, period }: { data: WellnessResponse; period: WellnessPeriod }) {
   const { data: activity = [] } = useActivity();
   const nights = useMemo(() => mainSleeps(data.sleeps), [data.sleeps]);
   const [selected, setSelected] = useState<string | null>(null);
@@ -145,8 +145,20 @@ export function SleepTab({ data }: { data: WellnessResponse }) {
   const asleepOf = useCallback((d: string) => byDate.get(d)?.asleep ?? null, [byDate]);
   const night = byDate.get(selected ?? "") ?? nights.at(-1);
 
-  const month = useMemo(() => {
-    return lastDays(30).map((d) => {
+  const scoreOf = useCallback((d: string) => {
+    const n = byDate.get(d);
+    return n ? sleepScore(n).score : null;
+  }, [byDate]);
+  const deepOf = useCallback((d: string) => {
+    const n = byDate.get(d);
+    const share = n ? deepShare(n) : null;
+    return share != null ? share * 100 : null;
+  }, [byDate]);
+
+  // Barre notte per notte fino a un mese; oltre conta l'andamento
+  const bars = useMemo(() => {
+    if (period.dates.length > 31) return null;
+    return period.dates.map((d) => {
       const n = byDate.get(d);
       const staged = n ? (n.deep ?? 0) + (n.light ?? 0) + (n.rem ?? 0) : 0;
       return {
@@ -159,13 +171,8 @@ export function SleepTab({ data }: { data: WellnessResponse }) {
         caption: n ? nightCaption(n) : "nessun dato",
       };
     });
-  }, [byDate]);
-  // Ultimi 30 giorni di calendario, come il grafico qui sotto
-  const monthStart = lastDays(30)[0];
-  const recent = nights.filter((n) => n.date >= monthStart);
-  const avgAsleep = recent.length ? recent.reduce((s, n) => s + n.asleep, 0) / recent.length : null;
-  const deepValues = recent.map(deepShare).filter((v): v is number => v != null);
-  const avgDeep = deepValues.length ? (deepValues.reduce((s, v) => s + v, 0) / deepValues.length) * 100 : null;
+  }, [byDate, period.dates]);
+  const inPeriod = period.dates.map((d) => byDate.get(d)).filter((n): n is SleepJson => !!n);
 
   const routine = useMemo(() => sleepRoutine(data.sleeps), [data.sleeps]);
   const groups = useMemo(() => sleepByTraining(data.sleeps, activity, data.days), [data, activity]);
@@ -212,25 +219,35 @@ export function SleepTab({ data }: { data: WellnessResponse }) {
         )}
       </Section>
 
-      <Section title="Ultimi 30 giorni">
-        <div className="mb-4 grid grid-cols-3 gap-3">
-          <Stat label="Media" value={avgAsleep != null ? formatMinutes(avgAsleep) : "—"} />
-          <Stat label="Profondo" value={avgDeep != null ? `${Math.round(avgDeep)}%` : "—"} detail="ideale 15-25%" />
-          <Stat label="Notti ≥ 7h" value={recent.filter((n) => n.asleep >= 420).length} detail={`su ${recent.length}`} />
+      <Section title="Nel periodo" hint={capitalize(period.label)}>
+        <div className="grid grid-cols-2 gap-x-3 gap-y-4">
+          <AverageStat label="Punteggio medio" period={period} value={scoreOf} unit="/100" detail={`${inPeriod.length} ${inPeriod.length === 1 ? "notte" : "notti"}`} />
+          <AverageStat label="Sonno medio" period={period} value={asleepOf} format={formatMinutes} detail="a notte" />
+          <AverageStat label="Profondo" period={period} value={deepOf} unit="%" detail="ideale 15-25%" neutral />
+          <Stat label="Notti ≥ 7h" value={inPeriod.filter((n) => n.asleep >= 420).length} detail={`su ${inPeriod.length}`} />
         </div>
-        <NightBars nights={month} target={SLEEP_NEED_MIN} />
-        <div className="mt-3">
-          <StageLegend stages={["deep", "light", "rem"]} />
-        </div>
+        {period.compare && !period.compare.early && <p className="mt-3 text-xs text-muted-foreground">Variazioni {period.compare.against}</p>}
+        {bars && (
+          <div className="mt-4">
+            <NightBars nights={bars} target={SLEEP_NEED_MIN} labelEvery={bars.length > 7 ? 5 : 1} />
+            <div className="mt-3">
+              <StageLegend stages={["deep", "light", "rem"]} />
+            </div>
+          </div>
+        )}
       </Section>
 
-      <Section title="Andamento">
-        <RangeTrend value={asleepOf} unit="min" tone="indigo" format={formatMinutes} reference={SLEEP_NEED_MIN} referenceLabel="consigliate" />
+      <Section title="Punteggio sonno">
+        <PeriodTrend period={period} value={scoreOf} unit="/100" tone="indigo" />
+      </Section>
+
+      <Section title="Ore di sonno">
+        <PeriodTrend period={period} value={asleepOf} unit="min" tone="indigo" format={formatMinutes} reference={SLEEP_NEED_MIN} referenceLabel="consigliate" />
       </Section>
 
       {nights.some((n) => n.respRate != null) && (
         <Section title="Respirazione nel sonno">
-          <RangeTrend value={respOf} unit="/min" tone="sky" digits={1} />
+          <PeriodTrend period={period} value={respOf} unit="/min" tone="sky" digits={1} />
         </Section>
       )}
 

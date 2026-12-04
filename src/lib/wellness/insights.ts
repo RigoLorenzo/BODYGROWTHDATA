@@ -441,34 +441,6 @@ export function lastDays(n: number, now = new Date()): string[] {
   return Array.from({ length: n }, (_, i) => dayKey(addDays(subDays(now, n - 1), i)));
 }
 
-// ─── Periodi dei grafici ──────────────────────────────────────────────────────
-
-export type TrendRange = "3m" | "6m" | "1y";
-export const TREND_RANGES: { value: TrendRange; label: string; days: number }[] = [
-  { value: "3m", label: "3 mesi", days: 90 },
-  { value: "6m", label: "6 mesi", days: 182 },
-  { value: "1y", label: "1 anno", days: 365 },
-];
-/** Oltre questi giorni un punto al giorno è illeggibile: medie settimanali */
-const DAILY_POINTS_MAX = 90;
-
-/**
- * Punti di un andamento negli ultimi `days` giorni: uno al giorno fino a tre
- * mesi, poi la media di ogni settimana (che finisce oggi) dei giorni con dati.
- */
-export function trendPoints(days: number, value: (date: string) => number | null, now = new Date()) {
-  const dates = lastDays(days, now);
-  if (days <= DAILY_POINTS_MAX) return dates.map((date) => ({ date, value: value(date) }));
-  const points: { date: string; value: number | null }[] = [];
-  // Settimane allineate a oggi: l'ultima è sempre completa fino a ieri/oggi
-  for (let end = dates.length; end > 0; end -= 7) {
-    const week = dates.slice(Math.max(0, end - 7), end);
-    const values = week.map(value).filter((v): v is number => v != null);
-    points.unshift({ date: week[0], value: values.length ? mean(values)! : null });
-  }
-  return points;
-}
-
 /** 452 → "7h 32m" */
 export function formatMinutes(minutes: number): string {
   const m = Math.round(minutes);

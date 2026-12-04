@@ -7,19 +7,23 @@ import { STEPS_GOAL, lastDays, stepsSummary } from "@/lib/wellness/insights";
 import type { WellnessResponse } from "@/lib/wellness/types";
 import { DayBars } from "./charts";
 import { dayLabel, useDayIndex } from "./queries";
-import { RangeTrend } from "./range-trend";
+import { AverageStat, PeriodTrend, type WellnessPeriod } from "./period";
 
-const steps = (n: number) => n.toLocaleString("it-IT");
+const steps = (n: number) => Math.round(n).toLocaleString("it-IT");
+const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-export function ActivityTab({ data }: { data: WellnessResponse }) {
+export function ActivityTab({ data, period }: { data: WellnessResponse; period: WellnessPeriod }) {
   const index = useDayIndex(data.days);
   const summary = useMemo(() => stepsSummary(data.days), [data.days]);
-  const month = useMemo(() => lastDays(30).map((d) => ({ date: d, day: index.get(d) })), [index]);
   const stepsOf = useCallback((d: string) => index.get(d)?.steps || null, [index]);
+  const inPeriod = useMemo(() => period.dates.map((d) => ({ date: d, day: index.get(d) })), [index, period.dates]);
 
-  if (summary.avg30 == null) return <EmptyState>Nessun passo registrato negli ultimi 30 giorni.</EmptyState>;
+  if (!data.days.some((d) => (d.steps ?? 0) > 0)) return <EmptyState>Nessun passo registrato ancora.</EmptyState>;
 
-  const today = month.at(-1)?.day;
+  const today = index.get(lastDays(1)[0]);
+  const withSteps = inPeriod.filter((d) => (d.day?.steps ?? 0) > 0);
+  const best = withSteps.reduce<(typeof withSteps)[number] | null>((b, d) => (!b || d.day!.steps! > b.day!.steps! ? d : b), null);
+  const goalDays = withSteps.filter((d) => d.day!.steps! >= STEPS_GOAL).length;
 
   return (
     <div className="space-y-5">
@@ -31,26 +35,26 @@ export function ActivityTab({ data }: { data: WellnessResponse }) {
         </div>
       </Section>
 
-      <Section title="Ultimi 30 giorni">
+      <Section title="Nel periodo" hint={capitalize(period.label)}>
         <div className="mb-4 grid grid-cols-3 gap-3">
-          <Stat label="Media 7 gg" value={summary.avg7 != null ? steps(summary.avg7) : "—"} />
-          <Stat label="Media 30 gg" value={steps(summary.avg30)} />
-          <Stat label="Record" value={summary.best ? steps(summary.best.steps) : "—"} detail={summary.best ? dayLabel(summary.best.date) : undefined} />
+          <AverageStat label="Media" period={period} value={stepsOf} format={steps} detail="passi al giorno" />
+          <Stat label="Obiettivo" value={goalDays} detail={`giorni su ${withSteps.length}`} />
+          <Stat label="Record" value={best ? steps(best.day!.steps!) : "—"} detail={best ? dayLabel(best.date) : undefined} />
         </div>
-        <DayBars
-          goal={STEPS_GOAL}
-          bars={month.map(({ date, day }) => ({
-            key: date,
-            label: dayLabel(date),
-            value: day?.steps ?? null,
-            caption: day?.steps != null ? `${steps(day.steps)} passi` : "nessun dato",
-            highlight: (day?.steps ?? 0) >= STEPS_GOAL,
-          }))}
-        />
-      </Section>
-
-      <Section title="Andamento">
-        <RangeTrend value={stepsOf} unit="passi" tone="ink" reference={STEPS_GOAL} referenceLabel="obiettivo" />
+        {inPeriod.length <= 31 ? (
+          <DayBars
+            goal={STEPS_GOAL}
+            bars={inPeriod.map(({ date, day }) => ({
+              key: date,
+              label: dayLabel(date),
+              value: day?.steps ?? null,
+              caption: day?.steps != null ? `${steps(day.steps)} passi` : "nessun dato",
+              highlight: (day?.steps ?? 0) >= STEPS_GOAL,
+            }))}
+          />
+        ) : (
+          <PeriodTrend period={period} value={stepsOf} unit="passi" tone="ink" reference={STEPS_GOAL} referenceLabel="obiettivo" format={steps} />
+        )}
       </Section>
     </div>
   );
