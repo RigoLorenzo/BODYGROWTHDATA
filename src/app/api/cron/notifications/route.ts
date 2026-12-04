@@ -7,20 +7,36 @@ import { scheduledCandidates } from "@/lib/notifications/policy";
 import { deliver, isPushConfigured } from "@/lib/notifications/send";
 import { userFacts } from "@/lib/notifications/facts";
 import { prisma } from "@/lib/prisma";
+import { runWeeklyReview, weeklyReviewCandidates } from "@/lib/coach/weekly-review";
+import { localDate } from "@/lib/coach/data/periods";
 
 /** Tempo massimo del giro, sotto i 300 s della funzione */
 const BUDGET_MS = 240_000;
+/** Un check-in del Coach può durare un paio di minuti: si parte solo con questo margine */
+const REVIEW_MARGIN_MS = 120_000;
+
+/** Lunedì, martedì o mercoledì nel fuso di Roma: i check-in non fatti lunedì si recuperano */
+function isReviewDay(now: Date) {
+  const { year, month, day } = localDate(now);
+  const weekday = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
+  return weekday >= 1 && weekday <= 3;
+}
 
 /**
- * Notifiche programmate, una volta al giorno dopo la sincronizzazione dei
- * dispositivi: per ogni utente iscritto al massimo una, la più importante.
+ * Una volta al giorno, dopo la sincronizzazione dei dispositivi: notifiche
+ * programmate (per ogni utente al massimo una, la più importante) e, a inizio
+ * settimana, i check-in del Coach.
  */
 export async function GET(req: Request) {
   if (!isCronRequest(req)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  if (!isPushConfigured()) return NextResponse.json({ skipped: "VAPID non configurato" });
-
   const started = Date.now();
   const now = new Date();
+  const sent = isPushConfigured() ? await scheduledNotifications(now, started) : { skipped: "VAPID non configurato" };
+  const reviews = isReviewDay(now) ? await weeklyReviews(now, started) : 0;
+  return NextResponse.json({ notifications: sent, coachReviews: reviews });
+}
+
+async function scheduledNotifications(now: Date, started: number) {
   const users = await prisma.user.findMany({
     where: { pushSubscriptions: { some: {} } },
     select: { id: true, notificationPrefs: true },
@@ -40,5 +56,20 @@ export async function GET(req: Request) {
       console.error("cron notifiche", user.id, error);
     }
   }
-  return NextResponse.json({ users: users.length, processed, sent });
+  return { users: users.length, processed, sent };
+}
+
+/** Check-in settimanali del Coach, finché resta tempo; gli altri al giro di domani */
+async function weeklyReviews(now: Date, started: number): Promise<number> {
+  let done = 0;
+  for (const userId of await weeklyReviewCandidates(now)) {
+    if (Date.now() - started > BUDGET_MS - REVIEW_MARGIN_MS) break;
+    try {
+      await runWeeklyReview(userId, now);
+      done++;
+    } catch (error) {
+      console.error("check-in Coach", userId, error);
+    }
+  }
+  return done;
 }

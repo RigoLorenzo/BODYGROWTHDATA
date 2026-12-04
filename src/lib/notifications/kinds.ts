@@ -13,6 +13,7 @@ export const NOTIFICATION_KINDS = [
   "comeback",
   "run_synced",
   "coach",
+  "coach_weekly",
   "weekly_report",
   "monthly_report",
 ] as const;
@@ -58,6 +59,11 @@ export const KIND_INFO: Record<NotificationKind, KindInfo> = {
     description: "Quando il Coach finisce di risponderti o ti propone un piano e tu hai già chiuso l'app.",
     defaultOn: true,
   },
+  coach_weekly: {
+    title: "Check-in settimanale del Coach",
+    description: "Il lunedì il Coach analizza la tua settimana e, se serve, propone una modifica al piano. Solo con il Coach attivo.",
+    defaultOn: true,
+  },
   comeback: {
     title: "Ripartenza dopo una pausa",
     description: "Una sola volta, dopo una settimana senza allenamenti.",
@@ -88,6 +94,7 @@ export const KIND_TYPE = {
   weekly_report: "WEEKLY_REPORT",
   recovery: "RECOVERY",
   coach: "COACH",
+  coach_weekly: "COACH",
   comeback: "COMEBACK",
   monthly_report: "MONTHLY_REPORT",
 } as const satisfies Record<NotificationKind, string>;
