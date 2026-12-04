@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { format, formatDistanceToNow, parseISO } from "date-fns";
 import { it } from "date-fns/locale";
-import { History, RefreshCw, Watch } from "lucide-react";
+import { Activity, BatteryCharging, History, Moon, RefreshCw, Watch } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "@/hooks/use-toast";
 import { syncDevice, useDeviceSyncing } from "@/components/devices/device-sync";
@@ -12,6 +12,7 @@ import { DEVICES_PATH, reconnectHref } from "@/components/devices/routes";
 import { cn } from "@/lib/utils";
 import type { HistoryTrack, WellnessProgress, WellnessResponse } from "@/lib/wellness/types";
 import { EmptyState } from "@/components/analytics/ui";
+import { PreviewStat, UnlockPreview } from "@/components/ui/unlock-preview";
 
 /** Sincronizza a mano l'orologio da cui arriva il benessere */
 function useManualSync(source: DeviceProvider | null) {
@@ -105,16 +106,7 @@ export function HistoryProgress({ data, progress, active }: { data: WellnessResp
 /** Senza orologio collegato o prima della prima sincronizzazione */
 export function WellnessEmpty({ connected, source }: { connected: boolean; source: DeviceProvider | null }) {
   const { sync, syncing } = useManualSync(source);
-  if (!connected) {
-    return (
-      <EmptyState>
-        Collega il tuo smartwatch (Xiaomi o Garmin) per vedere sonno, battiti, passi e stress.{" "}
-        <Link href={DEVICES_PATH} className="font-medium text-foreground underline underline-offset-2">
-          Collega uno smartwatch
-        </Link>
-      </EmptyState>
-    );
-  }
+  if (!connected) return <WellnessUnlock />;
   return (
     <EmptyState>
       <span className="block">I dati dell&apos;orologio non sono ancora arrivati.</span>
@@ -122,5 +114,29 @@ export function WellnessEmpty({ connected, source }: { connected: boolean; sourc
         {syncing ? "Sincronizzazione in corso…" : "Sincronizza ora"}
       </button>
     </EmptyState>
+  );
+}
+
+/** Senza orologio: cosa si vedrebbe qui, con numeri d'esempio */
+function WellnessUnlock() {
+  return (
+    <UnlockPreview
+      title="Il tuo recupero"
+      intro="Collega l'orologio e ogni mattina saprai se spingere o andare piano."
+      preview={
+        <div className="grid grid-cols-3 gap-3">
+          <PreviewStat label="Prontezza" value="78" unit="/100" />
+          <PreviewStat label="Sonno" value="7h 32" />
+          <PreviewStat label="FC riposo" value="52" unit="bpm" />
+        </div>
+      }
+      items={[
+        { icon: BatteryCharging, title: "Prontezza del giorno", text: "Da sonno e battito a riposo: un voto chiaro ogni mattina." },
+        { icon: Moon, title: "Sonno e fasi", text: "Profondo, REM e risvegli, con l'andamento delle ultime settimane." },
+        { icon: Activity, title: "Battito, passi e stress", text: "Tutto in un posto, senza aprire altre app." },
+      ]}
+      action={{ href: DEVICES_PATH, label: "Collega l'orologio" }}
+      secondary="Garmin o Xiaomi (Mi Fitness, Smart Band)"
+    />
   );
 }

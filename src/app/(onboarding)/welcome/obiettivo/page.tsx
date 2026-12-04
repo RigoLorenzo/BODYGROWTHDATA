@@ -2,8 +2,9 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { weeklyGoalSummary } from "@/lib/weekly-goal-server";
-import { invitePath, normalizeInviteCode } from "@/lib/coach/invite-code";
+import { normalizeInviteCode } from "@/lib/coach/invite-code";
 import { WeeklyGoalForm } from "@/components/profile/weekly-goal-form";
+import { WELCOME_PUSH_PATH } from "@/lib/routes";
 
 export const metadata = { title: "Il tuo obiettivo" };
 
@@ -16,12 +17,13 @@ export default async function WelcomeGoalPage({ searchParams }: Props) {
   const session = await auth().catch(() => null);
   if (!session) redirect("/login");
   const invite = normalizeInviteCode((await searchParams).invito);
-  const next = invite ? invitePath(invite) : "/dashboard";
+  // Poi le notifiche, che portano alla Home (o all'invito)
+  const next = `${WELCOME_PUSH_PATH}${invite ? `?invito=${encodeURIComponent(invite)}` : ""}`;
   const summary = await weeklyGoalSummary(session.user.id);
 
   return (
     <div className="container mx-auto max-w-xl px-4 pb-10 pt-8">
-      <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">Ultimo passo</p>
+      <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">Quasi fatto</p>
       <h1 className="mt-1 font-display text-4xl font-extrabold uppercase leading-none">Il tuo obiettivo</h1>
       <p className="mt-3 text-sm text-muted-foreground">
         Quante volte vuoi allenarti a settimana? In Home vedrai a che punto sei e quante settimane di fila lo raggiungi. Puoi

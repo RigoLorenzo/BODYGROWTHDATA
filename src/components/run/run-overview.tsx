@@ -1,18 +1,18 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import Link from "next/link";
-import { ChevronDown } from "lucide-react";
+import { CalendarCheck, ChevronDown, Map, Trophy } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { RecordsCard } from "./records-card";
 import { RunList } from "./run-list";
 import { RunSettings } from "./run-settings";
-import { DeviceExpiredBanner } from "./run-header";
+import { DeviceExpiredBanner, useDevicesSyncState } from "./run-header";
 import { useRunStats, useRuns } from "./queries";
 import { DEVICES_PATH } from "@/components/devices/routes";
 import { RunProgress, useRunHistory } from "./run-period";
 import { Block } from "@/components/analytics/ui";
+import { PreviewStat, UnlockPreview } from "@/components/ui/unlock-preview";
 import { usePeriodSelection } from "@/components/analytics/period-picker";
 import type { RunStats } from "./types";
 
@@ -60,6 +60,39 @@ function RecentRuns() {
   );
 }
 
+/** Senza corse: con l'orologio collegato basta aspettare, altrimenti cosa si sblocca */
+function NoRuns() {
+  const { state } = useDevicesSyncState();
+  if (state === "loading") return null;
+  if (state !== "disconnected") {
+    return (
+      <p className="rounded-2xl border border-dashed border-border px-4 py-3 text-center text-sm text-muted-foreground">
+        Nessuna corsa ancora: la prossima che registri con l&apos;orologio arriva qui da sola.
+      </p>
+    );
+  }
+  return (
+    <UnlockPreview
+      title="Le tue corse"
+      intro="Collega l'orologio o Strava: ogni corsa arriva da sola, senza scrivere niente."
+      preview={
+        <div className="grid grid-cols-3 gap-3">
+          <PreviewStat label="Distanza" value="10,2" unit="km" />
+          <PreviewStat label="Passo" value="5:12" unit="/km" />
+          <PreviewStat label="Settimana" value="24" unit="km" />
+        </div>
+      }
+      items={[
+        { icon: Map, title: "Percorso, passo e battito", text: "Ogni corsa con mappa, parziali al km e battito." },
+        { icon: CalendarCheck, title: "Segnata nel piano", text: "La corsa del giorno risulta fatta, senza toccare nulla." },
+        { icon: Trophy, title: "Record personali", text: "5 km, 10 km, mezza: aggiornati da soli." },
+      ]}
+      action={{ href: DEVICES_PATH, label: "Collega orologio o Strava" }}
+      secondary="Oppure aggiungi una corsa a mano con il pulsante +"
+    />
+  );
+}
+
 export function RunOverview() {
   const { data: stats, isLoading } = useRunStats();
 
@@ -78,15 +111,7 @@ export function RunOverview() {
   return (
     <div className="space-y-6">
       <DeviceExpiredBanner />
-      {!hasRuns && (
-        <p className="rounded-2xl border border-dashed border-border px-4 py-3 text-center text-sm text-muted-foreground">
-          Nessuna corsa ancora.{" "}
-          <Link href={DEVICES_PATH} className="font-medium text-foreground underline underline-offset-2">
-            Collega uno smartwatch
-          </Link>{" "}
-          o aggiungine una con il pulsante +.
-        </p>
-      )}
+      {!hasRuns && <NoRuns />}
       {hasRuns && (
         <>
           <RunStatsSections stats={stats} />

@@ -5,7 +5,7 @@ import { DashboardHeader } from "@/components/dashboard/dashboard-header";
 import { TodayHero } from "@/components/dashboard/today-hero";
 import { WeekCard } from "@/components/dashboard/week-card";
 import { RecentWorkouts } from "@/components/dashboard/recent-workouts";
-import { WatchInvite } from "@/components/dashboard/watch-invite";
+import { HomeInvites } from "@/components/dashboard/home-invites";
 import { startOfWeek, endOfWeek, format } from "date-fns";
 import { weekOverview } from "@/lib/overview";
 
@@ -73,7 +73,7 @@ export default async function DashboardPage() {
     <div className="container max-w-xl mx-auto px-4 pt-3 pb-6 space-y-5">
       <DashboardHeader user={session?.user ?? {}} />
 
-      {!hasDevice && <WatchInvite />}
+      <HomeInvites hasDevice={hasDevice} />
 
       <TodayHero />
 

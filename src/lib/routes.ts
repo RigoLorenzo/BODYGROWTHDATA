@@ -10,6 +10,9 @@ export const PLAN_PATH = "/plan";
 /** Secondo passo del benvenuto: proposta dell'obiettivo settimanale */
 export const WELCOME_GOAL_PATH = "/welcome/obiettivo";
 
+/** Ultimo passo del benvenuto: attivazione delle notifiche */
+export const WELCOME_PUSH_PATH = "/welcome/notifiche";
+
 /** Carica il proprio piano (PDF, Excel, foto): lo legge l'AI */
 export const PLAN_IMPORT_PATH = "/plan/importa";
 

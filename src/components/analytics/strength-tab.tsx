@@ -15,6 +15,7 @@ import { MetricTiles, TrendChart, periodDays, type PeriodMetric } from "./period
 import { usePeriodSelection } from "./period-picker";
 import { LIFTED } from "./metrics";
 import type { TrainingStyle } from "@/lib/training-style";
+import { GymUnlock } from "./gym-unlock";
 import { Block, EmptyState, Segmented } from "./ui";
 import { Conditioning } from "./conditioning";
 import { useActivity } from "./use-activity";
@@ -260,7 +261,7 @@ export function StrengthTab({ style }: { style?: TrainingStyle | null } = {}) {
       </div>
     );
   }
-  if (!gym.length) return <EmptyState>Ancora nessun allenamento in palestra.</EmptyState>;
+  if (!gym.length) return <GymUnlock />;
 
   const { current, previous } = periodTotals(gym, period, now, anchor);
   const metric = METRICS.find((m) => m.key === metricKey) ?? GYM_SESSIONS;

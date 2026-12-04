@@ -26,11 +26,9 @@ const facts = (over: Partial<UserFacts>): UserFacts => ({
 const kinds = (f: UserFacts, prefs = allOn) => scheduledCandidates(f, prefs).map((m) => m.kind);
 
 describe("preferenze", () => {
-  it("default prudenti e valori salvati che vincono", () => {
-    expect(DEFAULT_PREFS.run_synced).toBe(false);
-    expect(DEFAULT_PREFS.recovery).toBe(false);
-    expect(DEFAULT_PREFS.weekly_report).toBe(true);
-    expect(parsePrefs({ run_synced: true, weekly_report: false, bogus: true })).toMatchObject({ run_synced: true, weekly_report: false });
+  it("tutte attive di base e valori salvati che vincono", () => {
+    expect(Object.values(DEFAULT_PREFS).every(Boolean)).toBe(true);
+    expect(parsePrefs({ run_synced: false, weekly_report: false, bogus: true })).toMatchObject({ run_synced: false, weekly_report: false, recovery: true });
     expect(parsePrefs(null)).toEqual(DEFAULT_PREFS);
   });
 });
@@ -90,7 +88,8 @@ describe("notifiche programmate", () => {
   });
 
   it("rispetta le preferenze", () => {
-    expect(kinds(facts({ weekday: 4, readiness: { score: 32, tone: "bad" } }), DEFAULT_PREFS)).toEqual(["goal_at_risk"]);
+    const noRecovery = { ...DEFAULT_PREFS, recovery: false };
+    expect(kinds(facts({ weekday: 4, readiness: { score: 32, tone: "bad" } }), noRecovery)).toEqual(["goal_at_risk"]);
   });
 
   it("serie precedente: settimane raggiunte prima di quella in corso", () => {

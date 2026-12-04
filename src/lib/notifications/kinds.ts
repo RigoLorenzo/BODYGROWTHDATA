@@ -42,7 +42,7 @@ export const KIND_INFO: Record<NotificationKind, KindInfo> = {
   run_synced: {
     title: "Corsa sincronizzata",
     description: "Quando arriva una corsa dall'orologio o da Strava, con il riepilogo. Al massimo una al giorno.",
-    defaultOn: false,
+    defaultOn: true,
   },
   weekly_report: {
     title: "Riepilogo della settimana",
@@ -52,7 +52,7 @@ export const KIND_INFO: Record<NotificationKind, KindInfo> = {
   recovery: {
     title: "Recupero",
     description: "La mattina, solo se sonno e battito dicono che oggi è meglio andare piano. Serve un orologio collegato.",
-    defaultOn: false,
+    defaultOn: true,
   },
   coach: {
     title: "Coach",

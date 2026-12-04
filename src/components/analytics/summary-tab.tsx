@@ -16,7 +16,8 @@ import { KM, LIFTED, SESSIONS, TIME } from "./metrics";
 import { MetricTiles, TrendChart, periodDays } from "./period-metrics";
 import { usePeriodSelection } from "./period-picker";
 import { RecordList } from "./record-list";
-import { Block, EmptyState } from "./ui";
+import { GymUnlock } from "./gym-unlock";
+import { Block } from "./ui";
 import { useActivity } from "./use-activity";
 import { WeekGoal } from "@/components/dashboard/week-goal";
 
@@ -69,7 +70,7 @@ export function SummaryTab() {
       </div>
     );
   }
-  if (!items.length) return <EmptyState>Ancora nessun allenamento.</EmptyState>;
+  if (!items.length) return <GymUnlock />;
 
   const { current, previous } = periodTotals(items, period, now, anchor);
   const metric = metrics.find((m) => m.key === metricKey) ?? SESSIONS;
