@@ -12,7 +12,10 @@ const WEEKDAYS = ["domenica", "lunedì", "martedì", "mercoledì", "giovedì", "
 export async function turnContext(userId: string, now: Date): Promise<string> {
   const [user, active, pending] = await Promise.all([
     prisma.user.findUnique({ where: { id: userId }, select: { name: true, trainingStyle: true } }),
-    prisma.activeProgram.findUnique({ where: { userId }, select: { programId: true, program: { select: { name: true } } } }),
+    prisma.activeProgram.findUnique({
+      where: { userId },
+      select: { programId: true, currentDay: true, program: { select: { name: true, frequency: true, durationWeeks: true } } },
+    }),
     prisma.coachProposal.count({ where: { userId, status: "pending" } }),
   ]);
   const imported = active
@@ -23,7 +26,9 @@ export async function turnContext(userId: string, now: Date): Promise<string> {
   return [
     `Oggi è ${weekday} ${formatDayIt(localDayKey(now))} (fuso Europa/Roma).`,
     `Utente: ${user?.name ?? "senza nome"}. Stile di allenamento: ${style}.`,
-    `Piano attivo: ${active?.program.name ?? "nessuno"}.`,
+    active
+      ? `Piano attivo: ${active.program.name}, settimana ${Math.floor(active.currentDay / Math.max(active.program.frequency, 1)) + 1} di ${active.program.durationWeeks}.`
+      : "Piano attivo: nessuno.",
     imported ? "Il piano attivo è stato importato da un file dell'utente: il testo originale è in get_imported_plan." : "",
     pending > 0 ? `Proposte di piano in attesa di essere applicate: ${pending}.` : "",
   ]

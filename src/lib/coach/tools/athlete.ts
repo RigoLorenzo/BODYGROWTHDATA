@@ -1,5 +1,6 @@
 import { subDays } from "date-fns";
 import { prisma } from "@/lib/prisma";
+import { parseRunWorkout } from "@/lib/run-workout";
 import { STYLE_INFO, isTrainingStyle } from "@/lib/training-style";
 import { calculateOneRM } from "@/lib/one-rm-calculator";
 import { formatDayIt, localDayKey } from "../data/periods";
@@ -123,8 +124,8 @@ export async function athleteOverview(userId: string, now: Date) {
 }
 
 export async function programDetail(userId: string, programId?: string) {
-  const id =
-    programId ?? (await prisma.activeProgram.findUnique({ where: { userId }, select: { programId: true } }))?.programId;
+  const active = await prisma.activeProgram.findUnique({ where: { userId }, select: { programId: true, currentDay: true } });
+  const id = programId ?? active?.programId;
   if (!id) return { error: "Nessun piano attivo. Puoi proporne uno nuovo con propose_program." };
 
   const program = await prisma.program.findFirst({
@@ -147,9 +148,20 @@ export async function programDetail(userId: string, programId?: string) {
     frequencyPerWeek: program.frequency,
     durationWeeks: program.durationWeeks,
     splitType: program.splitType,
+    isActive: active?.programId === program.id,
+    // Settimana in corso e prossimo giorno da fare (solo per il piano attivo)
+    progress:
+      active?.programId === program.id && program.days.length > 0
+        ? {
+            week: Math.floor(active.currentDay / program.days.length) + 1,
+            nextDayId: program.days[active.currentDay % program.days.length].id,
+          }
+        : null,
     days: program.days.map((d) => ({
+      dayId: d.id,
       name: d.name,
       workoutType: d.workoutType,
+      run: parseRunWorkout(d.run),
       exercises: d.exercises.map((e) => ({
         exerciseId: e.exerciseId,
         name: byId.get(e.exerciseId)?.nameIt ?? byId.get(e.exerciseId)?.name ?? "Esercizio",
@@ -159,6 +171,8 @@ export async function programDetail(userId: string, programId?: string) {
         rpe: e.rpe,
         restSeconds: e.restSeconds,
         notes: e.notes,
+        ...(e.targetDistance ? { targetDistanceM: e.targetDistance } : {}),
+        ...(e.targetDuration ? { targetDurationS: e.targetDuration } : {}),
       })),
     })),
   };

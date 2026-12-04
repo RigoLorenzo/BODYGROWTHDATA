@@ -138,6 +138,62 @@ export const askUserSchema = z
   })
   .strict();
 
+const RUN_KINDS = ["EASY", "LONG", "TEMPO", "INTERVALS", "FARTLEK", "RECOVERY", "RACE"] as const;
+const SEGMENT_TYPES = ["WARMUP", "WORK", "RECOVERY", "COOLDOWN"] as const;
+
+const paceSchema = z
+  .object({
+    min: z.number().int().min(150).max(900).describe("Passo più veloce, secondi al km (4'30\" = 270)"),
+    max: z.number().int().min(150).max(900).describe("Passo più lento, secondi al km"),
+  })
+  .strict();
+
+/** Corsa del giorno: tipo, volume, passo obiettivo e segmenti (ripetute) */
+export const coachRunSchema = z
+  .object({
+    kind: z.enum(RUN_KINDS).describe("EASY facile, LONG lungo, TEMPO ritmo/soglia, INTERVALS ripetute, FARTLEK, RECOVERY rigenerante, RACE gara o test"),
+    distanceKm: z.number().positive().max(100).optional().describe("Distanza totale prevista"),
+    durationMin: z.number().int().positive().max(600).optional().describe("Durata totale prevista, se si corre a tempo"),
+    pace: paceSchema.optional().describe("Passo dell'uscita intera; per ripetute e fartlek usa il passo dei segmenti"),
+    segments: z
+      .array(
+        z
+          .object({
+            type: z.enum(SEGMENT_TYPES),
+            repeat: z.number().int().min(1).max(30).default(1).describe("Ripetizioni del segmento, es. 6 per 6 × 800 m"),
+            distanceM: z.number().positive().max(50000).optional(),
+            durationS: z.number().int().positive().max(18000).optional(),
+            pace: paceSchema.optional(),
+            note: z.string().max(120).optional(),
+          })
+          .strict()
+      )
+      .max(20)
+      .default([])
+      .describe("Riscaldamento, frazioni (WORK) e recuperi, defaticamento. Ogni segmento ha distanceM o durationS. Il recupero tra le ripetute è un segmento RECOVERY con lo stesso repeat"),
+    notes: z.string().max(300).optional(),
+  })
+  .strict();
+
+const proposalExerciseSchema = z
+  .object({
+    exerciseId: z.string().describe("Id da search_exercises o get_program"),
+    sets: z.number().int().min(1).max(10),
+    repsMin: z.number().int().min(1).max(100),
+    repsMax: z.number().int().min(1).max(100),
+    rpe: z.number().min(5).max(10).optional(),
+    restSeconds: z.number().int().min(15).max(600),
+    notes: z.string().max(300).optional().describe("Indicazioni, anche il carico (es. '85 kg')"),
+  })
+  .strict();
+
+const dayFields = {
+  name: z.string().min(1).max(100),
+  workoutType: z.enum(WORKOUT_TYPES).describe("CARDIO per i giorni di sola corsa"),
+  exercises: z.array(proposalExerciseSchema).max(15).default([]).describe("Vuoto nei giorni di sola corsa"),
+  run: coachRunSchema.optional().describe("Corsa del giorno (giorni di corsa o ibridi)"),
+};
+
 export const proposeProgramSchema = z
   .object({
     name: z.string().min(1).max(100),
@@ -145,33 +201,35 @@ export const proposeProgramSchema = z
     durationWeeks: z.number().int().min(1).max(52),
     splitType: z.enum(SPLIT_TYPES),
     rationale: z.string().min(1).max(2000).describe("Perché questo piano, in parole semplici, collegato a obiettivo e dati"),
+    days: z.array(z.object(dayFields).strict()).min(1).max(7),
+  })
+  .strict();
+
+export const proposeProgramChangesSchema = z
+  .object({
+    rationale: z.string().min(1).max(2000).describe("Cosa cambia e perché, in parole semplici"),
+    fromWeek: z
+      .number()
+      .int()
+      .min(1)
+      .max(52)
+      .optional()
+      .describe("Settimana del piano da cui vale la modifica, se l'utente la vuole più avanti (l'utente la applica quando arriva)"),
+    name: z.string().min(1).max(100).optional().describe("Nuovo nome, solo se cambia"),
+    durationWeeks: z.number().int().min(1).max(52).optional().describe("Nuova durata, solo se cambia"),
     days: z
       .array(
         z
           .object({
-            name: z.string().min(1).max(100),
-            workoutType: z.enum(WORKOUT_TYPES),
-            exercises: z
-              .array(
-                z
-                  .object({
-                    exerciseId: z.string().describe("Id da search_exercises"),
-                    sets: z.number().int().min(1).max(10),
-                    repsMin: z.number().int().min(1).max(100),
-                    repsMax: z.number().int().min(1).max(100),
-                    rpe: z.number().min(5).max(10).optional(),
-                    restSeconds: z.number().int().min(15).max(600),
-                    notes: z.string().max(300).optional(),
-                  })
-                  .strict()
-              )
-              .min(1)
-              .max(15),
+            dayId: z.string().optional().describe("Id del giorno da get_program; assente = giorno nuovo, aggiunto in fondo"),
+            ...dayFields,
           })
           .strict()
       )
-      .min(1)
-      .max(7),
+      .max(7)
+      .default([])
+      .describe("Solo i giorni che cambiano o si aggiungono, ognuno COMPLETO di tutti i suoi esercizi. I giorni non elencati restano uguali"),
+    removeDayIds: z.array(z.string()).max(7).default([]).describe("Giorni da togliere"),
   })
   .strict();
 
@@ -179,6 +237,9 @@ export type TrainingQueryInput = z.infer<typeof trainingQuerySchema>;
 export type BriefInput = z.infer<typeof briefSchema>;
 export type AskUserInput = z.infer<typeof askUserSchema>;
 export type ProposeProgramInput = z.infer<typeof proposeProgramSchema>;
+export type ProposeProgramChangesInput = z.infer<typeof proposeProgramChangesSchema>;
+export type ProposalDayInput = ProposeProgramInput["days"][number];
+export type CoachRunInput = z.infer<typeof coachRunSchema>;
 
 /** JSON Schema da inviare all'API (senza la chiave $schema) */
 export function inputSchemaOf(schema: z.ZodType) {
