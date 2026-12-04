@@ -14,7 +14,7 @@ import { TrainingFormCard } from "./training-form";
 import { HistoryProgress, SyncStatus, WellnessEmpty } from "./sync-status";
 import { useWellnessBackfill } from "./use-wellness-backfill";
 import { VitalsTab } from "./vitals-tab";
-import { WellnessPeriodBar, WellnessPeriodSwipe, useWellnessPeriod, type WellnessPeriod } from "./period";
+import { WellnessPeriodBar, useWellnessPeriod, type WellnessPeriod } from "./period";
 
 const TABS = [
   { value: "panoramica", label: "Panoramica" },
@@ -70,9 +70,8 @@ export function WellnessTabs() {
           ) : (
             <>
               <WellnessPeriodBar data={data} period={period} />
-              <WellnessPeriodSwipe data={data} period={period}>
-                <TabContent tab={tab} data={data} period={period} />
-              </WellnessPeriodSwipe>
+              {/* Niente scorrimento per cambiare periodo: i grafici si esplorano trascinando */}
+              <TabContent tab={tab} data={data} period={period} />
             </>
           )}
           {data.connected && <SyncStatus data={data} />}

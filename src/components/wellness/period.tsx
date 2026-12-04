@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 import { format as formatDate, parseISO } from "date-fns";
 import { it } from "date-fns/locale";
-import { PeriodBar, PeriodSwipe, type PeriodSelection } from "@/components/analytics/period-bar";
+import { PeriodBar, type PeriodSelection } from "@/components/analytics/period-bar";
 import { usePeriodSelection } from "@/components/analytics/period-picker";
 import { Stat } from "@/components/analytics/ui";
 import { compareContext, diffTone, type CompareContext } from "@/lib/compare";
@@ -55,15 +55,6 @@ export function WellnessPeriodBar({ data, period }: { data: WellnessResponse; pe
       pickerItems={nights}
       counting={NIGHTS}
     />
-  );
-}
-
-export function WellnessPeriodSwipe({ data, period, children }: { data: WellnessResponse; period: WellnessPeriod; children: React.ReactNode }) {
-  const first = firstDate(data);
-  return (
-    <PeriodSwipe selection={period.selection} now={period.now} first={first ? parseISO(first) : null}>
-      {children}
-    </PeriodSwipe>
   );
 }
 
