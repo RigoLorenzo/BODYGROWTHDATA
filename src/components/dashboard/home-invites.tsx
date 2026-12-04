@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { shouldAskPush } from "@/components/notifications/push-client";
-import { PushInvite, isPushInviteSnoozed } from "./push-invite";
+import { isPushInviteSnoozed, shouldAskPush } from "@/components/notifications/push-client";
+import { PushInvite } from "./push-invite";
 import { WatchInvite } from "./watch-invite";
 
 /**

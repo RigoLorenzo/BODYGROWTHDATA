@@ -6,7 +6,7 @@ import { Bell, CalendarClock, Flame, Loader2 } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 import { PrimaryAction } from "@/components/ui/primary-action";
 import { IosHint } from "./notification-settings";
-import { enablePush, pushPublicKey, pushSupport, shouldAskPush, subscribeIfGranted } from "./push-client";
+import { enablePush, pushPublicKey, pushSupport, shouldAskPush, snoozePushInvite, subscribeIfGranted } from "./push-client";
 
 type Step = "checking" | "ask" | "ios";
 
@@ -59,8 +59,15 @@ export function WelcomePush({ next }: { next: string }) {
       await enablePush(publicKey);
       toast({ title: "Notifiche attive", description: "Le gestisci da Profilo → Impostazioni → Notifiche." });
     } catch (e) {
+      snoozePushInvite();
       toast({ title: "Notifiche non attivate", description: (e as Error).message });
     }
+    done();
+  };
+
+  /** "Non ora": la Home non ripropone subito lo stesso invito */
+  const skip = () => {
+    snoozePushInvite();
     done();
   };
 
@@ -100,7 +107,7 @@ export function WelcomePush({ next }: { next: string }) {
             </PrimaryAction>
             <button
               type="button"
-              onClick={done}
+              onClick={skip}
               disabled={busy}
               className="flex min-h-12 w-full items-center justify-center rounded-2xl text-sm font-semibold text-muted-foreground active:bg-muted"
             >

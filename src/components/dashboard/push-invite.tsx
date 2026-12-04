@@ -3,23 +3,14 @@
 import { useState } from "react";
 import { BellRing, X } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
-import { enablePush, pushPublicKey } from "@/components/notifications/push-client";
-
-/** Una sola richiesta per volta: tre settimane prima di riproporla */
-export const PUSH_INVITE_KEY = "bg:push-invite-dismissed";
-const SNOOZE_MS = 21 * 24 * 60 * 60 * 1000;
-
-export const isPushInviteSnoozed = () => {
-  const at = Number(localStorage.getItem(PUSH_INVITE_KEY));
-  return Number.isFinite(at) && at > 0 && Date.now() - at < SNOOZE_MS;
-};
+import { enablePush, pushPublicKey, snoozePushInvite } from "@/components/notifications/push-client";
 
 /** Notifiche mai attivate su questo dispositivo: un tocco per attivarle */
 export function PushInvite({ onDone }: { onDone: () => void }) {
   const [busy, setBusy] = useState(false);
 
   const dismiss = () => {
-    localStorage.setItem(PUSH_INVITE_KEY, String(Date.now()));
+    snoozePushInvite();
     onDone();
   };
 

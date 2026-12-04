@@ -73,9 +73,22 @@ export async function enablePush(publicKey: string): Promise<void> {
  */
 export async function subscribeIfGranted(): Promise<void> {
   if (pushSupport() !== "supported" || Notification.permission !== "granted" || isPushTurnedOff()) return;
-  if (await currentSubscription()) return;
+  const existing = await currentSubscription();
+  // Già iscritto: si ri-registra (upsert) nel caso il salvataggio sul server fosse fallito
+  if (existing) return send("POST", existing.toJSON());
   const key = await pushPublicKey();
   if (key) await enablePush(key);
+}
+
+/** Invito alle notifiche rifiutato ("Non ora"): torna dopo tre settimane */
+const INVITE_KEY = "bg:push-invite-dismissed";
+const INVITE_SNOOZE_MS = 21 * 24 * 60 * 60 * 1000;
+
+export const snoozePushInvite = () => localStorage.setItem(INVITE_KEY, String(Date.now()));
+
+export function isPushInviteSnoozed(): boolean {
+  const at = Number(localStorage.getItem(INVITE_KEY));
+  return Number.isFinite(at) && at > 0 && Date.now() - at < INVITE_SNOOZE_MS;
 }
 
 export async function disablePush(): Promise<void> {
