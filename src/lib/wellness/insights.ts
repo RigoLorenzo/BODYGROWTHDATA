@@ -289,6 +289,11 @@ const weighted = <K extends string>(factors: ScoreFactor<K>[], weights: Record<K
  * durata, efficienza, profondo e REM, continuità; la durata limita il totale.
  * I fattori spiegano la notte in entrambi i casi.
  */
+/** Giudizio di un punteggio sonno (anche medio): stesse soglie ovunque */
+export function sleepQuality(score: number): [string, Tone] {
+  return score >= 85 ? ["Ottimo", "good"] : score >= 70 ? ["Buono", "neutral"] : score >= 50 ? ["Discreto", "warn"] : ["Scarso", "bad"];
+}
+
 export function sleepScore(night: SleepJson): SleepScore {
   const duration = clamp(((night.asleep - SLEEP_FLOOR_MIN) / (SLEEP_FULL_MIN - SLEEP_FLOOR_MIN)) * 100);
   const factors: SleepScore["factors"] = [{ key: "duration", label: "Durata", score: duration, detail: formatMinutes(night.asleep) }];
@@ -327,8 +332,7 @@ export function sleepScore(night: SleepJson): SleepScore {
   const watch = night.score != null && night.score >= 1 && night.score <= 100 ? Math.round(night.score) : null;
   const computed = night.asleep > 0 ? Math.round(Math.min(weighted(factors, SLEEP_WEIGHTS), duration + DURATION_CAP_MARGIN)) : 0;
   const score = watch ?? computed;
-  const [label, tone]: [string, Tone] =
-    score >= 85 ? ["Ottimo", "good"] : score >= 70 ? ["Buono", "neutral"] : score >= 50 ? ["Discreto", "warn"] : ["Scarso", "bad"];
+  const [label, tone] = sleepQuality(score);
   return { score, label, tone, source: watch != null ? "watch" : "app", factors: factors.map((f) => ({ ...f, score: Math.round(f.score) })) };
 }
 

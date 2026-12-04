@@ -17,13 +17,14 @@ const DEFAULT_PERIOD: Period = "month";
  * un allenamento e tornando indietro resta il mese che stavi guardando.
  * Senza parametri: il mese in corso, uguale in tutte le schede di Fitness.
  */
-export function usePeriodSelection(now: Date, defaultPeriod: Period = DEFAULT_PERIOD) {
+export function usePeriodSelection(now: Date, defaultPeriod: Period | null = DEFAULT_PERIOD) {
   const params = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
 
   const requested = params.get("periodo") as Period | null;
-  const period = requested && PERIODS.includes(requested) ? requested : defaultPeriod;
+  // defaultPeriod null: il periodo resta sempre scritto nell'URL (senza parametro la pagina mostra altro, es. "oggi")
+  const period = requested && PERIODS.includes(requested) ? requested : (defaultPeriod ?? DEFAULT_PERIOD);
   const parsed = params.get("del") ? parse(params.get("del")!, "yyyy-MM-dd", now) : null;
   // Mai oltre il periodo in corso
   const anchor = parsed && isValid(parsed) && parsed <= now ? parsed : now;

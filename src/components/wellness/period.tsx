@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { format as formatDate, parseISO } from "date-fns";
 import { it } from "date-fns/locale";
 import { PeriodBar, type PeriodSelection } from "@/components/analytics/period-bar";
@@ -16,6 +17,9 @@ import { dayLabel } from "./queries";
 
 /** Il periodo scelto in Benessere, uguale in tutte le schede (nell'URL come in Fitness) */
 export interface WellnessPeriod extends PeriodDays {
+  /** "Oggi": l'ultima notte e il giorno, senza medie (scelta di base) */
+  today: boolean;
+  showToday: () => void;
   selection: PeriodSelection;
   now: Date;
   /** "dicembre 2026", "2026", "Da sempre" */
@@ -28,12 +32,26 @@ const firstDate = (data: WellnessResponse) => [data.days[0]?.date, data.sleeps[0
 
 export function useWellnessPeriod(data: WellnessResponse | undefined): WellnessPeriod {
   const now = useMemo(() => new Date(), []);
-  const selection = usePeriodSelection(now);
+  const params = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
+  // Senza periodo nell'URL si guarda "oggi"; scelto un periodo, resta scritto (anche il mese)
+  const selection = usePeriodSelection(now, null);
+  const today = !params.get("periodo");
+  const showToday = () => {
+    const query = new URLSearchParams(params);
+    query.delete("periodo");
+    query.delete("del");
+    const qs = query.toString();
+    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+  };
   const { period, anchor } = selection;
   const first = data ? firstDate(data) : null;
   const days = useMemo(() => periodDays(period, anchor, now, first), [period, anchor, now, first]);
   return {
     ...days,
+    today,
+    showToday,
     selection,
     now,
     label: periodLabel(period, anchor),
@@ -54,6 +72,7 @@ export function WellnessPeriodBar({ data, period }: { data: WellnessResponse; pe
       first={first ? parseISO(first) : null}
       pickerItems={nights}
       counting={NIGHTS}
+      leading={{ label: "Oggi", active: period.today, onSelect: period.showToday }}
     />
   );
 }
