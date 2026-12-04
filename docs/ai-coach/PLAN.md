@@ -69,8 +69,8 @@ serie, range di ripetizioni, recuperi). Chi inizia abbandona prima di arrivare a
 | Componente | Scelta | Motivo |
 |---|---|---|
 | LLM | Claude API, SDK ufficiale `@anthropic-ai/sdk` | Tool use nativo, streaming, caching, web search server-side |
-| Modello | `claude-sonnet-5-5` | Ottimo con i tool e nel ragionamento sull'allenamento, a metà del costo di Opus (2 $ / 10 $ per milione di token) |
-| Thinking / effort | adaptive; `effort: "medium"` (configurabile con `COACH_EFFORT`) | Su Sonnet 5.5 il default è `high` e i livelli sono ricalibrati: `medium` è il punto di partenza consigliato per un agente con più tool |
+| Modello | `claude-haiku-5-5` (dic 2026; prima `claude-sonnet-5-5`), configurabile con `COACH_MODEL` | Usa bene i tool e l'italiano a 0,10 $ / 0,50 $ per milione di token, 20 volte meno di Sonnet. Niente modello di riserva sui rifiuti: si gestiscono nell'app |
+| Thinking / effort | adaptive; `effort: "medium"` (configurabile con `COACH_EFFORT`) | `medium` è il default di Haiku 5.5 e il punto di partenza consigliato per un agente con più tool |
 | Rifiuti | `fallbacks: "default"` (beta `server-side-fallback-2026-07-01`) | Se un classificatore blocca per falso positivo, la richiesta riparte su un modello di fallback |
 | Loop agente | Loop manuale lato server (max 8 iterazioni) | Serve emettere eventi SSE per ogni tool e intercettare `ask_user`/proposte |
 | Streaming | Route Handler Next.js → SSE (`text/event-stream`) | Vercel `maxDuration` 300 s, già usato nel progetto |
@@ -1017,7 +1017,7 @@ Playwright: pagina di vendita → Checkout di test → benvenuto → onboarding 
 | Accesso omaggio | ✅ Deciso: solo il proprietario (`COACH_FREE_USER_IDS`) |
 | Pagamenti | ✅ Deciso: Stripe Checkout con Apple Pay, Google Pay e carta |
 | Posizione | ✅ Deciso: quinta voce centrale "Coach ✦" + inviti contestuali (§11.4) |
-| Modello | ✅ Deciso: `claude-sonnet-5-5` (metà del costo di Opus); valutare Haiku 5.5 per le review solo dopo l'eval |
+| Modello | ✅ Deciso (dic 2026): `claude-haiku-5-5` per Coach e caricamento dei piani, per ridurre i costi; si torna a Sonnet con `COACH_MODEL` / `PLAN_IMPORT_MODEL` se la qualità cala |
 | Autonomia predefinita | Raccomandato: `ASK_ALWAYS` finché l'eval non è stabile |
 | Prova gratuita | Raccomandato: nessuna al lancio; valutare 7 giorni dopo aver misurato la conversione |
 | Piano annuale | Raccomandato: dopo il lancio (es. 96 €/anno, cioè 2 mesi in regalo) |

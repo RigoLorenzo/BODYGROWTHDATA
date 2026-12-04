@@ -18,6 +18,9 @@ import {
 } from "../proposals";
 import type { CoachEvent } from "../types";
 import { importedPlanFor } from "@/lib/plan-import/store";
+import { coachingGuide } from "../knowledge";
+import { COACH_MODEL } from "../config";
+import { webSearchTool } from "./web-search";
 import { athleteOverview, exerciseHistory, programDetail, recoverySummary } from "./athlete";
 import {
   askUserSchema,
@@ -25,6 +28,7 @@ import {
   emptySchema,
   exerciseHistorySchema,
   getProgramSchema,
+  guideSchema,
   inputSchemaOf,
   proposeProgramChangesSchema,
   proposeProgramSchema,
@@ -64,6 +68,13 @@ const ok = (result: unknown, extra: Omit<ToolOutcome, "result"> = {}): ToolOutco
 const fail = (message: string): ToolOutcome => ({ result: { error: message }, isError: true });
 
 const tools = [
+  tool({
+    name: "get_coaching_guide",
+    description:
+      "Le tue conoscenze da professionista, una guida per tema: ipertrofia (bodybuilding: volume, esercizi, progressione, fasi), forza (powerlifting: RPE, percentuali, periodizzazione, picco), corsa (zone, passi dai tempi di gara, allenamenti tipo, carico, gare), ibrido (forza + corsa nella stessa settimana), hyrox (formato, stazioni, programmazione), recupero (sonno, FC a riposo, scarico), nutrizione (proteine, calorie, carboidrati, integratori), dolore (fastidi, segnali d'allarme, gestione del carico), tecnica (sostituzioni ed esecuzione), profili (principianti, over 40, donne, poco tempo). Leggi la guida pertinente prima di creare o modificare un piano e prima di rispondere a domande tecniche; non serve per domande sui dati.",
+    schema: guideSchema,
+    run: async ({ topic }) => ok(coachingGuide(topic)),
+  }),
   tool({
     name: "get_athlete_overview",
     description:
@@ -249,15 +260,6 @@ const tools = [
 
 const byName = new Map<string, (typeof tools)[number]>(tools.map((t) => [t.name, t]));
 
-/** Fonti affidabili per le domande di approfondimento */
-const WEB_DOMAINS = [
-  "pubmed.ncbi.nlm.nih.gov",
-  "pmc.ncbi.nlm.nih.gov",
-  "strongerbyscience.com",
-  "nsca.com",
-  "acsm.org",
-  "bjsm.bmj.com",
-];
 
 /** Definizioni inviate all'API: ordine stabile, così la cache del prompt regge */
 export function toolDefinitions(): Anthropic.Beta.BetaToolUnion[] {
@@ -268,8 +270,10 @@ export function toolDefinitions(): Anthropic.Beta.BetaToolUnion[] {
     // Gli input arrivano mentre vengono generati: si validano qui prima di eseguirli
     eager_input_streaming: true,
   }));
-  return [...custom, { type: "web_search_20260209", name: "web_search", max_uses: 3, allowed_domains: WEB_DOMAINS }];
+  return [...custom, webSearchTool(COACH_MODEL)];
 }
+
+export { webSearchTool };
 
 export const isCoachTool = (name: string) => byName.has(name);
 

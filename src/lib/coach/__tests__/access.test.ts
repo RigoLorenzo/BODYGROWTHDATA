@@ -59,7 +59,15 @@ describe("codici d'invito", () => {
 });
 
 describe("costo stimato", () => {
-  it("usa i prezzi di Sonnet 5.5", () => {
+  it("Haiku 5.5: listino base fino a 100k token di prompt, poi quello lungo", () => {
+    const short = estimateCostUsd({ model: "claude-haiku-5-5", input_tokens: 10_000, output_tokens: 2_000, cache_read_input_tokens: 50_000 });
+    // 10k × 0,10 + 2k × 0,50 + 50k × 0,01 = 0,001 + 0,001 + 0,0005
+    expect(short).toBeCloseTo(0.0025, 8);
+    const long = estimateCostUsd({ model: "claude-haiku-5-5", input_tokens: 200_000, output_tokens: 0 });
+    expect(long).toBeCloseTo(0.1, 8);
+  });
+
+  it("i messaggi salvati senza modello usano i prezzi di Sonnet 5.5", () => {
     // 1M in = 2 $, 100k out = 1 $, 1M cache read = 0,10 $, 100k cache write = 0,25 $
     const cost = estimateCostUsd({
       input_tokens: 1_000_000,

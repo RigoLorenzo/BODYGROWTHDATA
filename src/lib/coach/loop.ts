@@ -1,5 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk";
-import { anthropic, coachEffort, COACH_BETAS, COACH_MODEL, MAX_OUTPUT_TOKENS, MAX_TOOL_ROUNDS } from "./config";
+import { anthropic, coachEffort, COACH_BETAS, COACH_MODEL, MAX_OUTPUT_TOKENS, MAX_TOOL_ROUNDS, refusalFallback } from "./config";
 import { turnContext } from "./context";
 import { toApiMessages } from "./history";
 import { appendMessage, loadStoredMessages } from "./store";
@@ -36,6 +36,7 @@ export async function* coachTurn(params: { userId: string; threadId: string; tex
     { role: "system", content: context, clear_at: "next_user_message" },
   ];
   const tools = toolDefinitions();
+  const fallback = refusalFallback(COACH_MODEL);
   let jsonRetries = 0;
 
   for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {
@@ -44,8 +45,8 @@ export async function* coachTurn(params: { userId: string; threadId: string; tex
       const stream = anthropic().beta.messages.stream({
         model: COACH_MODEL,
         max_tokens: MAX_OUTPUT_TOKENS,
-        betas: COACH_BETAS,
-        fallbacks: "default",
+        betas: [...COACH_BETAS, ...fallback.betas],
+        ...(fallback.fallbacks && { fallbacks: fallback.fallbacks }),
         thinking: { type: "adaptive" },
         output_config: { effort: coachEffort() },
         // Istruzioni e tool sono fissi: in cache. Poi si mette in cache anche la conversazione.
@@ -74,7 +75,8 @@ export async function* coachTurn(params: { userId: string; threadId: string; tex
       continue;
     }
 
-    await appendMessage(threadId, "assistant", message.content, message.usage);
+    // Il modello resta con i token: il costo si calcola con i suoi prezzi
+    await appendMessage(threadId, "assistant", message.content, { ...message.usage, model: message.model });
     messages.push({ role: "assistant", content: message.content });
 
     if (message.stop_reason === "refusal") {

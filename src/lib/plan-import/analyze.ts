@@ -1,19 +1,17 @@
 import Anthropic from "@anthropic-ai/sdk";
-import { anthropic } from "@/lib/coach/config";
+import { anthropic, DEFAULT_MODEL, refusalFallback } from "@/lib/coach/config";
 import { extractInstruction, PLAN_IMPORT_SYSTEM_PROMPT, resplitInstruction } from "./prompt";
 import { extractionJsonSchema, extractionSchema, type Extraction } from "./schema";
 import type { ImportSource } from "./files";
 import type { LibraryItem } from "./sanitize";
 
 /**
- * Lettura del piano con Claude. Opus 5.5: un'importazione è rara e un errore
- * di lettura costa caro all'utente, quindi si privilegia la precisione.
- * Output strutturato (JSON Schema) e poi validato di nuovo con zod.
+ * Lettura del piano con Claude. Haiku 5.5 con ragionamento alto: legge PDF,
+ * fogli e foto a una frazione del costo; PLAN_IMPORT_MODEL su Vercel per
+ * cambiarlo. Output strutturato (JSON Schema) e poi validato di nuovo con zod.
  */
-export const PLAN_IMPORT_MODEL = "claude-opus-5-5";
+export const PLAN_IMPORT_MODEL = process.env.PLAN_IMPORT_MODEL?.trim() || DEFAULT_MODEL;
 const MAX_OUTPUT_TOKENS = 32_000;
-/** Se un controllo di sicurezza rifiuta per errore, la richiesta riparte su un modello di riserva */
-const BETAS = ["server-side-fallback-2026-07-01"];
 
 type Block = Anthropic.Beta.BetaContentBlockParam;
 
@@ -59,14 +57,18 @@ function sourceBlocks(sources: ImportSource[]): Block[] {
   });
 }
 
+function withFallback() {
+  const { betas, fallbacks } = refusalFallback(PLAN_IMPORT_MODEL);
+  return { betas, ...(fallbacks && { fallbacks }) };
+}
+
 async function runExtraction(content: Block[]): Promise<AnalysisResult> {
   let message: Anthropic.Beta.BetaMessage;
   try {
     const stream = anthropic().beta.messages.stream({
       model: PLAN_IMPORT_MODEL,
       max_tokens: MAX_OUTPUT_TOKENS,
-      betas: BETAS,
-      fallbacks: "default",
+      ...withFallback(),
       output_config: { effort: "high", format: { type: "json_schema", schema: extractionJsonSchema() } },
       system: [{ type: "text", text: PLAN_IMPORT_SYSTEM_PROMPT, cache_control: { type: "ephemeral" } }],
       messages: [{ role: "user", content }],

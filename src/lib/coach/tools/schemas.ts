@@ -1,6 +1,7 @@
 import { z } from "zod/v4";
 import { PERIOD_PRESETS } from "../data/periods";
 import { ACTIVITY_KINDS, GROUP_BY, TRAINING_METRICS } from "../data/training-query";
+import { GUIDE_TOPICS } from "../knowledge";
 
 /**
  * Input dei tool: uno schema solo, usato sia per descrivere il tool al modello
@@ -39,6 +40,12 @@ const WORKOUT_TYPES = ["PUSH", "PULL", "LEGS", "UPPER", "LOWER", "FULL_BODY", "C
 const SPLIT_TYPES = ["PPL", "UPPER_LOWER", "BRO_SPLIT", "FULL_BODY", "ARNOLD", "CUSTOM"] as const;
 
 export const emptySchema = z.object({}).strict();
+
+export const guideSchema = z
+  .object({
+    topic: z.enum(GUIDE_TOPICS).describe("La guida da leggere"),
+  })
+  .strict();
 
 export const getProgramSchema = z
   .object({
