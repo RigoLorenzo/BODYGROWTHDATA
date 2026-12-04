@@ -15,6 +15,7 @@ import {
   mainSleeps,
   sleepByTraining,
   sleepRoutine,
+  sleepQuality,
   sleepScore,
   sleepTrainingFindings,
   type SleepGroup,
@@ -136,6 +137,43 @@ function TrainingComparison({ groups }: { groups: SleepGroup[] }) {
   );
 }
 
+/** Il periodo in un numero: punteggio sonno medio, con le tre cose che lo spiegano */
+function PeriodSleepHero({ nights, label }: { nights: SleepJson[]; label: string }) {
+  if (!nights.length) {
+    return (
+      <section className="rounded-3xl bg-foreground p-5 text-background">
+        <p className="text-xs font-medium uppercase tracking-wider text-background/70">Punteggio sonno medio · {label}</p>
+        <p className="mt-2 text-sm">Nessuna notte registrata in questo periodo.</p>
+      </section>
+    );
+  }
+  const avg = (values: number[]) => values.reduce((s, v) => s + v, 0) / values.length;
+  const score = Math.round(avg(nights.map((n) => sleepScore(n).score)));
+  const [quality, tone] = sleepQuality(score);
+  const asleep = avg(nights.map((n) => n.asleep));
+  const enough = nights.filter((n) => n.asleep >= 420).length;
+  const deepValues = nights.map(deepShare).filter((v): v is number => v != null);
+  const deep = deepValues.length ? avg(deepValues) * 100 : null;
+  const clamp = (v: number) => Math.max(0, Math.min(100, Math.round(v)));
+  return (
+    <ScoreHero
+      icon={Moon}
+      title={`Punteggio sonno medio · ${label}`}
+      value={{
+        score,
+        label: quality,
+        tone,
+        factors: [
+          { key: "duration", label: "Sonno medio", score: clamp((asleep / SLEEP_NEED_MIN) * 100), detail: formatMinutes(asleep) },
+          { key: "enough", label: "Notti ≥ 7 ore", score: clamp((enough / nights.length) * 100), detail: `${enough} su ${nights.length}` },
+          ...(deep != null ? [{ key: "deep", label: "Profondo medio", score: clamp((deep / 20) * 100), detail: `${Math.round(deep)}%` }] : []),
+        ],
+      }}
+      note={`Media di ${nights.length} ${nights.length === 1 ? "notte" : "notti"} con l'orologio`}
+    />
+  );
+}
+
 export function SleepTab({ data, period }: { data: WellnessResponse; period: WellnessPeriod }) {
   const { data: activity = [] } = useActivity();
   const nights = useMemo(() => mainSleeps(data.sleeps), [data.sleeps]);
@@ -184,6 +222,58 @@ export function SleepTab({ data, period }: { data: WellnessResponse; period: Wel
   const isLast = night === nights.at(-1);
   // La data compare se la notte non è quella appena passata: dati vecchi ben visibili
   const isToday = night.date === format(new Date(), "yyyy-MM-dd");
+  if (!period.today) {
+    return (
+      <div className="space-y-5">
+        <PeriodSleepHero nights={inPeriod} label={period.label} />
+
+        <Section title="Nel periodo" hint={capitalize(period.label)}>
+          <div className="grid grid-cols-2 gap-x-3 gap-y-4">
+            <AverageStat label="Punteggio medio" period={period} value={scoreOf} unit="/100" detail={`${inPeriod.length} ${inPeriod.length === 1 ? "notte" : "notti"}`} />
+            <AverageStat label="Sonno medio" period={period} value={asleepOf} format={formatMinutes} detail="a notte" />
+            <AverageStat label="Profondo" period={period} value={deepOf} unit="%" detail="ideale 15-25%" neutral />
+            <Stat label="Notti ≥ 7h" value={inPeriod.filter((n) => n.asleep >= 420).length} detail={`su ${inPeriod.length}`} />
+          </div>
+          {period.compare && !period.compare.early && <p className="mt-3 text-xs text-muted-foreground">Variazioni {period.compare.against}</p>}
+          {bars && (
+            <div className="mt-4">
+              <NightBars nights={bars} target={SLEEP_NEED_MIN} labelEvery={bars.length > 7 ? 5 : 1} />
+              <div className="mt-3">
+                <StageLegend stages={["deep", "light", "rem"]} />
+              </div>
+            </div>
+          )}
+        </Section>
+
+        <Section title="Punteggio sonno">
+          <PeriodTrend period={period} value={scoreOf} unit="/100" tone="indigo" />
+        </Section>
+
+        <Section title="Ore di sonno">
+          <PeriodTrend period={period} value={asleepOf} unit="min" tone="indigo" format={formatMinutes} reference={SLEEP_NEED_MIN} referenceLabel="consigliate" />
+        </Section>
+
+        {nights.some((n) => n.respRate != null) && (
+          <Section title="Respirazione nel sonno">
+            <PeriodTrend period={period} value={respOf} unit="/min" tone="sky" digits={1} />
+          </Section>
+        )}
+
+      {groups.length > 1 && (
+          <Section title="Sonno e allenamento">
+            <TrainingComparison groups={groups} />
+            {findings.length > 0 && (
+              <div className="mt-4">
+                <FindingList findings={findings} />
+              </div>
+            )}
+          </Section>
+        )}
+
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-5">
       <ScoreHero
@@ -219,38 +309,6 @@ export function SleepTab({ data, period }: { data: WellnessResponse; period: Wel
         )}
       </Section>
 
-      <Section title="Nel periodo" hint={capitalize(period.label)}>
-        <div className="grid grid-cols-2 gap-x-3 gap-y-4">
-          <AverageStat label="Punteggio medio" period={period} value={scoreOf} unit="/100" detail={`${inPeriod.length} ${inPeriod.length === 1 ? "notte" : "notti"}`} />
-          <AverageStat label="Sonno medio" period={period} value={asleepOf} format={formatMinutes} detail="a notte" />
-          <AverageStat label="Profondo" period={period} value={deepOf} unit="%" detail="ideale 15-25%" neutral />
-          <Stat label="Notti ≥ 7h" value={inPeriod.filter((n) => n.asleep >= 420).length} detail={`su ${inPeriod.length}`} />
-        </div>
-        {period.compare && !period.compare.early && <p className="mt-3 text-xs text-muted-foreground">Variazioni {period.compare.against}</p>}
-        {bars && (
-          <div className="mt-4">
-            <NightBars nights={bars} target={SLEEP_NEED_MIN} labelEvery={bars.length > 7 ? 5 : 1} />
-            <div className="mt-3">
-              <StageLegend stages={["deep", "light", "rem"]} />
-            </div>
-          </div>
-        )}
-      </Section>
-
-      <Section title="Punteggio sonno">
-        <PeriodTrend period={period} value={scoreOf} unit="/100" tone="indigo" />
-      </Section>
-
-      <Section title="Ore di sonno">
-        <PeriodTrend period={period} value={asleepOf} unit="min" tone="indigo" format={formatMinutes} reference={SLEEP_NEED_MIN} referenceLabel="consigliate" />
-      </Section>
-
-      {nights.some((n) => n.respRate != null) && (
-        <Section title="Respirazione nel sonno">
-          <PeriodTrend period={period} value={respOf} unit="/min" tone="sky" digits={1} />
-        </Section>
-      )}
-
       <Section title="Abitudini" hint="Ultime due settimane">
         <div className="grid grid-cols-3 gap-3">
           <Stat label="A letto" value={routine.bedtime ?? "—"} />
@@ -264,17 +322,6 @@ export function SleepTab({ data, period }: { data: WellnessResponse; period: Wel
           </p>
         )}
       </Section>
-
-      {groups.length > 1 && (
-        <Section title="Sonno e allenamento">
-          <TrainingComparison groups={groups} />
-          {findings.length > 0 && (
-            <div className="mt-4">
-              <FindingList findings={findings} />
-            </div>
-          )}
-        </Section>
-      )}
 
       {naps.length > 0 && (
         <Section title="Pisolini">

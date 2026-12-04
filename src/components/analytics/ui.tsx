@@ -55,7 +55,9 @@ export function Segmented<T extends string>({
           aria-selected={value === o.value}
           onClick={() => onChange(o.value)}
           className={cn(
-            "flex-1 whitespace-nowrap rounded-lg px-2 font-medium transition-colors",
+            // Con cinque scelte (Oggi … Sempre) meno margine, perché "Settimana" stia nei telefoni stretti
+            "flex-1 whitespace-nowrap rounded-lg font-medium transition-colors",
+            options.length > 4 ? "px-1" : "px-2",
             size === "sm" ? "h-8 text-xs" : "h-9 text-sm",
             value === o.value ? "bg-background shadow-sm" : "text-muted-foreground"
           )}

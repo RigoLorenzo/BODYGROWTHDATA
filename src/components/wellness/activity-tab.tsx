@@ -27,35 +27,54 @@ export function ActivityTab({ data, period }: { data: WellnessResponse; period: 
 
   return (
     <div className="space-y-5">
-      <Section title="Oggi">
-        <div className="grid grid-cols-3 gap-3">
-          <Stat label="Passi" value={summary.today != null ? steps(summary.today) : "—"} />
-          <Stat label="Distanza" value={today?.distance ? formatKm(today.distance) : "—"} unit={today?.distance ? "km" : undefined} />
-          <Stat label="Calorie" value={today?.activeCalories ? Math.round(today.activeCalories) : "—"} unit={today?.activeCalories ? "kcal" : undefined} />
-        </div>
-      </Section>
-
-      <Section title="Nel periodo" hint={capitalize(period.label)}>
-        <div className="mb-4 grid grid-cols-3 gap-3">
-          <AverageStat label="Media" period={period} value={stepsOf} format={steps} detail="passi al giorno" />
-          <Stat label="Obiettivo" value={goalDays} detail={`giorni su ${withSteps.length}`} />
-          <Stat label="Record" value={best ? steps(best.day!.steps!) : "—"} detail={best ? dayLabel(best.date) : undefined} />
-        </div>
-        {inPeriod.length <= 31 ? (
+      {period.today && (
+        <Section title="Oggi">
+          <div className="grid grid-cols-3 gap-3">
+            <Stat label="Passi" value={summary.today != null ? steps(summary.today) : "—"} />
+            <Stat label="Distanza" value={today?.distance ? formatKm(today.distance) : "—"} unit={today?.distance ? "km" : undefined} />
+            <Stat label="Calorie" value={today?.activeCalories ? Math.round(today.activeCalories) : "—"} unit={today?.activeCalories ? "kcal" : undefined} />
+          </div>
+          <p className="mb-2 mt-5 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">Ultimi 7 giorni</p>
           <DayBars
             goal={STEPS_GOAL}
-            bars={inPeriod.map(({ date, day }) => ({
-              key: date,
-              label: dayLabel(date),
-              value: day?.steps ?? null,
-              caption: day?.steps != null ? `${steps(day.steps)} passi` : "nessun dato",
-              highlight: (day?.steps ?? 0) >= STEPS_GOAL,
-            }))}
+            labelEvery={1}
+            bars={lastDays(7).map((date) => {
+              const day = index.get(date);
+              return {
+                key: date,
+                label: dayLabel(date),
+                value: day?.steps ?? null,
+                caption: day?.steps != null ? `${steps(day.steps)} passi` : "nessun dato",
+                highlight: (day?.steps ?? 0) >= STEPS_GOAL,
+              };
+            })}
           />
-        ) : (
-          <PeriodTrend period={period} value={stepsOf} unit="passi" tone="ink" reference={STEPS_GOAL} referenceLabel="obiettivo" format={steps} />
-        )}
-      </Section>
+        </Section>
+      )}
+
+      {!period.today && (
+        <Section title="Nel periodo" hint={capitalize(period.label)}>
+          <div className="mb-4 grid grid-cols-3 gap-3">
+            <AverageStat label="Media" period={period} value={stepsOf} format={steps} detail="passi al giorno" />
+            <Stat label="Obiettivo" value={goalDays} detail={`giorni su ${withSteps.length}`} />
+            <Stat label="Record" value={best ? steps(best.day!.steps!) : "—"} detail={best ? dayLabel(best.date) : undefined} />
+          </div>
+          {inPeriod.length <= 31 ? (
+            <DayBars
+              goal={STEPS_GOAL}
+              bars={inPeriod.map(({ date, day }) => ({
+                key: date,
+                label: dayLabel(date),
+                value: day?.steps ?? null,
+                caption: day?.steps != null ? `${steps(day.steps)} passi` : "nessun dato",
+                highlight: (day?.steps ?? 0) >= STEPS_GOAL,
+              }))}
+            />
+          ) : (
+            <PeriodTrend period={period} value={stepsOf} unit="passi" tone="ink" reference={STEPS_GOAL} referenceLabel="obiettivo" format={steps} />
+          )}
+        </Section>
+      )}
     </div>
   );
 }
