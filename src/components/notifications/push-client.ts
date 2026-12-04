@@ -34,10 +34,31 @@ async function send(method: "POST" | "DELETE", body: unknown) {
   if (!res.ok) throw new Error((await res.json().catch(() => null))?.error ?? "Operazione non riuscita");
 }
 
+/** Spente a mano su questo dispositivo: non si riattivano da sole */
+const OFF_KEY = "bg:push-off";
+export const isPushTurnedOff = () => localStorage.getItem(OFF_KEY) === "1";
+
+/** Notifiche pubbliche dal server, o null se non configurate */
+export async function pushPublicKey(): Promise<string | null> {
+  const res = await fetch("/api/notifications/settings");
+  if (!res.ok) return null;
+  const body = (await res.json()) as { configured?: boolean; publicKey?: string | null };
+  return body.configured && body.publicKey ? body.publicKey : null;
+}
+
+/**
+ * Da chiedere all'utente: supportate, mai decise sul dispositivo e non spente a mano.
+ * Con il permesso già dato basta iscriversi in silenzio (subscribeIfGranted).
+ */
+export function shouldAskPush(): boolean {
+  return pushSupport() === "supported" && Notification.permission === "default" && !isPushTurnedOff();
+}
+
 /** Chiede il permesso, iscrive il browser e lo registra sul server */
 export async function enablePush(publicKey: string): Promise<void> {
   const permission = await Notification.requestPermission();
   if (permission !== "granted") throw new Error("Permesso negato: puoi riattivarlo dalle impostazioni del browser o del telefono.");
+  localStorage.removeItem(OFF_KEY);
   const registration = (await navigator.serviceWorker.getRegistration()) ?? (await navigator.serviceWorker.register("/sw.js"));
   await navigator.serviceWorker.ready;
   const subscription =
@@ -46,7 +67,19 @@ export async function enablePush(publicKey: string): Promise<void> {
   await send("POST", subscription.toJSON());
 }
 
+/**
+ * Permesso già concesso ma browser non iscritto (nuovo dispositivo, app
+ * reinstallata): si iscrive senza chiedere nulla. Mai se spente a mano.
+ */
+export async function subscribeIfGranted(): Promise<void> {
+  if (pushSupport() !== "supported" || Notification.permission !== "granted" || isPushTurnedOff()) return;
+  if (await currentSubscription()) return;
+  const key = await pushPublicKey();
+  if (key) await enablePush(key);
+}
+
 export async function disablePush(): Promise<void> {
+  localStorage.setItem(OFF_KEY, "1");
   const subscription = await currentSubscription();
   if (!subscription) return;
   await send("DELETE", { endpoint: subscription.endpoint }).catch(() => undefined);

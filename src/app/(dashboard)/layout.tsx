@@ -5,6 +5,7 @@ import { ActiveSessionBanner } from "@/components/session/active-session-banner"
 import { WorkoutConflictDialog } from "@/components/session/workout-conflict-dialog";
 import { StaleSessionPrompt } from "@/components/session/stale-session-prompt";
 import { RunAutoSync } from "@/components/run/run-auto-sync";
+import { PushAutoSubscribe } from "@/components/notifications/push-auto-subscribe";
 import { prisma } from "@/lib/prisma";
 
 export default async function DashboardLayout({
@@ -29,6 +30,7 @@ export default async function DashboardLayout({
       <WorkoutConflictDialog />
       <StaleSessionPrompt />
       <RunAutoSync />
+      <PushAutoSubscribe />
     </div>
   );
 }

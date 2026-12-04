@@ -23,7 +23,7 @@ async function json<T>(res: Response): Promise<T> {
   return body as T;
 }
 
-function IosHint() {
+export function IosHint() {
   return (
     <div className="rounded-3xl bg-card p-5 ring-1 ring-border/60">
       <p className="font-semibold">Su iPhone serve l&apos;app nella schermata Home</p>
