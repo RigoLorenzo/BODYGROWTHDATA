@@ -4,6 +4,7 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { programInputSchema } from "@/lib/program-schema";
 import { assertExercisesUsable, InvalidExercisesError, updateProgram } from "@/lib/program-writer";
+import { lastRunsByDay } from "@/lib/run-plan-results";
 
 interface Params { params: Promise<{ id: string }> }
 
@@ -32,6 +33,7 @@ export async function GET(_req: Request, { params }: Params) {
     select: { id: true, name: true, nameIt: true, primaryMuscle: true, muscleGroups: true, muscleContributions: true, trackingType: true },
   });
   const exerciseMap = new Map(exercises.map((e) => [e.id, e]));
+  const lastRuns = await lastRunsByDay(session.user.id, program.days);
   const { activations, ...rest } = program;
 
   return NextResponse.json({
@@ -39,6 +41,7 @@ export async function GET(_req: Request, { params }: Params) {
     isActive: activations.length > 0,
     days: program.days.map((day) => ({
       ...day,
+      lastRun: lastRuns.get(day.id) ?? null,
       exercises: day.exercises.map((ex) => ({ ...ex, exercise: exerciseMap.get(ex.exerciseId) ?? null })),
     })),
   });

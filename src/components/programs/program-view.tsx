@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, Copy, FileUp, Pencil, Play, Zap } from "lucide-react";
 import { PLAN_IMPORT_PATH } from "@/lib/routes";
+import { RunWorkoutCard } from "@/components/run-plan/run-workout-card";
+import { parseRunWorkout } from "@/lib/run-workout";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/hooks/use-toast";
@@ -240,6 +242,7 @@ export function ProgramView({
       {program.days.map((day, index) => {
         const { code, title } = splitDayName(day.name, index);
         const totalSets = day.exercises.reduce((sum, ex) => sum + ex.sets, 0);
+        const hasRun = parseRunWorkout(day.run) != null;
         return (
           <section key={day.id} className="overflow-hidden rounded-3xl border border-border/60 bg-card">
             <div className="flex items-end gap-3 p-5 pb-3">
@@ -252,11 +255,14 @@ export function ProgramView({
                 )}
                 <p className="font-display text-lg font-bold uppercase leading-tight">{title}</p>
                 <p className="text-xs text-muted-foreground">
-                  {day.exercises.length} esercizi · {totalSets} serie
+                  {day.exercises.length > 0 || !hasRun ? `${day.exercises.length} esercizi · ${totalSets} serie` : "Corsa"}
                 </p>
               </div>
             </div>
 
+            <RunWorkoutCard run={day.run} lastRun={day.lastRun} />
+
+            {(day.exercises.length > 0 || !hasRun) && (
             <ol className="border-t border-border/50">
               {day.exercises.map((ex, i) => (
                 <li key={ex.id} className="flex gap-3 border-b border-border/40 px-5 py-3 last:border-0">
@@ -285,6 +291,7 @@ export function ProgramView({
                 <li className="px-5 py-4 text-sm text-muted-foreground">Nessun esercizio: aggiungili da Modifica.</li>
               )}
             </ol>
+            )}
 
             {day.exercises.length > 0 && (
               <div className="p-3">

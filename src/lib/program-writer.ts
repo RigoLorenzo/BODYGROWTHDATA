@@ -1,4 +1,4 @@
-import type { Prisma } from "@prisma/client";
+import { Prisma } from "@prisma/client";
 import type { ProgramDayInput, ProgramInput } from "./program-schema";
 
 type Tx = Prisma.TransactionClient;
@@ -46,6 +46,10 @@ const exerciseRows = (day: ProgramDayInput) =>
     targetCalories: ex.targetCalories ?? null,
   }));
 
+/** Corsa del giorno per Prisma: undefined lascia il valore, null lo cancella */
+const runField = (day: ProgramDayInput) =>
+  day.run === undefined ? undefined : day.run === null ? Prisma.DbNull : (day.run as Prisma.InputJsonValue);
+
 export async function createProgram(tx: Tx, userId: string, input: ProgramInput) {
   return tx.program.create({
     data: {
@@ -56,6 +60,7 @@ export async function createProgram(tx: Tx, userId: string, input: ProgramInput)
           dayIndex,
           name: day.name,
           workoutType: day.workoutType,
+          run: runField(day),
           exercises: { create: exerciseRows(day) },
         })),
       },
@@ -78,7 +83,7 @@ export async function updateProgram(tx: Tx, programId: string, input: ProgramInp
   await tx.programDay.deleteMany({ where: { programId, id: { notIn: Array.from(keptIds) } } });
 
   for (const [dayIndex, day] of input.days.entries()) {
-    const data = { dayIndex, name: day.name, workoutType: day.workoutType };
+    const data = { dayIndex, name: day.name, workoutType: day.workoutType, run: runField(day) };
     if (day.id && keptIds.has(day.id)) {
       await tx.programExercise.deleteMany({ where: { dayId: day.id } });
       await tx.programDay.update({

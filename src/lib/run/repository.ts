@@ -4,6 +4,7 @@ import { shownWellnessSource } from "@/lib/devices/source";
 import { updateUserStreak } from "@/lib/streak-calculator";
 import { DEFAULT_MAX_HR, DEFAULT_RESTING_HR, trimp } from "./load";
 import type { BestEffort, RunSplit } from "./track";
+import { linkRunToPlan } from "@/lib/run-plan-link";
 
 /** Dati di una corsa, da qualsiasi fonte */
 export interface RunInput {
@@ -154,6 +155,8 @@ export async function saveRun(userId: string, input: RunInput, opts: { updateStr
     });
   });
 
+  // Corsa nuova: può essere il giorno di corsa previsto dal piano
+  if (!existing) await linkRunToPlan(userId, run).catch((error) => console.error("run plan link", error));
   if (opts.updateStreak !== false) await updateUserStreak(userId);
   return run;
 }

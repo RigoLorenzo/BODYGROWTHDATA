@@ -132,6 +132,19 @@ export interface PlanDay {
   dayIndex: number;
   workoutType: string;
   exercises: PlanExercise[];
+  /** Allenamento di corsa del giorno (RunWorkout), se c'è */
+  run?: unknown;
+  /** Ultima corsa fatta per questo giorno (solo nel dettaglio del piano) */
+  lastRun?: LastRunResult | null;
+}
+
+export interface LastRunResult {
+  date: string;
+  distance: number;
+  movingTime: number;
+  outcome: "done" | "partial";
+  paceSecPerKm: number | null;
+  paceVsTarget: "faster" | "inside" | "slower" | null;
 }
 
 /** Risposta di GET /api/programs/active */

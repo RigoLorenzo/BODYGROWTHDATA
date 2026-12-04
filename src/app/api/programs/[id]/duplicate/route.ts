@@ -4,6 +4,7 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { createProgram } from "@/lib/program-writer";
 import type { ProgramInput } from "@/lib/program-schema";
+import { parseRunWorkout } from "@/lib/run-workout";
 
 interface Params { params: Promise<{ id: string }> }
 
@@ -35,6 +36,7 @@ export async function POST(_req: Request, { params }: Params) {
     days: source.days.map((day) => ({
       name: day.name,
       workoutType: day.workoutType,
+      run: parseRunWorkout(day.run),
       exercises: day.exercises.map((ex) => ({
         exerciseId: ex.exerciseId,
         sets: ex.sets,

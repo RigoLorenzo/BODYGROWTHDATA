@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { runWorkoutSchema } from "./run-workout";
 
 export const WORKOUT_TYPES = ["PUSH", "PULL", "LEGS", "UPPER", "LOWER", "FULL_BODY", "CARDIO", "CUSTOM"] as const;
 export const SPLIT_TYPES = ["PPL", "UPPER_LOWER", "BRO_SPLIT", "FULL_BODY", "ARNOLD", "CUSTOM"] as const;
@@ -25,6 +26,8 @@ export const programDaySchema = z.object({
   name: z.string().trim().min(1).max(100),
   workoutType: z.enum(WORKOUT_TYPES).default("CUSTOM"),
   exercises: z.array(programExerciseSchema).max(30).default([]),
+  /** Corsa del giorno; assente = invariata in modifica, null = tolta */
+  run: runWorkoutSchema.nullish(),
 });
 
 /** Piano completo: usato sia in creazione sia in modifica */

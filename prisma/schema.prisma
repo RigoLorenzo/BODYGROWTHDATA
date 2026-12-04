@@ -524,6 +524,9 @@ model ProgramDay {
   dayIndex    Int
   name        String
   workoutType WorkoutType       @default(CUSTOM)
+  /// Allenamento di corsa del giorno (RunWorkout, validato con zod): tipo,
+  /// distanza o durata, passo obiettivo, ripetute. null: giorno solo palestra
+  run         Json?
   exercises   ProgramExercise[]
 
   program Program @relation(fields: [programId], references: [id], onDelete: Cascade)
