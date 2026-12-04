@@ -1,5 +1,6 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import type { z } from "zod/v4";
+import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { InvalidPeriodError, resolvePeriod } from "../data/periods";
 import { firstActivity, loadPlanBlocks, loadSessions, searchExercises } from "../data/repository";
@@ -140,7 +141,9 @@ const tools = [
       "Salva nella memoria del Coach ciò che l'utente ti dice di sé: obiettivo, giorni e durata disponibili, attrezzatura, esercizi graditi o da evitare, infortuni, note. Chiamalo appena ricevi queste informazioni. Le liste sostituiscono quelle salvate: invia sempre la lista completa aggiornata.",
     schema: briefSchema,
     run: async (input, ctx) => {
-      const data = Object.fromEntries(Object.entries(input).filter(([, v]) => v !== undefined));
+      const entries = Object.entries(input).filter(([, v]) => v !== undefined);
+      // La gara tolta (null) va cancellata dal campo JSON
+      const data = Object.fromEntries(entries.map(([k, v]) => [k, k === "race" && v === null ? Prisma.DbNull : v]));
       const fields = Object.keys(data);
       if (fields.length === 0) return fail("Nessun campo da salvare.");
       const brief = await prisma.athleteBrief.upsert({

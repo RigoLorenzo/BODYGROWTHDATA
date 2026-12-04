@@ -6,6 +6,7 @@ import { calculateOneRM } from "@/lib/one-rm-calculator";
 import { formatDayIt, localDayKey } from "../data/periods";
 import { loadPlanBlocks } from "../data/repository";
 import { missingBriefSlots } from "../proposal-checks";
+import { parseRace, racePlan } from "../race";
 
 /** Tool di lettura del profilo, del piano, dello storico di un esercizio e del recupero */
 
@@ -90,6 +91,7 @@ export async function athleteOverview(userId: string, now: Date) {
           notes: brief.notes,
         }
       : null,
+    race: raceInfo(brief?.race, now),
     missingForNewPlan: missingBriefSlots(brief),
     activeProgram: active
       ? {
@@ -121,6 +123,12 @@ export async function athleteOverview(userId: string, now: Date) {
     })),
     wellnessConnected: Boolean(user?.wellnessSource),
   };
+}
+
+/** Gara dichiarata e fase della preparazione (null se non c'è) */
+function raceInfo(value: unknown, now: Date) {
+  const race = parseRace(value);
+  return race ? { ...race, ...racePlan(race, localDayKey(now)) } : null;
 }
 
 export async function programDetail(userId: string, programId?: string) {

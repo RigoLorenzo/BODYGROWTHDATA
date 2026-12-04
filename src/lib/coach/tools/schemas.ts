@@ -116,6 +116,17 @@ export const briefSchema = z
     dislikedExerciseIds: z.array(z.string()).max(60).optional().describe("Lista COMPLETA aggiornata degli esercizi da evitare"),
     injuries: z.array(injurySchema).max(10).optional().describe("Lista COMPLETA aggiornata; [] = nessun infortunio"),
     notes: z.string().max(2000).optional().describe("Altre informazioni utili, sostituisce le note precedenti"),
+    race: z
+      .object({
+        name: z.string().min(1).max(100).describe("Nome della gara, es. 'Mezza maratona di Milano'"),
+        date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).describe("Data della gara, yyyy-MM-dd"),
+        distanceKm: z.number().positive().max(250),
+        targetTimeMin: z.number().positive().max(2000).optional().describe("Tempo obiettivo in minuti, se l'utente ne ha uno"),
+      })
+      .strict()
+      .nullable()
+      .optional()
+      .describe("SOLO se l'utente ti dice che ha una gara in programma; null se la gara è annullata o non c'è più"),
   })
   .strict();
 

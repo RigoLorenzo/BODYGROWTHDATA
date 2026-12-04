@@ -959,6 +959,8 @@ model AthleteBrief {
   /// [{ area, note, avoid }]
   injuries            Json?
   notes               String?  @db.Text
+  /// Gara dichiarata dall'utente: { name, date (yyyy-MM-dd), distanceKm, targetTimeMin? }; null = nessuna
+  race                Json?
   updatedAt           DateTime @updatedAt
   createdAt           DateTime @default(now())
 
