@@ -113,7 +113,7 @@ export function PrivacyPolicy({ controller }: { controller: Controller }) {
           Il Coach usa i modelli <strong>Claude di Anthropic</strong>. Quando scrivi al Coach, o se ricevi il suo
           check-in settimanale, inviamo ad Anthropic il tuo messaggio e i dati che servono a rispondere: profilo e
           preferenze, piano, allenamenti, corse e, se li hai collegati, sonno e battito. Quando carichi un piano, il
-          file viene letto allo stesso modo.
+          file viene letto allo stesso modo. Tutto questo avviene solo con il tuo consenso, che puoi revocare.
         </p>
         <p>
           Secondo le sue condizioni commerciali Anthropic tratta questi dati per nostro conto, <strong>non li usa per

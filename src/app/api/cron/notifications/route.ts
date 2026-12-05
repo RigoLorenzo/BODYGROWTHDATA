@@ -1,6 +1,7 @@
 export const runtime = "nodejs";
 export const maxDuration = 300;
 import { NextResponse } from "next/server";
+import { CONSENTED_USER } from "@/lib/legal";
 import { isCronRequest } from "@/lib/cron-auth";
 import { parsePrefs } from "@/lib/notifications/kinds";
 import { scheduledCandidates } from "@/lib/notifications/policy";
@@ -38,7 +39,7 @@ export async function GET(req: Request) {
 
 async function scheduledNotifications(now: Date, started: number) {
   const users = await prisma.user.findMany({
-    where: { pushSubscriptions: { some: {} } },
+    where: { pushSubscriptions: { some: {} }, ...CONSENTED_USER },
     select: { id: true, notificationPrefs: true },
   });
   const sent: Record<string, number> = {};

@@ -21,7 +21,7 @@ const POINTS = [
   {
     icon: Lock,
     title: "Quando",
-    text: "Solo quando scrivi al Coach o, se lo attivi, per il check-in settimanale. Puoi revocare il consenso in Impostazioni › Privacy e dati.",
+    text: "Solo quando scrivi al Coach, quando carichi un piano da file o, se lo attivi, per il check-in settimanale. Puoi revocare il consenso in Impostazioni › Privacy e dati.",
   },
 ];
 

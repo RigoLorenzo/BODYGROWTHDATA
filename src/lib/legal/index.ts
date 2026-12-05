@@ -28,3 +28,9 @@ export function privacyController(): Controller {
 export function needsPrivacyConsent(user: { privacyAcceptedAt: Date | null; privacyVersion: string | null }): boolean {
   return !user.privacyAcceptedAt || user.privacyVersion !== PRIVACY_VERSION;
 }
+
+/** Filtro Prisma sugli utenti che hanno accettato l'informativa in vigore (lavori in background) */
+export const CONSENTED_USER = { privacyAcceptedAt: { not: null }, privacyVersion: PRIVACY_VERSION } as const;
+
+/** Codice d'errore delle API che inviano dati all'AI senza il consenso dell'utente */
+export const AI_CONSENT_REQUIRED = "AI_CONSENT_REQUIRED";

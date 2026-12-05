@@ -48,7 +48,7 @@ export function PrivacySettings({ userId, email, privacyAcceptedAt, coachConsent
       toast({ title: "Non riuscito", description: "Riprova tra poco.", variant: "destructive" });
       return;
     }
-    toast({ title: granted ? "Coach attivato" : "Consenso revocato", description: granted ? undefined : "Il Coach non riceverà più i tuoi dati." });
+    toast({ title: granted ? "Coach attivato" : "Consenso revocato", description: granted ? undefined : "L'AI non riceverà più i tuoi dati." });
     router.refresh();
   };
 
@@ -81,7 +81,7 @@ export function PrivacySettings({ userId, email, privacyAcceptedAt, coachConsent
           <Sparkles className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
           <div className="flex-1 text-sm">
             <p>
-              Invio dei dati al Coach (Anthropic):{" "}
+              Invio dei dati all&apos;AI (Coach e lettura dei piani, Anthropic):{" "}
               {coachConsentAt ? `attivo dal ${fmt(coachConsentAt)}` : "non attivo"}.
             </p>
             <button
