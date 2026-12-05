@@ -6,6 +6,7 @@ import { motion } from "framer-motion";
 import { BarChart3, ClipboardList, HeartPulse, LayoutDashboard, Sparkles } from "lucide-react";
 import { FITNESS_PATH, PLAN_PATH } from "@/lib/routes";
 import { cn } from "@/lib/utils";
+import { useKeyboardFlag } from "@/hooks/use-keyboard-flag";
 
 /**
  * Cinque sezioni: Home (si avvia l'allenamento), Fitness (palestra, corsa e
@@ -39,10 +40,12 @@ export function BottomNav() {
   const pathname = usePathname();
   // Durante l'allenamento sul telefono c'è solo la seduta: niente uscite per sbaglio
   const focus = pathname.startsWith("/workout/active");
+  useKeyboardFlag();
 
   return (
     <nav
       aria-label="Navigazione principale"
+      data-hide-on-keyboard
       className={cn(
         "fixed bottom-0 left-0 right-0 z-40 md:inset-y-0 md:right-auto md:w-64 md:border-r md:border-border/60 md:bg-background",
         focus && "hidden md:block"

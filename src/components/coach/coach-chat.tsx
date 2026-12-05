@@ -227,6 +227,7 @@ function Composer({ disabled, onSend }: { disabled: boolean; onSend: (text: stri
         e.preventDefault();
         submit();
       }}
+      data-keyboard-dock
       className="sticky bottom-[calc(4.75rem+env(safe-area-inset-bottom))] -mx-4 bg-background/95 px-4 pb-3 pt-2 backdrop-blur md:bottom-0"
     >
       <div className="flex items-end gap-2 rounded-3xl border border-border bg-muted/40 p-1.5 pl-4">

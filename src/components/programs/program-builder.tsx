@@ -554,7 +554,7 @@ export function ProgramBuilder({ initial, submitLabel, submitting, onSubmit, onC
       </Button>
 
       {/* Barra di salvataggio sopra la navigazione */}
-      <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 border-t border-border/60 bg-background px-4 py-3 md:bottom-0 md:pl-64">
+      <div data-keyboard-dock className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 border-t border-border/60 bg-background px-4 py-3 md:bottom-0 md:pl-64">
         <div className="mx-auto flex max-w-2xl gap-2">
           <Button type="button" variant="outline" className="h-12 flex-1" onClick={onCancel} disabled={submitting}>
             Annulla
