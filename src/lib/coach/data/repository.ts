@@ -7,7 +7,8 @@ import type { SessionData } from "./training-query";
  * Le sedute contate sono quelle completate (palestra, corsa, attività importate).
  */
 
-const COMPLETED = { status: "COMPLETED" as const };
+/** Sedute completate, escluse le corse derivate da una seduta in palestra */
+const COMPLETED = { status: "COMPLETED" as const, parentSessionId: null };
 
 /** Prima seduta mai registrata: le medie non contano le settimane prima */
 export async function firstActivity(userId: string): Promise<Date | null> {

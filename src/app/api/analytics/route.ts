@@ -33,7 +33,7 @@ export async function GET(req: Request) {
     const endDate = new Date(`${year}-12-31`);
 
     const sessions = await prisma.workoutSession.findMany({
-      where: { userId, status: "COMPLETED", startedAt: { gte: startDate, lte: endDate } },
+      where: { userId, status: "COMPLETED", parentSessionId: null, startedAt: { gte: startDate, lte: endDate } },
       select: { startedAt: true, totalVolume: true, duration: true, rpe: true, workoutType: true },
     });
 
@@ -54,7 +54,7 @@ export async function GET(req: Request) {
     // Il bilanciamento si legge sulle serie efficaci per muscolo; il
     // tonnellaggio resta come statistica separata.
     const sessions = await prisma.workoutSession.findMany({
-      where: { userId, status: "COMPLETED", startedAt: { gte: subWeeks(new Date(), 8) } },
+      where: { userId, status: "COMPLETED", parentSessionId: null, startedAt: { gte: subWeeks(new Date(), 8) } },
       include: {
         exercises: {
           include: {
@@ -96,7 +96,7 @@ export async function GET(req: Request) {
     const to = parseInstant(searchParams.get("to"));
     const rows = await prisma.workoutExercise.findMany({
       where: {
-        session: { userId, status: "COMPLETED", startedAt: { gte: from, ...(to ? { lt: to } : {}) } },
+        session: { userId, status: "COMPLETED", parentSessionId: null, startedAt: { gte: from, ...(to ? { lt: to } : {}) } },
         exercise: { trackingType: { notIn: ["WEIGHT_REPS", "REPS"] } },
       },
       select: {
@@ -115,7 +115,7 @@ export async function GET(req: Request) {
     const from = parseInstant(searchParams.get("from")) ?? subWeeks(new Date(), weeks);
     const to = parseInstant(searchParams.get("to"));
     const sessions = await prisma.workoutSession.findMany({
-      where: { userId, status: "COMPLETED", startedAt: { gte: from, ...(to ? { lt: to } : {}) } },
+      where: { userId, status: "COMPLETED", parentSessionId: null, startedAt: { gte: from, ...(to ? { lt: to } : {}) } },
       include: {
         exercises: {
           include: {
@@ -274,7 +274,7 @@ export async function GET(req: Request) {
     const since = subDays(new Date(), days);
 
     const sessions = await prisma.workoutSession.findMany({
-      where: { userId, status: "COMPLETED", startedAt: { gte: since } },
+      where: { userId, status: "COMPLETED", parentSessionId: null, startedAt: { gte: since } },
       orderBy: { startedAt: "desc" },
       select: {
         startedAt: true,

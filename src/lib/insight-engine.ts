@@ -17,7 +17,7 @@ export async function generateInsights(userId: string): Promise<Insight[]> {
 
   const [recentSessions, streak] = await Promise.all([
     prisma.workoutSession.findMany({
-      where: { userId, status: "COMPLETED", startedAt: { gte: subWeeks(now, 4) } },
+      where: { userId, status: "COMPLETED", parentSessionId: null, startedAt: { gte: subWeeks(now, 4) } },
       include: {
         exercises: {
           include: {

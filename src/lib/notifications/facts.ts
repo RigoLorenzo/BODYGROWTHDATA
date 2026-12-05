@@ -41,7 +41,7 @@ async function lastActivity(userId: string, now: Date) {
   const [session, run, sessions, runs] = await Promise.all([
     prisma.workoutSession.findFirst({ where: { userId, status: "COMPLETED" }, orderBy: { startedAt: "desc" }, select: { startedAt: true } }),
     prisma.runActivity.findFirst({ where: { userId }, orderBy: { startedAt: "desc" }, select: { startedAt: true } }),
-    prisma.workoutSession.count({ where: { userId, status: "COMPLETED", startedAt: { gte: since } } }),
+    prisma.workoutSession.count({ where: { userId, status: "COMPLETED", parentSessionId: null, startedAt: { gte: since } } }),
     prisma.runActivity.count({ where: { userId, startedAt: { gte: since } } }),
   ]);
   const latest = [session?.startedAt, run?.startedAt].filter((d): d is Date => !!d).sort((a, b) => b.getTime() - a.getTime())[0];

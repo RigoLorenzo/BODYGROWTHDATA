@@ -17,7 +17,7 @@ export async function GET() {
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const sessions = await prisma.workoutSession.findMany({
-    where: { userId: session.user.id, status: "COMPLETED" },
+    where: { userId: session.user.id, status: "COMPLETED", parentSessionId: null },
     orderBy: { startedAt: "desc" },
     take: LIMIT,
     select: {

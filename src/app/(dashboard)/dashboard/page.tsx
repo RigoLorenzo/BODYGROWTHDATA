@@ -31,7 +31,7 @@ export default async function DashboardPage() {
       const [overview, sessions, recentSessions, devices] = await Promise.all([
         weekOverview(userId, now),
         prisma.workoutSession.findMany({
-          where: { userId, status: "COMPLETED", startedAt: { gte: weekStart, lte: weekEnd } },
+          where: { userId, status: "COMPLETED", parentSessionId: null, startedAt: { gte: weekStart, lte: weekEnd } },
           select: { startedAt: true, totalVolume: true, workoutType: true },
         }),
         prisma.workoutSession.findMany({

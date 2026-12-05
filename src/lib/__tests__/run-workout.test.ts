@@ -2,6 +2,7 @@ import { describe, expect, it } from "@jest/globals";
 import {
   describeSegment,
   evaluateRun,
+  plannedSeconds,
   formatPace,
   isPureRunDay,
   isRunningSport,
@@ -65,6 +66,19 @@ describe("evaluateRun", () => {
   it("a durata", () => {
     expect(evaluateRun({ kind: "EASY", durationMin: 40, segments: [] }, { distance: 4500, movingTime: 1500 }).outcome).toBe("partial");
     expect(plannedMeters({ kind: "TEMPO", segments: [{ type: "WORK", repeat: 2, distanceM: 3000 }] })).toBe(6000);
+  });
+
+  it("solo segmenti a tempo (tempo a durata, fartlek)", () => {
+    const fartlek = {
+      kind: "FARTLEK" as const,
+      segments: [
+        { type: "WORK" as const, repeat: 8, durationS: 60 },
+        { type: "RECOVERY" as const, repeat: 8, durationS: 90 },
+      ],
+    };
+    expect(plannedSeconds(fartlek)).toBe(1200);
+    expect(evaluateRun(fartlek, { distance: 2000, movingTime: 600 }).outcome).toBe("partial");
+    expect(evaluateRun(fartlek, { distance: 4000, movingTime: 1200 }).outcome).toBe("done");
   });
 });
 

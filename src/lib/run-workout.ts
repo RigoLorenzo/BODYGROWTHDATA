@@ -131,10 +131,17 @@ export function plannedMeters(workout: RunWorkout): number | null {
   return fromSegments > 0 ? fromSegments : null;
 }
 
+/** Totale previsto in secondi: durata dichiarata, altrimenti somma dei segmenti a tempo */
+export function plannedSeconds(workout: RunWorkout): number | null {
+  if (workout.durationMin) return workout.durationMin * 60;
+  const fromSegments = workout.segments.reduce((sum, s) => sum + (s.durationS ?? 0) * s.repeat, 0);
+  return fromSegments > 0 ? fromSegments : null;
+}
+
 /** Quanto la corsa fatta corrisponde a quella prevista: fatta se copre almeno l'80% */
 export function evaluateRun(workout: RunWorkout, run: { distance: number; movingTime: number }): RunResult {
   const meters = plannedMeters(workout);
-  const seconds = workout.durationMin ? workout.durationMin * 60 : null;
+  const seconds = plannedSeconds(workout);
   const coverage = meters ? run.distance / meters : seconds ? run.movingTime / seconds : 1;
   const pace = run.distance > 0 ? run.movingTime / (run.distance / 1000) : null;
   // Per le ripetute il passo medio non è confrontabile con quello delle frazioni

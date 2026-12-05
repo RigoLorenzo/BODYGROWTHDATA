@@ -68,6 +68,8 @@ export async function DELETE(_req: Request, { params }: Params) {
     where: { id: sessionId, userId: session.user.id },
     data: { status: "ABANDONED" },
   });
+  // La seduta resta (stato ABANDONED): la cascata non scatta, la corsa derivata va tolta qui
+  await prisma.workoutSession.deleteMany({ where: { userId: session.user.id, parentSessionId: sessionId } });
 
   // Recalculate streak since a completed workout was removed
   const { updateUserStreak } = await import("@/lib/streak-calculator");

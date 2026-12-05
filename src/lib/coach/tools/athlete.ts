@@ -41,7 +41,7 @@ export async function athleteOverview(userId: string, now: Date) {
       },
     }),
     prisma.workoutSession.findMany({
-      where: { userId, status: "COMPLETED", startedAt: { gte: since } },
+      where: { userId, status: "COMPLETED", parentSessionId: null, startedAt: { gte: since } },
       select: { startedAt: true, workoutType: true, sportType: true, run: { select: { distance: true } } },
       orderBy: { startedAt: "desc" },
     }),
