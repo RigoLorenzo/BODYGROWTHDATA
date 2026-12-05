@@ -4,7 +4,8 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { format } from "date-fns";
 import { it } from "date-fns/locale";
-import { ExternalLink, Loader2, Pencil, Trash2 } from "lucide-react";
+import { ChevronRight, Dumbbell, ExternalLink, Loader2, Pencil, Trash2, Watch } from "lucide-react";
+import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -206,6 +207,23 @@ export function RunDetail({ id }: { id: string }) {
       </div>
 
       {editing && <EditForm run={run} onDone={() => setEditing(false)} />}
+
+      {run.planned && (
+        <Link href={`/run/plan/${run.planned.id}`} className="flex items-center gap-3 rounded-2xl bg-muted/60 px-4 py-3 text-sm active:bg-muted">
+          <Watch className="h-4 w-4 shrink-0" aria-hidden />
+          <span className="min-w-0 flex-1 truncate">
+            Allenamento previsto: <strong>{run.planned.name}</strong>
+          </span>
+          <ChevronRight className="h-4 w-4 text-muted-foreground" aria-hidden />
+        </Link>
+      )}
+      {run.parentSessionId && (
+        <Link href={`/workout/${run.parentSessionId}`} className="flex items-center gap-3 rounded-2xl bg-muted/60 px-4 py-3 text-sm active:bg-muted">
+          <Dumbbell className="h-4 w-4 shrink-0" aria-hidden />
+          <span className="min-w-0 flex-1">Registrata dentro un allenamento: si modifica da lì</span>
+          <ChevronRight className="h-4 w-4 text-muted-foreground" aria-hidden />
+        </Link>
+      )}
 
       {run.polyline && <RouteMap polyline={run.polyline} className="aspect-square w-full rounded-3xl" strokeWidth={4} showEnds />}
 

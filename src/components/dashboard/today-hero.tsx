@@ -15,7 +15,8 @@ import { cn, getMuscleColor, getMuscleLabel } from "@/lib/utils";
 import { setsByMuscle, splitDayName } from "@/lib/plan-format";
 import { formatPlanTarget, trackingOf } from "@/lib/tracking";
 import type { ActiveProgramResponse } from "@/types";
-import { PLAN_PATH } from "@/lib/routes";
+import { PLAN_PATH, RUN_PLAN_PATH } from "@/lib/routes";
+import { SendDayToWatch } from "@/components/run-plan/send-day-to-watch";
 import { primaryActionClass } from "@/components/ui/primary-action";
 
 /* ─── Superficie "lavagna": scura in entrambi i temi, il punto focale della home ─── */
@@ -122,6 +123,9 @@ function NoPlanSlab() {
       <button className={cn(ctaClass, "mt-5")} onClick={startFree} disabled={isLoading}>
         <Play className="h-5 w-5" /> {isLoading ? "Avvio..." : "Inizia"}
       </button>
+      <Link href={RUN_PLAN_PATH} className="mt-2 flex h-11 items-center justify-center gap-2 rounded-xl bg-white/5 text-sm font-medium text-zinc-200 active:bg-white/10">
+        <Footprints className="h-4 w-4" /> Allenamento di corsa
+      </Link>
       <Link
         href={PLAN_PATH}
         className="mt-2 flex h-11 items-center justify-center gap-1 text-sm text-zinc-400 active:text-zinc-200"
@@ -231,8 +235,9 @@ function PlanSlab({ active }: { active: ActiveProgramResponse }) {
             <p className="mt-5 text-sm text-zinc-400">
               Corri con l&apos;orologio o con Strava: la corsa si abbina da sola a questo giorno.
             </p>
-            <Link href="/run/new" className={cn(ctaClass, "mt-3")}>
-              <Footprints className="h-5 w-5" /> Registra a mano
+            <SendDayToWatch name={day.name} run={runWorkout} className={cn(ctaClass, "mt-3")} />
+            <Link href="/run/new" className="mt-2 flex h-11 items-center justify-center gap-2 text-sm text-zinc-400 active:text-zinc-200">
+              <Footprints className="h-4 w-4" /> Già fatta? Registrala a mano
             </Link>
           </>
         ) : (
@@ -241,13 +246,18 @@ function PlanSlab({ active }: { active: ActiveProgramResponse }) {
             {isLoading ? "Avvio..." : `Inizia ${code}`}
           </button>
         )}
-        <button
-          onClick={startFree}
-          disabled={isLoading}
-          className="flex h-10 w-full items-center justify-center text-sm text-zinc-400 active:text-zinc-200"
-        >
-          oppure allenamento libero
-        </button>
+        <div className="flex">
+          <button
+            onClick={startFree}
+            disabled={isLoading}
+            className="flex h-11 flex-1 items-center justify-center text-sm text-zinc-400 active:text-zinc-200"
+          >
+            Allenamento libero
+          </button>
+          <Link href={RUN_PLAN_PATH} className="flex h-11 flex-1 items-center justify-center gap-1.5 text-sm text-zinc-400 active:text-zinc-200">
+            <Footprints className="h-4 w-4" /> Corsa
+          </Link>
+        </div>
         {/* Dove vanno le serie di oggi */}
         {muscles.length > 0 && (
           <div className="mt-2">

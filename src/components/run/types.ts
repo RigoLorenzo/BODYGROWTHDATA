@@ -111,6 +111,10 @@ export interface RunDetail extends RunListItem {
   bestEfforts: BestEffort[] | null;
   detailed: boolean;
   notes: string | null;
+  /** Allenamento di corsa preparato nell'app che questa corsa ha completato */
+  planned?: { id: string; name: string } | null;
+  /** Seduta in palestra da cui viene (corsa registrata dentro un allenamento) */
+  parentSessionId?: string | null;
 }
 
 export interface StravaStatus {

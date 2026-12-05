@@ -4,6 +4,8 @@
 export const FITNESS_PATH = "/fitness";
 /** La scheda Corsa di Fitness: elenco, sincronizzazione e statistiche delle corse */
 export const RUN_HOME = "/fitness?tab=corsa";
+/** Nuovo allenamento di corsa da inviare all'orologio */
+export const RUN_PLAN_PATH = "/run/plan";
 /** Il piano di allenamento attivo, completo */
 export const PLAN_PATH = "/plan";
 

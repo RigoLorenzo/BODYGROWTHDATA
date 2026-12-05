@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { finalizeSession } from "@/lib/session-manager";
 import { advanceActiveProgram } from "@/lib/program-progress";
 import { cleanNote } from "@/lib/exercise-notes";
+import { syncSessionRun } from "@/lib/run/session-sync";
 
 interface Params { params: Promise<{ sessionId: string }> }
 
@@ -127,6 +128,9 @@ export async function POST(req: Request, { params }: Params) {
       endedAt: typeof body.endedAt === "string" ? body.endedAt.slice(0, 40) : null,
       estimate: body.estimate === true,
     });
+
+    // I metri di corsa della seduta finiscono anche tra le corse
+    await syncSessionRun(session.user.id, sessionId).catch((error) => console.error("session run", error));
 
     // La bozza non serve più: l'allenamento ora è nelle tabelle definitive
     await prisma.workoutSession.update({ where: { id: sessionId }, data: { draft: Prisma.DbNull } });

@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { withProgramDayNames } from "@/lib/program-day-names";
 import { DashboardHeader } from "@/components/dashboard/dashboard-header";
 import { TodayHero } from "@/components/dashboard/today-hero";
+import { TodayPlannedRun } from "@/components/run-plan/planned-runs-section";
 import { WeekCard } from "@/components/dashboard/week-card";
 import { RecentWorkouts } from "@/components/dashboard/recent-workouts";
 import { HomeInvites } from "@/components/dashboard/home-invites";
@@ -76,6 +77,7 @@ export default async function DashboardPage() {
       <HomeInvites hasDevice={hasDevice} />
 
       <TodayHero />
+      <TodayPlannedRun />
 
       <WeekCard
         initialOverview={statsData ?? undefined}

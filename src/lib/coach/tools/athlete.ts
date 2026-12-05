@@ -1,6 +1,7 @@
 import { subDays } from "date-fns";
 import { prisma } from "@/lib/prisma";
-import { parseRunWorkout } from "@/lib/run-workout";
+import { parseRunWorkout, summarizeRunWorkout } from "@/lib/run-workout";
+import { listPlannedRuns } from "@/lib/run/planned";
 import { STYLE_INFO, isTrainingStyle } from "@/lib/training-style";
 import { calculateOneRM } from "@/lib/one-rm-calculator";
 import { formatDayIt, localDayKey } from "../data/periods";
@@ -17,7 +18,7 @@ const day = (date: Date) => formatDayIt(localDayKey(date));
 
 export async function athleteOverview(userId: string, now: Date) {
   const since = subDays(now, 28);
-  const [user, goals, brief, active, recent, measurement, records, blocks] = await Promise.all([
+  const [user, goals, brief, active, recent, measurement, records, blocks, planned] = await Promise.all([
     prisma.user.findUnique({
       where: { id: userId },
       select: {
@@ -52,6 +53,7 @@ export async function athleteOverview(userId: string, now: Date) {
       select: { dateAchieved: true, recordType: true, value: true, weight: true, reps: true, exercise: { select: { name: true, nameIt: true } } },
     }),
     loadPlanBlocks(userId),
+    listPlannedRuns(userId, localDayKey(now)),
   ]);
 
   const style = isTrainingStyle(user?.trainingStyle) ? STYLE_INFO[user.trainingStyle] : null;
@@ -106,6 +108,20 @@ export async function athleteOverview(userId: string, now: Date) {
         }
       : null,
     planHistory: blocks.map((b) => ({ plan: b.name, from: day(b.from), to: b.to ? day(new Date(b.to.getTime() - 1)) : "oggi", current: b.current })),
+    // Allenamenti di corsa preparati nell'app (e inviati all'orologio) con la corsa vera, se c'è
+    plannedRuns: planned.map((p) => ({
+      day: formatDayIt(p.date),
+      name: p.name,
+      planned: summarizeRunWorkout(p.workout),
+      status: p.result ? (p.result.outcome === "done" ? "fatto" : "parziale") : "da fare",
+      actual: p.result
+        ? {
+            km: Math.round(p.result.distance / 100) / 10,
+            paceSecPerKm: p.result.paceSecPerKm ? Math.round(p.result.paceSecPerKm) : null,
+            paceVsTarget: p.result.paceVsTarget,
+          }
+        : null,
+    })),
     last4Weeks: {
       workouts: recent.length,
       gym: recent.length - runs.length,
