@@ -9,6 +9,8 @@ import { toast } from "@/hooks/use-toast";
 import { unanswered } from "@/lib/plan-import/review";
 import type { ImportAnswers, PlanImportView } from "@/lib/plan-import/types";
 import { PrimaryAction } from "@/components/ui/primary-action";
+import { AI_CONSENT_REQUIRED } from "@/lib/legal";
+import { AiConsentPrompt } from "@/components/legal/ai-consent-prompt";
 import { UploadStep } from "./upload-step";
 import { ImportQuestion } from "./import-question";
 import { DraftPreview } from "./draft-preview";
@@ -17,10 +19,19 @@ const READING_STEPS = ["Leggo il file…", "Riconosco gli esercizi…", "Control
 /** L'id dell'importazione resta nell'indirizzo: ricaricando la pagina si riprende da qui */
 const PARAM = "import";
 
+class RequestError extends Error {
+  constructor(
+    message: string,
+    readonly code?: string
+  ) {
+    super(message);
+  }
+}
+
 async function request<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, init);
   const body = await res.json().catch(() => null);
-  if (!res.ok) throw new Error(body?.error ?? "Errore di rete. Riprova.");
+  if (!res.ok) throw new RequestError(body?.error ?? "Errore di rete. Riprova.", body?.code);
   return body as T;
 }
 
@@ -54,6 +65,8 @@ export function PlanImportFlow({ next, onSkip }: { next: string; onSkip?: { href
   const [answers, setAnswers] = useState<ImportAnswers>({});
   const [busy, setBusy] = useState<"reading" | "applying" | null>(importId ? "reading" : null);
   const [error, setError] = useState<string | null>(null);
+  /** Passo da ripetere dopo il consenso all'invio dei dati all'AI */
+  const [awaitingConsent, setAwaitingConsent] = useState<(() => Promise<PlanImportView>) | null>(null);
 
   const remember = (id: string | null) => {
     const params = new URLSearchParams(searchParams.toString());
@@ -84,7 +97,8 @@ export function PlanImportFlow({ next, onSkip }: { next: string; onSkip?: { href
       setAnswers({});
       remember(v.id);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Errore. Riprova.");
+      if (e instanceof RequestError && e.code === AI_CONSENT_REQUIRED) setAwaitingConsent(() => step);
+      else setError(e instanceof Error ? e.message : "Errore. Riprova.");
     } finally {
       setBusy(null);
     }
@@ -133,6 +147,19 @@ export function PlanImportFlow({ next, onSkip }: { next: string; onSkip?: { href
   };
 
   if (busy === "reading") return <Reading />;
+
+  if (awaitingConsent) {
+    return (
+      <AiConsentPrompt
+        onAccepted={() => {
+          const step = awaitingConsent;
+          setAwaitingConsent(null);
+          void run(step);
+        }}
+        onCancel={() => setAwaitingConsent(null)}
+      />
+    );
+  }
 
   if (!view) {
     return (

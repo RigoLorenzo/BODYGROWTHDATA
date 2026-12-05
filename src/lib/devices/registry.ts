@@ -1,4 +1,5 @@
 import type { ActivitySource, DeviceProvider } from "@prisma/client";
+import { CONSENTED_USER } from "@/lib/legal";
 import { prisma } from "@/lib/prisma";
 import { isGarminAuthError } from "@/lib/garmin/client";
 import { disconnectGarmin, importGarminTrack, syncGarmin, syncGarminWellnessOnly } from "@/lib/garmin/sync";
@@ -83,7 +84,7 @@ const miFitness: DeviceAdapter = {
   importTrack: importMiFitnessTrack,
   disconnect: disconnectMiFitness,
   cronUserIds: async () =>
-    (await prisma.miFitnessConnection.findMany({ where: { lastError: null }, select: { userId: true } })).map((c) => c.userId),
+    (await prisma.miFitnessConnection.findMany({ where: { lastError: null, user: CONSENTED_USER }, select: { userId: true } })).map((c) => c.userId),
   isAuthError: (error) => error instanceof MiFitnessError && error.auth,
 };
 
@@ -109,7 +110,7 @@ const garmin: DeviceAdapter = {
   importTrack: importGarminTrack,
   disconnect: disconnectGarmin,
   cronUserIds: async () =>
-    (await prisma.garminConnection.findMany({ where: { lastError: null }, select: { userId: true } })).map((c) => c.userId),
+    (await prisma.garminConnection.findMany({ where: { lastError: null, user: CONSENTED_USER }, select: { userId: true } })).map((c) => c.userId),
   isAuthError: isGarminAuthError,
 };
 

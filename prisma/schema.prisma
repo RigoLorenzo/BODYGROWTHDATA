@@ -216,6 +216,12 @@ model User {
   trainingStyle     TrainingStyle?
   /// Notifiche push attivate per tipo (vedi src/lib/notifications/kinds.ts); null = valori di default
   notificationPrefs Json?
+  /// Informativa privacy e consenso esplicito ai dati sulla salute (null: da chiedere)
+  privacyAcceptedAt DateTime?
+  /// Versione dell'informativa accettata (src/lib/legal.ts)
+  privacyVersion    String?
+  /// Consenso a inviare i propri dati al Coach (Anthropic); null: mai dato o revocato
+  coachConsentAt    DateTime?
 
   accounts Account[]
   sessions Session[]

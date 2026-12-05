@@ -14,5 +14,6 @@ export const config = {
     "/run/:path*",
     "/wellness/:path*",
     "/coach/:path*",
+    "/consenso",
   ],
 };

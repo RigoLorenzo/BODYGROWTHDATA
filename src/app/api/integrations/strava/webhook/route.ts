@@ -1,6 +1,7 @@
 export const runtime = "nodejs";
 export const maxDuration = 60;
 import { after, NextResponse } from "next/server";
+import { needsPrivacyConsent } from "@/lib/legal";
 import { prisma } from "@/lib/prisma";
 import { deleteRun } from "@/lib/run/repository";
 import { importActivity, StravaError } from "@/lib/strava";
@@ -31,10 +32,12 @@ interface StravaEvent {
 async function handle(event: StravaEvent) {
   const conn = await prisma.stravaConnection.findUnique({
     where: { athleteId: String(event.owner_id) },
-    select: { userId: true },
+    select: { userId: true, user: { select: { privacyAcceptedAt: true, privacyVersion: true } } },
   });
   if (!conn) return;
   const { userId } = conn;
+  // Senza il consenso all'informativa in vigore non si importano dati
+  if (event.object_type !== "athlete" && needsPrivacyConsent(conn.user)) return;
 
   if (event.object_type === "athlete") {
     if (event.updates?.authorized === "false") {

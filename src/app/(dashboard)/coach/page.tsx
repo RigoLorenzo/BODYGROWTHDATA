@@ -1,5 +1,6 @@
 import { auth } from "@/lib/auth";
-import { coachLevel, isCoachAdmin, isCoachConfigured } from "@/lib/coach/access";
+import { coachLevel, hasCoachConsent, isCoachAdmin, isCoachConfigured } from "@/lib/coach/access";
+import { CoachConsent } from "@/components/legal/coach-consent";
 import { waitlistEntry } from "@/lib/coach/invites";
 import { CoachChat } from "@/components/coach/coach-chat";
 import { CoachWaitlist } from "@/components/coach/coach-waitlist";
@@ -40,6 +41,8 @@ export default async function CoachPage({ searchParams }: Props) {
       <Unavailable title="Coach momentaneamente non disponibile" text="Riprova più tardi." />
     );
   }
+  // Consenso separato all'invio dei dati ad Anthropic, prima della prima chat
+  if (userId && !(await hasCoachConsent(userId))) return <CoachConsent />;
   const { t } = await searchParams;
   return <CoachChat initialThreadId={t ?? null} isAdmin={admin} />;
 }

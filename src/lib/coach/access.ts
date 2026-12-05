@@ -17,3 +17,9 @@ export async function coachLevel(userId: string | undefined | null): Promise<Coa
 export async function hasCoachAccess(userId: string | undefined | null): Promise<boolean> {
   return (await coachLevel(userId)) !== "none";
 }
+
+/** Consenso all'invio dei dati ad Anthropic (dato nella pagina del Coach, revocabile) */
+export async function hasCoachConsent(userId: string): Promise<boolean> {
+  const user = await prisma.user.findUnique({ where: { id: userId }, select: { coachConsentAt: true } });
+  return Boolean(user?.coachConsentAt);
+}

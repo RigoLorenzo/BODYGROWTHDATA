@@ -139,6 +139,10 @@ export function RegisterForm({ invite = null }: { invite?: string | null }) {
           Hai già un account?{" "}
           <Link href={invite ? `/login?invito=${invite}` : "/login"} className="text-primary hover:underline font-medium">Accedi</Link>
         </p>
+        <p className="text-center text-xs text-muted-foreground">
+          Continuando dichiari di aver letto l&apos;{" "}
+          <Link href="/privacy" className="underline">informativa sulla privacy</Link>.
+        </p>
       </CardContent>
     </Card>
   );

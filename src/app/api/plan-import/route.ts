@@ -2,6 +2,8 @@ export const runtime = "nodejs";
 export const maxDuration = 300;
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
+import { hasCoachConsent } from "@/lib/coach/access";
+import { AI_CONSENT_REQUIRED } from "@/lib/legal";
 import { isCoachConfigured } from "@/lib/coach/access-rules";
 import { cleanFileName, MAX_FILES, MAX_TOTAL_BYTES, toSource } from "@/lib/plan-import/files";
 import { importErrorResponse } from "@/lib/plan-import/http";
@@ -13,6 +15,12 @@ export async function POST(req: Request) {
   if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   if (!isCoachConfigured()) {
     return NextResponse.json({ error: "L'importazione dei piani non è disponibile al momento." }, { status: 503 });
+  }
+  if (!(await hasCoachConsent(session.user.id))) {
+    return NextResponse.json(
+      { error: "Per leggere il piano con l'AI serve il tuo consenso all'invio dei dati.", code: AI_CONSENT_REQUIRED },
+      { status: 403 }
+    );
   }
 
   const form = await req.formData().catch(() => null);

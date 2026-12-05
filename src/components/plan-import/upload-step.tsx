@@ -92,7 +92,7 @@ export function UploadStep({ onSubmit, error }: { onSubmit: (files: File[]) => v
         Leggi il piano
       </PrimaryAction>
       <p className="text-center text-xs text-muted-foreground">
-        Il file viene letto dall&apos;intelligenza artificiale e non viene conservato: l&apos;app tiene solo il testo del piano.
+        Il file viene letto dall&apos;intelligenza artificiale (Anthropic) e non viene conservato: l&apos;app tiene solo il testo del piano. Non caricare referti o documenti con dati che non servono.
       </p>
     </div>
   );
