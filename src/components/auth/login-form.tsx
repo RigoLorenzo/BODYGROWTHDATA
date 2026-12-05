@@ -129,6 +129,10 @@ export function LoginForm({ invite = null }: { invite?: string | null }) {
             Registrati gratis
           </Link>
         </p>
+        <p className="text-center text-xs text-muted-foreground">
+          Continuando dichiari di aver letto l&apos;{" "}
+          <Link href="/privacy" className="underline">informativa sulla privacy</Link>.
+        </p>
       </CardContent>
     </Card>
   );

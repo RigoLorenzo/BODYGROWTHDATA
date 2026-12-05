@@ -31,6 +31,8 @@ export async function weeklyReviewCandidates(now: Date): Promise<string[]> {
   const lastWeek = new Date(start.getTime() - 7 * DAY_MS);
   const users = await prisma.user.findMany({
     where: {
+      // Solo chi ha acconsentito a inviare i propri dati al Coach
+      coachConsentAt: { not: null },
       coachThreads: { some: {}, none: { title: { startsWith: TITLE_PREFIX }, createdAt: { gte: start } } },
       OR: [
         { workoutSessions: { some: { status: "COMPLETED", startedAt: { gte: lastWeek, lt: start } } } },

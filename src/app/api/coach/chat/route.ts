@@ -3,7 +3,7 @@ export const maxDuration = 300;
 import Anthropic from "@anthropic-ai/sdk";
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { isCoachConfigured } from "@/lib/coach/access";
+import { hasCoachConsent, isCoachConfigured } from "@/lib/coach/access";
 import { dailyMessageLimit } from "@/lib/coach/config";
 import { coachUser } from "@/lib/coach/guard";
 import { coachTurn } from "@/lib/coach/loop";
@@ -26,6 +26,11 @@ export async function POST(req: Request) {
 
   if (!isCoachConfigured()) {
     return NextResponse.json({ error: "Il Coach non è configurato: manca ANTHROPIC_API_KEY sul server." }, { status: 503 });
+  }
+
+  // Senza consenso nessun dato parte verso Anthropic
+  if (!(await hasCoachConsent(userId))) {
+    return NextResponse.json({ error: "Per usare il Coach serve il tuo consenso all'invio dei dati." }, { status: 403 });
   }
 
   const parsed = bodySchema.safeParse(await req.json().catch(() => null));

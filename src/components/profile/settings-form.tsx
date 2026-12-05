@@ -12,6 +12,7 @@ import {
   LogOut,
   Moon,
   RefreshCw,
+  ShieldCheck,
   Smartphone,
   Sun,
   Target,
@@ -29,6 +30,7 @@ import { readTheme, saveTheme, type Theme } from "@/lib/theme";
 import { readKeepAwake, saveKeepAwake } from "@/hooks/use-wake-lock";
 import { Switch } from "@/components/ui/switch";
 import { STYLE_INFO, type TrainingStyle } from "@/lib/training-style";
+import { PRIVACY_SETTINGS_PATH } from "@/lib/legal";
 
 const THEME_OPTIONS: { value: Theme; label: string; icon: typeof Sun }[] = [
   { value: "system", label: "Sistema", icon: Smartphone },
@@ -199,6 +201,12 @@ export function SettingsForm({ user, trainingStyle }: Props) {
           onClick={handleExportCSV}
           disabled={isExporting}
           title={isExporting ? "Esportazione…" : "Esporta in CSV"}
+        />
+        <Row
+          icon={ShieldCheck}
+          href={PRIVACY_SETTINGS_PATH}
+          title="Privacy e dati"
+          hint="ID account, consensi, scarica o elimina i tuoi dati"
         />
       </Group>
 
