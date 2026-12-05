@@ -135,6 +135,16 @@
   }
 }
 
+/* Tastiera aperta sul telefono (useKeyboardFlag): via la barra in basso, le barre sopra di lei scendono al bordo */
+@media (max-width: 767px) {
+  html[data-keyboard="open"] [data-hide-on-keyboard] {
+    display: none !important;
+  }
+  html[data-keyboard="open"] [data-keyboard-dock] {
+    bottom: 0 !important;
+  }
+}
+
 /* Stampa e PDF del piano: solo il contenuto, su bianco */
 @media print {
   nav,
