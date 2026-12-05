@@ -141,7 +141,17 @@
     display: none !important;
   }
   html[data-keyboard="open"] [data-keyboard-dock] {
-    bottom: 0 !important;
+    position: fixed !important;
+    inset-inline: 0;
+    top: calc(var(--vv-top, 0px) + var(--vv-height, 100dvh));
+    bottom: auto !important;
+    z-index: 40;
+    margin-inline: 0 !important;
+    transform: translateY(-100%);
+  }
+  /* La barra esce dal flusso: spazio perché l'ultimo contenuto non finisca sotto */
+  html[data-keyboard="open"] main {
+    padding-bottom: 7rem;
   }
 }
 
