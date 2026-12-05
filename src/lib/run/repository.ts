@@ -5,6 +5,7 @@ import { updateUserStreak } from "@/lib/streak-calculator";
 import { DEFAULT_MAX_HR, DEFAULT_RESTING_HR, trimp } from "./load";
 import type { BestEffort, RunSplit } from "./track";
 import { linkRunToPlan } from "@/lib/run-plan-link";
+import { matchPlannedRun } from "./planned";
 import { localDayKey } from "@/lib/coach/data/periods";
 import { runSyncedMessage } from "@/lib/notifications/policy";
 import { deliverSafely } from "@/lib/notifications/send";
@@ -82,7 +83,11 @@ const json = (v: unknown) => (v == null ? undefined : (v as Prisma.InputJsonValu
  * streak, calendario e settimana come un allenamento in palestra.
  * Con externalId l'operazione è idempotente (stessa corsa Strava = stessa riga).
  */
-export async function saveRun(userId: string, input: RunInput, opts: { updateStreak?: boolean } = {}) {
+export async function saveRun(
+  userId: string,
+  input: RunInput,
+  opts: { updateStreak?: boolean; /** seduta in palestra da cui viene la corsa */ parentSessionId?: string } = {}
+) {
   const hr = await heartRateProfile(userId);
   const load = trimp(input.movingTime, input.avgHeartRate, hr.max, hr.resting);
   const endedAt = new Date(input.startedAt.getTime() + input.elapsedTime * 1000);
@@ -134,7 +139,9 @@ export async function saveRun(userId: string, input: RunInput, opts: { updateStr
       },
       select: { id: true, sessionId: true, source: true, detailed: true },
     }));
-  const existing = sameStart;
+  // Corsa registrata dentro un allenamento in palestra e arrivata anche dall'orologio
+  const existing =
+    sameStart ?? (SYNCED_SOURCES.has(input.source) ? await derivedRunDuring(userId, input.startedAt, endedAt) : null);
   // Le fonti collegate vincono su GPX e manuale: hanno più dati e si aggiornano
   const takeOver =
     !!existing && !sameExternal && SYNCED_SOURCES.has(input.source) && !SYNCED_SOURCES.has(existing.source);
@@ -144,7 +151,11 @@ export async function saveRun(userId: string, input: RunInput, opts: { updateStr
 
   const run = await prisma.$transaction(async (tx) => {
     if (existing) {
-      await tx.workoutSession.update({ where: { id: existing.sessionId }, data: sessionData });
+      // Presa dall'orologio, la corsa non dipende più dalla seduta in palestra
+      await tx.workoutSession.update({
+        where: { id: existing.sessionId },
+        data: takeOver ? { ...sessionData, parentSessionId: null } : sessionData,
+      });
       return tx.runActivity.update({
         where: { id: existing.id },
         data: takeOver
@@ -152,7 +163,9 @@ export async function saveRun(userId: string, input: RunInput, opts: { updateStr
           : preserveOnUpdate(runData, input, existing.detailed),
       });
     }
-    const session = await tx.workoutSession.create({ data: { ...sessionData, userId } });
+    const session = await tx.workoutSession.create({
+      data: { ...sessionData, userId, parentSessionId: opts.parentSessionId ?? null },
+    });
     return tx.runActivity.create({
       data: { ...runData, userId, sessionId: session.id, source: input.source, externalId: input.externalId ?? null },
     });
@@ -160,6 +173,7 @@ export async function saveRun(userId: string, input: RunInput, opts: { updateStr
 
   // Corsa nuova: può essere il giorno di corsa previsto dal piano
   if (!existing) {
+    await matchPlannedRun(userId, run).catch((error) => console.error("planned run match", error));
     const dayId = await linkRunToPlan(userId, run).catch((error) => {
       console.error("run plan link", error);
       return null;
@@ -168,6 +182,26 @@ export async function saveRun(userId: string, input: RunInput, opts: { updateStr
   }
   if (opts.updateStreak !== false) await updateUserStreak(userId);
   return run;
+}
+
+/** Margine attorno alla seduta in palestra entro cui una corsa dell'orologio è la stessa */
+const DERIVED_MARGIN_MS = 15 * 60_000;
+
+/** Corsa ricavata da una seduta in palestra che si sovrappone a [start, end] */
+function derivedRunDuring(userId: string, start: Date, end: Date) {
+  return prisma.runActivity.findFirst({
+    where: {
+      userId,
+      source: "MANUAL",
+      session: {
+        parent: {
+          startedAt: { lte: new Date(end.getTime() + DERIVED_MARGIN_MS) },
+          OR: [{ endedAt: null }, { endedAt: { gte: new Date(start.getTime() - DERIVED_MARGIN_MS) } }],
+        },
+      },
+    },
+    select: { id: true, sessionId: true, source: true, detailed: true },
+  });
 }
 
 const NOTIFY_RECENT_MS = 36 * 60 * 60 * 1000;

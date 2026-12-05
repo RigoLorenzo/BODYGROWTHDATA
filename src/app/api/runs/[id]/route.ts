@@ -37,7 +37,12 @@ export async function GET(_req: Request, { params }: Params) {
       console.warn(`traccia ${device.label} non disponibile`, error);
     }
   }
-  return NextResponse.json(run);
+  // Allenamento previsto che questa corsa ha completato, e seduta in palestra da cui viene
+  const [planned, session_] = await Promise.all([
+    prisma.plannedRun.findUnique({ where: { runId: run.id }, select: { id: true, name: true } }),
+    prisma.workoutSession.findUnique({ where: { id: run.sessionId }, select: { parentSessionId: true } }),
+  ]);
+  return NextResponse.json({ ...run, planned, parentSessionId: session_?.parentSessionId ?? null });
 }
 
 const patchSchema = z.object({

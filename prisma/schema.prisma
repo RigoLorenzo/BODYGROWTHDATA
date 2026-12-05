@@ -236,6 +236,7 @@ model User {
   programs            Program[]
   activeProgram       ActiveProgram?
   runActivities       RunActivity[]
+  plannedRuns         PlannedRun[]
   stravaConnection    StravaConnection?
   miFitnessConnection MiFitnessConnection?
   garminConnection    GarminConnection?
@@ -396,6 +397,9 @@ model WorkoutSession {
   distance             Float?
   avgHeartRate         Float?
   maxHeartRate         Float?
+  /// Corsa ricavata da un allenamento in palestra (es. 1 km di corsa in una
+  /// seduta ibrida): qui c'è la seduta da cui viene, e si cancella con lei
+  parentSessionId      String?
   createdAt            DateTime        @default(now())
   updatedAt            DateTime        @updatedAt
 
@@ -405,10 +409,13 @@ model WorkoutSession {
   share           WorkoutShare?
   /// Se la seduta è una corsa, qui ci sono i dettagli
   run             RunActivity?
+  parent          WorkoutSession?   @relation("SessionParts", fields: [parentSessionId], references: [id], onDelete: Cascade)
+  parts           WorkoutSession[]  @relation("SessionParts")
 
   @@unique([userId, source, externalId])
   @@index([userId, startedAt])
   @@index([userId, status])
+  @@index([parentSessionId])
 }
 
 model WorkoutExercise {
@@ -766,9 +773,33 @@ model RunActivity {
 
   user    User           @relation(fields: [userId], references: [id], onDelete: Cascade)
   session WorkoutSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  planned PlannedRun?
 
   @@unique([userId, source, externalId])
   @@index([userId, startedAt])
+}
+
+/// Allenamento di corsa preparato nell'app (fuori dal piano o dal piano), da
+/// inviare all'orologio. La corsa vera, quando arriva, si abbina qui.
+model PlannedRun {
+  id        String    @id @default(cuid())
+  userId    String
+  /// Giorno previsto (data locale, mezzanotte UTC)
+  date      DateTime  @db.Date
+  name      String
+  /// RunWorkout (validato con zod): tipo, distanza o durata, passo, segmenti
+  workout   Json
+  /// Corsa registrata che l'ha completato
+  runId     String?   @unique
+  /// Ultima volta che è stato scaricato per l'orologio
+  sentAt    DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  user User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  run  RunActivity? @relation(fields: [runId], references: [id], onDelete: SetNull)
+
+  @@index([userId, date])
 }
 
 /// Collegamento a Strava. I token sono cifrati (vedi lib/crypto).

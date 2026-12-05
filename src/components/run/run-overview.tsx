@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { PlannedRunsSection } from "@/components/run-plan/planned-runs-section";
 import { CalendarCheck, ChevronDown, Map, Trophy } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
@@ -111,6 +112,7 @@ export function RunOverview() {
   return (
     <div className="space-y-6">
       <DeviceExpiredBanner />
+      <PlannedRunsSection />
       {!hasRuns && <NoRuns />}
       {hasRuns && (
         <>

@@ -12,7 +12,8 @@ export async function weekOverview(userId: string, now: Date = new Date()) {
   const weekEnd = endOfWeek(now, { weekStartsOn: 1 });
   const prevStart = subWeeks(weekStart, 1);
   const prevEnd = subWeeks(weekEnd, 1);
-  const completed = { userId, status: "COMPLETED" as const };
+  // Le corse derivate da una seduta in palestra non sono sedute a sé: niente doppio conteggio
+  const completed = { userId, status: "COMPLETED" as const, parentSessionId: null };
   const gym = { workoutType: { not: "CARDIO" as const } };
 
   const [thisWeek, thisWeekGym, lastWeek, total, runsThisWeek, streak, goal] = await Promise.all([
