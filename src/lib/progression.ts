@@ -87,6 +87,13 @@ export function nextTimePlan(
   });
 }
 
+/**
+ * Esercizi con almeno un record nella seduta. Un esercizio può battere più
+ * record insieme (peso, 1RM, ripetizioni, volume): conta una volta, come nel riepilogo.
+ */
+export const recordExerciseCount = (records: { exerciseId: string }[]): number =>
+  new Set(records.map((r) => r.exerciseId)).size;
+
 /** Frase di chiusura della seduta, dai fatti (record e progressi) */
 export function sessionVerdict(records: number, next: NextTimeItem[]): string {
   const ups = next.filter((n) => n.kind === "up").length;

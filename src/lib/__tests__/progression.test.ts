@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { formatLoggedSets, loadIncrement, nextLoad, nextTimePlan, sessionVerdict } from "../progression";
+import { formatLoggedSets, loadIncrement, nextLoad, nextTimePlan, recordExerciseCount, sessionVerdict } from "../progression";
 
 describe("formatLoggedSets", () => {
   it("usa la virgola decimale e salta le serie vuote", () => {
@@ -44,5 +44,13 @@ describe("nextTimePlan e sessionVerdict", () => {
     expect(sessionVerdict(0, next)).toBe("Hai chiuso tutte le serie su un esercizio: la prossima volta si sale.");
     expect(sessionVerdict(2, next)).toBe("2 record e un esercizio pronto a salire: ottima seduta.");
     expect(sessionVerdict(0, [])).toContain("Seduta registrata");
+  });
+});
+
+describe("record della seduta", () => {
+  it("si contano per esercizio, come nel riepilogo, non per tipo di record", () => {
+    const rows = ["WEIGHT", "ONE_RM", "REPS", "VOLUME"].map(() => ({ exerciseId: "panca" }));
+    expect(recordExerciseCount([...rows, { exerciseId: "squat" }])).toBe(2);
+    expect(recordExerciseCount([])).toBe(0);
   });
 });
