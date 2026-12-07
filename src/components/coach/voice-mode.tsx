@@ -20,6 +20,8 @@ interface Turn {
   index: number;
   spoken: number;
   finished: boolean;
+  /** Voce interrotta mentre la risposta arrivava: si aspetta la fine in silenzio */
+  muted: boolean;
 }
 
 const STATUS: Record<Phase, string> = {
@@ -83,7 +85,7 @@ export function VoiceMode({ chat, voice, onClose }: { chat: Chat; voice: Voice; 
     empties.current = 0;
     setHeard(text);
     setPhase("thinking");
-    turn.current = { index: chatRef.current.messages.length + 1, spoken: 0, finished: false };
+    turn.current = { index: chatRef.current.messages.length + 1, spoken: 0, finished: false, muted: false };
     void chatRef.current.send(text);
   }, [voice]);
 
@@ -114,7 +116,7 @@ export function VoiceMode({ chat, voice, onClose }: { chat: Chat; voice: Voice; 
     const final = !chat.streaming;
     const { chunks, spoken } = nextChunks(speakable(message.text), current.spoken, final);
     current.spoken = spoken;
-    if (voice.canSpeak && chunks.length) {
+    if (voice.canSpeak && chunks.length && !current.muted) {
       chunks.forEach((c) => speaker.current?.enqueue(c));
       setPhase("speaking");
     }

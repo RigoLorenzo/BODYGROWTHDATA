@@ -4,7 +4,7 @@ import { NextResponse } from "next/server";
 import { billableSeconds, MAX_AUDIO_BYTES, sttKey } from "@/lib/coach/voice/config";
 import { voiceUser } from "@/lib/coach/voice/guard";
 import { transcribe, VoiceProviderError } from "@/lib/coach/voice/providers";
-import { refundVoice, reserveVoice } from "@/lib/coach/voice/usage";
+import { chargeVoice, refundVoice, reserveVoice } from "@/lib/coach/voice/usage";
 
 const AUDIO_TYPES = /^audio\/(webm|mp4|m4a|x-m4a|aac|mpeg|ogg|wav|x-wav)(;.*)?$/;
 const EXTENSIONS: Record<string, string> = { webm: "webm", mp4: "m4a", m4a: "m4a", "x-m4a": "m4a", aac: "m4a", mpeg: "mp3", ogg: "ogg", wav: "wav", "x-wav": "wav" };
@@ -24,12 +24,15 @@ export async function POST(req: Request) {
   if (!match) return NextResponse.json({ error: "Formato audio non supportato" }, { status: 415 });
 
   const seconds = billableSeconds(Number(form?.get("seconds")), audio.size);
+  if (seconds == null) return NextResponse.json({ error: "Messaggio troppo lungo" }, { status: 413 });
   if (!(await reserveVoice(guard.userId, guard.level, "sttSeconds", seconds))) {
     return NextResponse.json({ error: "Hai finito i minuti di voce di oggi. Puoi continuare scrivendo." }, { status: 429 });
   }
 
   try {
-    const text = await transcribe(audio, `voce.${EXTENSIONS[match[1]] ?? "webm"}`);
+    const { text, seconds: actual } = await transcribe(audio, `voce.${EXTENSIONS[match[1]] ?? "webm"}`);
+    // Se il fornitore riporta una durata maggiore, conta quella (anche oltre il limite: blocca le richieste dopo)
+    if (actual && actual > seconds) await chargeVoice(guard.userId, "sttSeconds", Math.ceil(actual - seconds));
     return NextResponse.json({ text });
   } catch (error) {
     await refundVoice(guard.userId, "sttSeconds", seconds);

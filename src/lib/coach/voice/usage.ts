@@ -28,3 +28,11 @@ export async function refundVoice(userId: string, kind: Kind, amount: number, no
     .updateMany({ where: { userId, day: localDayKey(now), [kind]: { gte: amount } }, data: { [kind]: { decrement: amount } } })
     .catch(() => undefined);
 }
+
+/** Aggiunge un consumo già avvenuto (senza controllo del limite) */
+export async function chargeVoice(userId: string, kind: Kind, amount: number, now = new Date()) {
+  const day = localDayKey(now);
+  await prisma.coachVoiceUsage
+    .upsert({ where: { userId_day: { userId, day } }, create: { userId, day, [kind]: amount }, update: { [kind]: { increment: amount } } })
+    .catch(() => undefined);
+}

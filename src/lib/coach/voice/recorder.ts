@@ -1,5 +1,7 @@
 "use client";
 
+import { RECORDING_BITRATE } from "./config";
+
 /**
  * Registra un messaggio vocale e si ferma da solo quando smetti di parlare.
  * Il livello del microfono si misura con un AnalyserNode: prima si stima il
@@ -48,12 +50,12 @@ export class VoiceRecorder {
   }
 
   /** null se non hai detto niente (o se è stata annullata) */
-  async record({ silenceMs = 1300, noSpeechMs = 8000, maxMs = 60_000, onLevel }: Options = {}): Promise<Recording | null> {
+  async record({ silenceMs = 1300, noSpeechMs = 8000, maxMs = 90_000, onLevel }: Options = {}): Promise<Recording | null> {
     const stream = await navigator.mediaDevices.getUserMedia({
       audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
     });
     const mimeType = pickMime();
-    const recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
+    const recorder = new MediaRecorder(stream, { ...(mimeType ? { mimeType } : {}), audioBitsPerSecond: RECORDING_BITRATE });
     const chunks: Blob[] = [];
     recorder.ondataavailable = (e) => e.data.size > 0 && chunks.push(e.data);
 

@@ -4,8 +4,8 @@ export class VoiceProviderError extends Error {}
 
 const TIMEOUT_MS = 30_000;
 
-/** Trascrive un messaggio vocale in italiano (OpenAI) */
-export async function transcribe(audio: Blob, fileName: string): Promise<string> {
+/** Trascrive un messaggio vocale in italiano (OpenAI); `seconds` se il fornitore la riporta */
+export async function transcribe(audio: Blob, fileName: string): Promise<{ text: string; seconds: number | null }> {
   const apiKey = sttKey();
   if (!apiKey) throw new VoiceProviderError("Trascrizione non configurata");
   const form = new FormData();
@@ -23,8 +23,9 @@ export async function transcribe(audio: Blob, fileName: string): Promise<string>
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });
   if (!res.ok) throw new VoiceProviderError(`Trascrizione fallita (${res.status})`);
-  const body = (await res.json().catch(() => null)) as { text?: unknown } | null;
-  return typeof body?.text === "string" ? body.text.trim() : "";
+  const body = (await res.json().catch(() => null)) as { text?: unknown; usage?: { type?: unknown; seconds?: unknown } } | null;
+  const seconds = body?.usage?.type === "duration" && typeof body.usage.seconds === "number" ? body.usage.seconds : null;
+  return { text: typeof body?.text === "string" ? body.text.trim() : "", seconds };
 }
 
 /** Legge un testo con la voce del Coach (ElevenLabs): restituisce l'MP3 in streaming */

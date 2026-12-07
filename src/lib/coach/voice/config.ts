@@ -15,10 +15,18 @@ export const DEFAULT_TTS_MODEL = "eleven_flash_v2_5";
 /** Voce multilingue predefinita di ElevenLabs; si cambia con ELEVENLABS_VOICE_ID */
 export const DEFAULT_VOICE_ID = "21m00Tcm4TlvDq8ikWAM";
 
-/** Audio massimo per richiesta: sotto il limite di 4,5 MB del corpo su Vercel */
-export const MAX_AUDIO_BYTES = 4 * 1024 * 1024;
-/** Durata massima di un messaggio vocale */
-export const MAX_AUDIO_SECONDS = 120;
+/**
+ * Il telefono registra a 64 kbps (8 kB/s): la durata si stima dai byte, che
+ * non si possono falsare verso il basso senza ridurre la qualità. Un audio
+ * più compresso resta comunque limitato da MAX_AUDIO_BYTES, e la quota del
+ * giorno si chiude alla richiesta successiva.
+ */
+export const RECORDING_BITRATE = 64_000;
+const BYTES_PER_SECOND = RECORDING_BITRATE / 8;
+/** Durata massima accettata per un messaggio (la registrazione si chiude a 90 s) */
+export const MAX_AUDIO_SECONDS = 180;
+/** Audio massimo per richiesta: 90 s anche dove il telefono ignora il bitrate (iOS, ~128 kbps) */
+export const MAX_AUDIO_BYTES = 1_500_000;
 /** Testo massimo per una lettura: una o poche frasi alla volta */
 export const MAX_SPEAK_CHARS = 1200;
 
@@ -46,12 +54,12 @@ export function dailyVoiceLimits(level: "owner" | "tester") {
 }
 
 /**
- * Secondi da conteggiare per un audio: la durata dichiarata dal telefono non
- * è affidabile, quindi vale almeno quella stimata dai byte (~12 kB/s è un
- * bitrate alto per la voce: la stima per difetto resta prudente).
+ * Secondi da conteggiare per un audio: il più alto tra la durata dichiarata
+ * e quella stimata dai byte. Oltre MAX_AUDIO_SECONDS l'audio si rifiuta
+ * (null): non si manda al fornitore conteggiandone solo una parte.
  */
-export function billableSeconds(declared: number | null, bytes: number): number {
-  const fromBytes = bytes / 12_000;
-  const value = Math.max(Number.isFinite(declared ?? NaN) ? declared! : 0, fromBytes, 1);
-  return Math.min(Math.ceil(value), MAX_AUDIO_SECONDS);
+export function billableSeconds(declared: number | null, bytes: number): number | null {
+  const claimed = Number.isFinite(declared ?? NaN) && declared! > 0 ? declared! : 0;
+  const seconds = Math.ceil(Math.max(claimed, bytes / BYTES_PER_SECOND, 1));
+  return seconds > MAX_AUDIO_SECONDS ? null : seconds;
 }
