@@ -1,5 +1,4 @@
 import { describe, expect, it } from "@jest/globals";
-import { billableSeconds } from "../config";
 import { nextChunks, speakable } from "../speech-text";
 
 describe("speakable", () => {
@@ -36,19 +35,5 @@ describe("nextChunks", () => {
 
   it("ignora pezzi senza lettere", () => {
     expect(nextChunks("— ", 0, true).chunks).toEqual([]);
-  });
-});
-
-describe("billableSeconds", () => {
-  it("non si fida della durata dichiarata più bassa dei byte", () => {
-    expect(billableSeconds(1, 80_000)).toBe(10);
-    expect(billableSeconds(30, 8_000)).toBe(30);
-    expect(billableSeconds(null, 0)).toBe(1);
-  });
-
-  it("rifiuta gli audio troppo lunghi invece di contarne una parte", () => {
-    expect(billableSeconds(1200, 100_000)).toBeNull();
-    expect(billableSeconds(null, 8_000 * 200)).toBeNull();
-    expect(billableSeconds(90, 1_400_000)).toBe(175);
   });
 });

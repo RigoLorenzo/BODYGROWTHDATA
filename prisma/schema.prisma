@@ -247,7 +247,6 @@ model User {
   notifications       Notification[]
   workoutShares       WorkoutShare[]
   coachThreads        CoachThread[]
-  coachVoiceUsage     CoachVoiceUsage[]
   coachProposals      CoachProposal[]
   athleteBrief        AthleteBrief?
   coachAccess         CoachAccess?
@@ -948,19 +947,6 @@ model SleepSession {
 // ─── Coach AI ─────────────────────────────────────────────────────────────────
 
 /// Una conversazione con il Coach
-/// Uso giornaliero della voce del Coach (trascrizione e sintesi): limita i costi
-model CoachVoiceUsage {
-  userId     String
-  /// Giorno locale (Europe/Rome) nel formato YYYY-MM-DD
-  day        String
-  sttSeconds Int    @default(0)
-  ttsChars   Int    @default(0)
-
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@id([userId, day])
-}
-
 model CoachThread {
   id            String    @id @default(cuid())
   userId        String

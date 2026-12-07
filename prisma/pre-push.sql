@@ -45,3 +45,7 @@ BEGIN
     CREATE UNIQUE INDEX IF NOT EXISTS "Program_shareToken_key" ON "Program" ("shareToken");
   END IF;
 END $$;
+
+-- Voce del Coach solo sul telefono: la tabella delle quote cloud non serve più
+-- (mai usata: nessun fornitore era configurato)
+DROP TABLE IF EXISTS "CoachVoiceUsage";
