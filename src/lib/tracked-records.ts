@@ -89,7 +89,7 @@ export function formatTrackedRecord(r: RecordLike): { label: string; value: stri
     case "DISTANCE":
       return { label: "Distanza max", value: formatDistance(r.value) };
     case "CALORIES":
-      return { label: "Calorie max", value: `${Math.round(r.value)} cal` };
+      return { label: "Calorie max", value: `${Math.round(r.value)} kcal` };
     case "ENDURANCE":
       return { label: "Tempo max", value: formatDuration(r.value) };
     default:

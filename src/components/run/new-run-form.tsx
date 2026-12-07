@@ -52,7 +52,7 @@ function useSaved() {
   const invalidate = useInvalidateRuns();
   return async (id: string) => {
     await invalidate();
-    toast({ title: "Corsa salvata", description: "Conta come allenamento per la streak" });
+    toast({ title: "Corsa salvata", description: "Conta per i giorni di fila" });
     router.replace(`/run/${id}`);
   };
 }
@@ -120,7 +120,7 @@ function ManualForm() {
         </Field>
       </div>
       <p className="text-sm text-muted-foreground">
-        Ritmo: <span className="font-semibold tabular-nums text-foreground">{formatPace(pace)}/km</span>
+        Passo: <span className="font-semibold tabular-nums text-foreground">{formatPace(pace)}/km</span>
       </p>
       <div className="grid grid-cols-2 gap-3">
         <Field label="Dislivello (m)" htmlFor="elevationGain">

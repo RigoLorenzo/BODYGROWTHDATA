@@ -26,7 +26,7 @@ function useConditioning(from: Date | null, to: Date | null) {
 /** Il numero principale di ogni esercizio: metri, calorie o tempo */
 function main(t: ConditioningTotal): string {
   if ((t.trackingType === "DISTANCE_TIME" || t.trackingType === "WEIGHT_DISTANCE") && t.distance > 0) return formatDistance(t.distance);
-  if (t.trackingType === "CALORIES_TIME" && t.calories > 0) return `${t.calories} cal`;
+  if (t.trackingType === "CALORIES_TIME" && t.calories > 0) return `${t.calories} kcal`;
   if (t.duration > 0) return formatDuration(t.duration);
   return `${t.sets} serie`;
 }

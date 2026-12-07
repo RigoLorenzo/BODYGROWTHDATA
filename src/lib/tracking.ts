@@ -41,7 +41,7 @@ export const TRACKING: Record<TrackingType, TrackingInfo> = {
   WEIGHT_REPS: { label: "Peso × ripetizioni", fields: ["weight", "reps"], required: ["reps"], example: "80 kg × 8" },
   REPS: { label: "Solo ripetizioni", fields: ["reps"], required: ["reps"], example: "12 ripetizioni" },
   DISTANCE_TIME: { label: "Metri + tempo", fields: ["distance", "duration"], required: ["distance"], example: "500 m in 1:45" },
-  CALORIES_TIME: { label: "Calorie + tempo", fields: ["calories", "duration"], required: ["calories"], example: "20 cal in 1:00" },
+  CALORIES_TIME: { label: "kcal + tempo", fields: ["calories", "duration"], required: ["calories"], example: "20 kcal in 1:00" },
   WEIGHT_DISTANCE: { label: "Kg + metri", fields: ["weight", "distance"], required: ["distance"], example: "100 kg per 50 m" },
   TIME: { label: "Solo tempo", fields: ["duration"], required: ["duration"], example: "1:30" },
 };
@@ -51,7 +51,7 @@ export const FIELD_LABEL: Record<MetricKey, string> = {
   reps: "Reps",
   distance: "Metri",
   duration: "Tempo",
-  calories: "Cal",
+  calories: "kcal",
 };
 
 export const isTrackingType = (value: unknown): value is TrackingType =>
@@ -138,7 +138,7 @@ export const formatPace = (seconds: number, base = 500) => `${formatDuration(sec
 
 const kg = (n: number) => `${formatNumberIt(n, 2)} kg`;
 
-/** "80 kg × 8", "× 12", "500 m · 1:45", "20 cal · 1:00", "100 kg · 50 m", "1:30" */
+/** "80 kg × 8", "× 12", "500 m · 1:45", "20 kcal · 1:00", "100 kg · 50 m", "1:30" */
 export function formatSet(type: TrackingType, s: SetMetrics): string {
   const parts: string[] = [];
   switch (type) {
@@ -153,7 +153,7 @@ export function formatSet(type: TrackingType, s: SetMetrics): string {
       if (s.duration != null) parts.push(formatDuration(s.duration));
       return parts.join(" · ");
     case "CALORIES_TIME":
-      if (s.calories != null) parts.push(`${s.calories} cal`);
+      if (s.calories != null) parts.push(`${s.calories} kcal`);
       if (s.duration != null) parts.push(formatDuration(s.duration));
       return parts.join(" · ");
     case "WEIGHT_DISTANCE":
@@ -183,7 +183,7 @@ export interface PlanTarget {
   targetCalories?: number | null;
 }
 
-/** "3×8-12", "4 × 500 m", "3 × 1:00", "4 × 20 cal", "4 × 50 m" */
+/** "3×8-12", "4 × 500 m", "3 × 1:00", "4 × 20 kcal", "4 × 50 m" */
 export function formatPlanTarget(type: TrackingType, t: PlanTarget): string {
   const value =
     type === "DISTANCE_TIME" || type === "WEIGHT_DISTANCE"
@@ -192,7 +192,7 @@ export function formatPlanTarget(type: TrackingType, t: PlanTarget): string {
         : null
       : type === "CALORIES_TIME"
         ? t.targetCalories
-          ? `${t.targetCalories} cal`
+          ? `${t.targetCalories} kcal`
           : null
         : type === "TIME"
           ? t.targetDuration

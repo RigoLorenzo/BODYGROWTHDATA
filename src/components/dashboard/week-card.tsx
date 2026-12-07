@@ -112,7 +112,7 @@ export function WeekCard({ initialOverview, initialDays }: Props) {
         </Metric>
         {/* Niente confronto in percentuale: a metà settimana sarebbe sempre negativo */}
         <Metric label="Volume">{formatVolume(overview?.thisWeek.volume ?? 0)}</Metric>
-        <Metric label="Streak">
+        <Metric label="Di fila">
           {overview?.streak ?? 0}
           <Flame className={cn("h-4 w-4", (overview?.streak ?? 0) > 0 ? "text-orange-500" : "text-muted-foreground")} />
         </Metric>

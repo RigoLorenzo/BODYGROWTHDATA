@@ -25,10 +25,10 @@ const display = Barlow_Condensed({
 
 export const metadata: Metadata = {
   title: {
-    default: "BodyGrowth — Elite Fitness Tracker",
+    default: "BodyGrowth — Palestra, corsa e recupero",
     template: "%s | BodyGrowth",
   },
-  description: "Tracker di allenamento con progressive overload, analytics e PR tracking.",
+  description: "Allenamenti in palestra, corsa e recupero: progressi, record e statistiche in un posto solo.",
   keywords: ["fitness", "workout tracker", "strength training", "powerlifting", "progressive overload"],
   manifest: "/manifest.webmanifest",
   appleWebApp: {

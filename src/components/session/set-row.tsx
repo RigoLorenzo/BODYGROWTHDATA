@@ -88,7 +88,7 @@ const FIELD: Record<MetricKey, { parse: (v: string) => number | undefined; forma
   distance: { parse: (v) => toNumber(v, parseFloat), format: formatWeight, inputMode: "decimal", placeholder: "metri", aria: "Distanza in metri" },
   // "145" diventa 1:45: niente due punti da cercare sulla tastiera
   duration: { parse: (v) => parseDuration(v) ?? undefined, format: formatDuration, inputMode: "numeric", placeholder: "m:ss", aria: "Tempo (minuti e secondi)" },
-  calories: { parse: (v) => toNumber(v, (x) => parseInt(x, 10)), format: formatPlain, inputMode: "numeric", placeholder: "cal", aria: "Calorie" },
+  calories: { parse: (v) => toNumber(v, (x) => parseInt(x, 10)), format: formatPlain, inputMode: "numeric", placeholder: "kcal", aria: "Calorie" },
 };
 
 const stepButton =
@@ -105,8 +105,8 @@ const DELTA_TEXT: Record<SetDeltaKind, (d: SetDelta, base: number) => string> = 
   time: (d) => formatSeconds(d.diff),
   distance: (d) => formatDistance(Math.abs(d.diff)),
   pace: (d, base) => `${formatSeconds(d.diff)}/${base === 1000 ? "km" : `${base} m`}`,
-  calories: (d) => `${Math.abs(d.diff)} cal`,
-  calorieRate: (d) => `${formatWeight(Math.round(Math.abs(d.diff) * 10) / 10)} cal/min`,
+  calories: (d) => `${Math.abs(d.diff)} kcal`,
+  calorieRate: (d) => `${formatWeight(Math.round(Math.abs(d.diff) * 10) / 10)} kcal/min`,
 };
 
 /**

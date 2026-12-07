@@ -30,7 +30,7 @@ export function RecordsCard({ stats }: { stats: RunStats }) {
           {
             key: "fastest",
             icon: Gauge,
-            label: "Ritmo migliore",
+            label: "Passo migliore",
             value: formatPace(paceSecondsPerKm(fastest.distance, fastest.movingTime)),
             detail: `${formatKm(fastest.distance)} km · ${day(fastest.startedAt)}`,
             href: `/run/${fastest.id}`,

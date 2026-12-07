@@ -89,7 +89,7 @@ export function ExerciseSelector({ onSelect, onClose }: Props) {
         {/* Header + ricerca: restano sempre visibili sopra la tastiera */}
         <div className="px-4 pt-4 pb-3 shrink-0 border-b border-border/50">
           <div className="flex items-center justify-between mb-3">
-            <h2 className="font-semibold">Seleziona Esercizio</h2>
+            <h2 className="font-semibold">Scegli un esercizio</h2>
             <div className="flex items-center gap-1">
               <Button
                 variant="ghost"

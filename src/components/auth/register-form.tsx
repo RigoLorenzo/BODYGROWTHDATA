@@ -67,7 +67,7 @@ export function RegisterForm({ invite = null }: { invite?: string | null }) {
         <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-primary">
           <Dumbbell className="h-8 w-8 text-primary-foreground" />
         </div>
-        <CardTitle className="text-2xl">Crea Account</CardTitle>
+        <CardTitle className="text-2xl">Crea account</CardTitle>
         <CardDescription>Inizia il tuo percorso fitness oggi</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -111,7 +111,7 @@ export function RegisterForm({ invite = null }: { invite?: string | null }) {
             {errors.confirm && <p className="text-xs text-destructive-strong mt-1">{errors.confirm.message}</p>}
           </div>
           <Button type="submit" className="w-full h-11" disabled={isSubmitting}>
-            {isSubmitting ? "Registrazione..." : "Crea Account"}
+            {isSubmitting ? "Registrazione..." : "Crea account"}
           </Button>
         </form>
 
@@ -127,11 +127,11 @@ export function RegisterForm({ invite = null }: { invite?: string | null }) {
         <div className="space-y-2">
           <Button variant="outline" className="w-full h-10" onClick={() => handleOAuth("google")} disabled={!!isOAuthLoading}>
             <Chrome className="mr-2 h-4 w-4" />
-            {isOAuthLoading === "google" ? "..." : "Google"}
+            {isOAuthLoading === "google" ? "Connessione..." : "Continua con Google"}
           </Button>
           <Button variant="outline" className="w-full h-10" onClick={() => handleOAuth("github")} disabled={!!isOAuthLoading}>
             <Github className="mr-2 h-4 w-4" />
-            {isOAuthLoading === "github" ? "..." : "GitHub"}
+            {isOAuthLoading === "github" ? "Connessione..." : "Continua con GitHub"}
           </Button>
         </div>
 

@@ -105,3 +105,6 @@ export function getEquipmentLabel(eq: string): string {
   };
   return labels[eq] ?? eq;
 }
+
+/** Maiuscola solo sulla prima lettera: "lunedì 7 dicembre · Inserita a mano" */
+export const upperFirst = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);

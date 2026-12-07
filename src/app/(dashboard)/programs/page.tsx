@@ -103,8 +103,7 @@ export default function ProgramsPage() {
           <Link href={PLAN_PATH} aria-label="Indietro"><ChevronLeft className="h-5 w-5" /></Link>
         </Button>
         <div className="flex-1">
-          <h1 className="text-2xl font-bold">Piani di Allenamento</h1>
-          <p className="text-muted-foreground text-sm">Gestisci i tuoi programmi</p>
+          <h1 className="text-2xl font-bold">I tuoi piani</h1>
         </div>
         <Button size="sm" variant="outline" asChild>
           <Link href={PLAN_IMPORT_PATH}><FileUp className="h-4 w-4 mr-1" />Carica</Link>
