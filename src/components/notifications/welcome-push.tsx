@@ -7,6 +7,8 @@ import { toast } from "@/hooks/use-toast";
 import { PrimaryAction } from "@/components/ui/primary-action";
 import { IosHint } from "./notification-settings";
 import { enablePush, pushPublicKey, pushSupport, shouldAskPush, snoozePushInvite, subscribeIfGranted } from "./push-client";
+import { StepIndicator } from "@/components/onboarding/step-indicator";
+import type { StepPosition } from "@/lib/onboarding-steps";
 
 type Step = "checking" | "ask" | "ios";
 
@@ -21,7 +23,7 @@ const BENEFITS = [
  * tocco per il permesso, quindi un pulsante solo; si spengono dalle Impostazioni.
  * Dove non servono (permesso già dato o negato, non supportate) si va avanti da soli.
  */
-export function WelcomePush({ next }: { next: string }) {
+export function WelcomePush({ next, position }: { next: string; position: StepPosition }) {
   const router = useRouter();
   const [step, setStep] = useState<Step>("checking");
   const [publicKey, setPublicKey] = useState<string | null>(null);
@@ -77,7 +79,7 @@ export function WelcomePush({ next }: { next: string }) {
 
   return (
     <div className="container mx-auto max-w-xl px-4 pb-10 pt-8">
-      <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">Ultimo passo</p>
+      <StepIndicator {...position} />
       <h1 className="mt-1 font-display text-4xl font-extrabold uppercase leading-none">Ti avvisiamo noi</h1>
       <p className="mt-3 text-sm text-muted-foreground">
         Poche notifiche, solo quando servono: al massimo tre al giorno. Puoi spegnerle tutte o una per una dalle Impostazioni.
