@@ -120,6 +120,12 @@ export function PrivacyPolicy({ controller }: { controller: Controller }) {
           addestrare i suoi modelli</strong> e li conserva solo per un periodo limitato, per sicurezza.
         </p>
         <p>
+          <strong>Voce.</strong> Se parli con il Coach, la registrazione viene trascritta e la risposta letta ad alta
+          voce. Quando sono attivi i nostri fornitori, l&apos;audio va a <strong>OpenAI</strong> (trascrizione) e il
+          testo della risposta a <strong>ElevenLabs</strong> (voce); altrimenti lo fa il tuo telefono con i servizi
+          del suo sistema (Apple o Google). Non salviamo l&apos;audio: resta solo il testo, nella conversazione.
+        </p>
+        <p>
           Il Coach dà indicazioni generali di allenamento: <strong>non è un medico</strong> e non sostituisce il parere
           di un professionista sanitario.
         </p>
@@ -132,6 +138,7 @@ export function PrivacyPolicy({ controller }: { controller: Controller }) {
             <><strong>Vercel</strong>: hosting dell&apos;app.</>,
             <><strong>Neon</strong>: database.</>,
             <><strong>Anthropic</strong>: il Coach e la lettura dei piani caricati.</>,
+            <><strong>OpenAI ed ElevenLabs</strong>: trascrizione e voce del Coach, solo se usi la voce.</>,
             <><strong>Google, Apple, Mozilla</strong>: consegna delle notifiche push al tuo dispositivo.</>,
           ]}
         />
