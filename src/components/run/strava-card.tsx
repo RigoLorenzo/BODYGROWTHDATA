@@ -124,7 +124,7 @@ export function StravaCard() {
           <button
             onClick={disconnect}
             disabled={!!busy}
-            className="col-span-2 h-10 text-xs text-muted-foreground active:text-destructive"
+            className="col-span-2 h-10 text-xs text-muted-foreground active:text-destructive-strong"
           >
             Scollega Strava
           </button>

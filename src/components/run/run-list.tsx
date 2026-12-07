@@ -4,6 +4,7 @@ import { it } from "date-fns/locale";
 import { formatDuration, formatKm, formatPace, paceSecondsPerKm } from "@/lib/run/format";
 import { RouteMap } from "./route-map";
 import type { RunListItem } from "./types";
+import { upperFirst } from "@/lib/utils";
 
 /** Etichette brevi: la riga ha poco spazio */
 const SOURCE_LABEL = { STRAVA: "Strava", MI_FITNESS: "Mi Fitness", GARMIN: "Garmin", GPX: "GPX", MANUAL: "Manuale" } as const;
@@ -20,8 +21,8 @@ export function RunList({ runs }: { runs: RunListItem[] }) {
               <RouteMap polyline={run.polyline} className="h-14 w-14 shrink-0 rounded-xl" strokeWidth={2} />
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-semibold">{run.name}</p>
-                <p className="text-xs capitalize text-muted-foreground">
-                  {format(date, "EEE d MMM", { locale: it })} · {SOURCE_LABEL[run.source]}
+                <p className="text-xs text-muted-foreground">
+                  {upperFirst(format(date, "EEE d MMM", { locale: it }))} · {SOURCE_LABEL[run.source]}
                 </p>
                 <p className="mt-0.5 text-xs tabular-nums text-muted-foreground">
                   {formatDuration(run.movingTime)} · {formatPace(paceSecondsPerKm(run.distance, run.movingTime))}/km

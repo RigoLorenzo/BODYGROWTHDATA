@@ -6,6 +6,7 @@ import { withProgramDayNames } from "@/lib/program-day-names";
 import { z } from "zod";
 import type { MuscleGroup } from "@prisma/client";
 import { clampInt, parseInstant } from "@/lib/query-params";
+import { draftProgress } from "@/lib/session-draft";
 
 const createSessionSchema = z.object({
   workoutType: z.enum(["PUSH", "PULL", "LEGS", "UPPER", "LOWER", "FULL_BODY", "CARDIO", "CUSTOM"]).optional(),
@@ -28,10 +29,13 @@ export async function POST(req: Request) {
       startedAt: true,
       workoutType: true,
       programDayId: true,
+      draft: true,
       _count: { select: { exercises: true } },
     },
   });
   if (existing) {
+    // Finché la seduta è aperta le serie vivono nella bozza, non negli esercizi salvati
+    const progress = draftProgress(existing.draft);
     // Il client usa questi dati per proporre di riprendere o scartare
     // l'allenamento rimasto aperto (magari su un altro dispositivo).
     return NextResponse.json(
@@ -42,7 +46,8 @@ export async function POST(req: Request) {
           startedAt: existing.startedAt,
           workoutType: existing.workoutType,
           programDayId: existing.programDayId,
-          exerciseCount: existing._count.exercises,
+          exerciseCount: Math.max(existing._count.exercises, progress.exercises),
+          doneSets: progress.doneSets,
         },
       },
       { status: 409 }

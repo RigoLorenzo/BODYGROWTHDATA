@@ -107,3 +107,17 @@ export function sessionFromDraft(
     })),
   };
 }
+
+/**
+ * Quanto è stato fatto nella bozza salvata sul server: le serie vivono lì
+ * finché la seduta non si chiude. Zero se la bozza manca o non è valida.
+ */
+export function draftProgress(draft: unknown): { exercises: number; doneSets: number } {
+  const parsed = sessionDraftSchema.safeParse(draft);
+  if (!parsed.success) return { exercises: 0, doneSets: 0 };
+  const { exercises } = parsed.data;
+  return {
+    exercises: exercises.length,
+    doneSets: exercises.reduce((sum, ex) => sum + ex.sets.filter((s) => s.completed).length, 0),
+  };
+}

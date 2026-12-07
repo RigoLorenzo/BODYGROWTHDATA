@@ -16,7 +16,6 @@ import {
   Smartphone,
   Sun,
   Target,
-  Trash2,
   UserRound,
   Watch,
   type LucideIcon,
@@ -31,6 +30,7 @@ import { readKeepAwake, saveKeepAwake } from "@/hooks/use-wake-lock";
 import { Switch } from "@/components/ui/switch";
 import { STYLE_INFO, type TrainingStyle } from "@/lib/training-style";
 import { PRIVACY_SETTINGS_PATH } from "@/lib/legal";
+import { DeleteTrainingData } from "@/components/profile/delete-training-data";
 
 const THEME_OPTIONS: { value: Theme; label: string; icon: typeof Sun }[] = [
   { value: "system", label: "Sistema", icon: Smartphone },
@@ -68,7 +68,6 @@ export function SettingsForm({ user, trainingStyle }: Props) {
     saveTheme(value);
   };
   const [isExporting, setIsExporting] = useState(false);
-  const [isDeleting, setIsDeleting] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
 
   // Ricarica la libreria esercizi di sistema (nomi inglese + italiano)
@@ -103,20 +102,6 @@ export function SettingsForm({ user, trainingStyle }: Props) {
       toast({ title: "Errore export", variant: "destructive" });
     } finally {
       setIsExporting(false);
-    }
-  };
-
-  const handleDeleteData = async () => {
-    if (!confirm("Sei sicuro? Questa azione eliminerà TUTTI i tuoi dati di allenamento. Non è reversibile.")) return;
-    setIsDeleting(true);
-    try {
-      const res = await fetch("/api/user/data", { method: "DELETE" });
-      if (!res.ok) throw new Error();
-      toast({ title: "Dati eliminati" });
-    } catch {
-      toast({ title: "Errore eliminazione", variant: "destructive" });
-    } finally {
-      setIsDeleting(false);
     }
   };
 
@@ -222,14 +207,7 @@ export function SettingsForm({ user, trainingStyle }: Props) {
       </Group>
 
       <Group title="Zona pericolosa" danger>
-        <Row
-          icon={Trash2}
-          danger
-          onClick={handleDeleteData}
-          disabled={isDeleting}
-          title={isDeleting ? "Eliminazione…" : "Elimina i dati di allenamento"}
-          hint="L'account resta attivo"
-        />
+        <DeleteTrainingData />
       </Group>
     </div>
   );

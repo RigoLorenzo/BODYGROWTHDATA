@@ -5,6 +5,8 @@ import { weeklyGoalSummary } from "@/lib/weekly-goal-server";
 import { normalizeInviteCode } from "@/lib/coach/invite-code";
 import { WeeklyGoalForm } from "@/components/profile/weekly-goal-form";
 import { WELCOME_PUSH_PATH } from "@/lib/routes";
+import { StepIndicator } from "@/components/onboarding/step-indicator";
+import { welcomeStep } from "@/lib/onboarding-steps-server";
 
 export const metadata = { title: "Il tuo obiettivo" };
 
@@ -23,7 +25,7 @@ export default async function WelcomeGoalPage({ searchParams }: Props) {
 
   return (
     <div className="container mx-auto max-w-xl px-4 pb-10 pt-8">
-      <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">Quasi fatto</p>
+      <StepIndicator {...welcomeStep("goal")} />
       <h1 className="mt-1 font-display text-4xl font-extrabold uppercase leading-none">Il tuo obiettivo</h1>
       <p className="mt-3 text-sm text-muted-foreground">
         Quante volte vuoi allenarti a settimana? In Home vedrai a che punto sei e quante settimane di fila lo raggiungi. Puoi

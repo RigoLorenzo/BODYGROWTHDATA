@@ -153,7 +153,7 @@ export function SessionDetail({ workout, dayName = null }: Props) {
           type="button"
           aria-label="Elimina allenamento"
           onClick={() => setShowDeleteConfirm(true)}
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-destructive active:bg-destructive/10"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-destructive-strong active:bg-destructive/10"
         >
           <Trash2 className="h-4 w-4" />
         </button>

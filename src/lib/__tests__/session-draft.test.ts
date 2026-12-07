@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { draftFromSession, sessionFromDraft } from "../session-draft";
+import { draftFromSession, draftProgress, sessionFromDraft } from "../session-draft";
 import type { ActiveSession } from "@/types";
 
 const session: ActiveSession = {
@@ -40,5 +40,17 @@ describe("bozza dell'allenamento", () => {
     const base = { id: "s1", startedAt: "2026-10-17T10:00:00Z", programDayId: null };
     expect(sessionFromDraft(base, null)).toBeNull();
     expect(sessionFromDraft(base, { exercises: [{ id: 1 }] })).toBeNull();
+  });
+});
+
+describe("avanzamento della bozza", () => {
+  it("conta esercizi e serie fatte", () => {
+    const draft = JSON.parse(JSON.stringify(draftFromSession(session)));
+    expect(draftProgress(draft)).toEqual({ exercises: 1, doneSets: 1 });
+  });
+
+  it("una bozza assente o non valida vale zero", () => {
+    expect(draftProgress(null)).toEqual({ exercises: 0, doneSets: 0 });
+    expect(draftProgress({ bad: true })).toEqual({ exercises: 0, doneSets: 0 });
   });
 });

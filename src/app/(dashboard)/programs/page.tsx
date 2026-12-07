@@ -98,20 +98,19 @@ export default function ProgramsPage() {
 
   return (
     <div className="container max-w-2xl mx-auto p-4 space-y-4">
-      <div className="flex items-center gap-3 pt-2">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 pt-2">
         <Button variant="ghost" size="icon-sm" className="shrink-0" asChild>
-          <Link href={PLAN_PATH} aria-label="Indietro"><ChevronLeft className="h-5 w-5" /></Link>
+          <Link href={PLAN_PATH} aria-label="Indietro"><ChevronLeft className="h-5 w-5" aria-hidden /></Link>
         </Button>
-        <div className="flex-1">
-          <h1 className="text-2xl font-bold">Piani di Allenamento</h1>
-          <p className="text-muted-foreground text-sm">Gestisci i tuoi programmi</p>
+        <h1 className="min-w-0 flex-1 font-display text-3xl font-bold uppercase leading-none">I tuoi piani</h1>
+        <div className="flex shrink-0 gap-2">
+          <Button size="sm" variant="outline" asChild>
+            <Link href={PLAN_IMPORT_PATH}><FileUp className="h-4 w-4 mr-1" />Carica</Link>
+          </Button>
+          <Button size="sm" asChild>
+            <Link href="/programs/new"><Plus className="h-4 w-4 mr-1" />Nuovo</Link>
+          </Button>
         </div>
-        <Button size="sm" variant="outline" asChild>
-          <Link href={PLAN_IMPORT_PATH}><FileUp className="h-4 w-4 mr-1" />Carica</Link>
-        </Button>
-        <Button size="sm" asChild>
-          <Link href="/programs/new"><Plus className="h-4 w-4 mr-1" />Nuovo</Link>
-        </Button>
       </div>
 
       {isLoading && (
@@ -130,7 +129,7 @@ export default function ProgramsPage() {
             </p>
             <div className="flex flex-wrap justify-center gap-2">
               <Button variant="outline" asChild><Link href={PLAN_IMPORT_PATH}><FileUp className="h-4 w-4 mr-1" />Carica il tuo piano</Link></Button>
-              <Button asChild><Link href="/programs/new"><Plus className="h-4 w-4 mr-1" />Crea Piano</Link></Button>
+              <Button asChild><Link href="/programs/new"><Plus className="h-4 w-4 mr-1" />Crea piano</Link></Button>
             </div>
           </CardContent>
         </Card>
@@ -206,7 +205,7 @@ export default function ProgramsPage() {
 
                   <AlertDialog>
                     <AlertDialogTrigger asChild>
-                      <Button variant="ghost" size="icon-sm" aria-label="Elimina piano" className="text-muted-foreground hover:text-destructive">
+                      <Button variant="ghost" size="icon-sm" aria-label="Elimina piano" className="text-muted-foreground hover:text-destructive-strong">
                         <Trash2 className="h-4 w-4" />
                       </Button>
                     </AlertDialogTrigger>

@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
+import { upperFirst } from "@/lib/utils";
 import { toast } from "@/hooks/use-toast";
 import { formatDuration, formatKm, formatPace, formatSpeed, paceSecondsPerKm } from "@/lib/run/format";
 import type { RunSplit } from "@/lib/run/track";
@@ -34,7 +35,7 @@ function Stat({ label, value, unit }: { label: string; value: string | number; u
 function stats(run: Run) {
   const items: { label: string; value: string | number; unit?: string }[] = [
     { label: "Distanza", value: formatKm(run.distance), unit: "km" },
-    { label: "Ritmo medio", value: formatPace(paceSecondsPerKm(run.distance, run.movingTime)), unit: "/km" },
+    { label: "Passo medio", value: formatPace(paceSecondsPerKm(run.distance, run.movingTime)), unit: "/km" },
     { label: "Tempo", value: formatDuration(run.movingTime) },
     { label: "Velocità", value: formatSpeed(run.distance, run.movingTime), unit: "km/h" },
   ];
@@ -60,7 +61,7 @@ function Splits({ splits }: { splits: RunSplit[] }) {
       <h2 className="mb-3 font-display text-xl font-bold uppercase tracking-wide">Parziali</h2>
       <div className="mb-1 flex text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
         <span className="w-9">Km</span>
-        <span className="w-14">Ritmo</span>
+        <span className="w-14">Passo</span>
         <span className="flex-1" />
         {hasEle && <span className="w-12 text-right">Disl.</span>}
         {hasHr && <span className="w-12 text-right">FC</span>}
@@ -175,7 +176,7 @@ export function RunDetail({ id }: { id: string }) {
   if (isError || !run) return <p className="text-sm text-muted-foreground">Corsa non trovata.</p>;
 
   const remove = async () => {
-    if (!confirm("Eliminare questa corsa? Verrà tolta anche dal calendario e dalla streak.")) return;
+    if (!confirm("Eliminare questa corsa? Verrà tolta anche dal calendario e dai giorni di fila.")) return;
     setDeleting(true);
     const res = await fetch(`/api/runs/${run.id}`, { method: "DELETE" });
     if (!res.ok) {
@@ -193,8 +194,8 @@ export function RunDetail({ id }: { id: string }) {
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
           <h1 className="font-display text-3xl font-bold leading-tight">{run.name}</h1>
-          <p className="text-sm capitalize text-muted-foreground">
-            {format(date, "EEEE d MMMM yyyy · HH:mm", { locale: it })} · {SOURCE_LABEL[run.source]}
+          <p className="text-sm text-muted-foreground">
+            {upperFirst(format(date, "EEEE d MMMM yyyy · HH:mm", { locale: it }))} · {SOURCE_LABEL[run.source]}
           </p>
         </div>
         <button
@@ -253,7 +254,7 @@ export function RunDetail({ id }: { id: string }) {
             </a>
           </Button>
         )}
-        <Button variant="ghost" className="w-full text-destructive hover:text-destructive" onClick={remove} disabled={deleting}>
+        <Button variant="ghost" className="w-full text-destructive-strong hover:text-destructive-strong" onClick={remove} disabled={deleting}>
           {deleting ? <Loader2 className="animate-spin" /> : <Trash2 />}
           Elimina corsa
         </Button>

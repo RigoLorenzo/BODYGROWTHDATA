@@ -125,15 +125,15 @@ export function CreateExerciseSheet({ exercise, onClose }: Props) {
 
         {/* Header */}
         <div className="flex items-center justify-between px-4 pb-3 shrink-0">
-          <h2 className="font-semibold">{isEdit ? "Modifica Esercizio" : "Crea Esercizio"}</h2>
+          <h2 className="font-semibold">{isEdit ? "Modifica esercizio" : "Crea esercizio"}</h2>
           <div className="flex items-center gap-1">
             {isEdit && (
-              <Button variant="ghost" size="icon-sm" onClick={() => setShowDeleteConfirm(true)} className="text-destructive">
-                <Trash2 className="h-4 w-4" />
+              <Button variant="ghost" size="icon-sm" onClick={() => setShowDeleteConfirm(true)} className="text-destructive-strong" aria-label="Elimina esercizio">
+                <Trash2 className="h-4 w-4" aria-hidden />
               </Button>
             )}
-            <Button variant="ghost" size="icon-sm" onClick={onClose}>
-              <X className="h-4 w-4" />
+            <Button variant="ghost" size="icon-sm" onClick={onClose} aria-label="Chiudi">
+              <X className="h-4 w-4" aria-hidden />
             </Button>
           </div>
         </div>
@@ -173,7 +173,7 @@ export function CreateExerciseSheet({ exercise, onClose }: Props) {
                   type="button"
                   onClick={() => setPrimaryMuscle(m)}
                   className={cn(
-                    "text-xs px-3 py-1.5 rounded-full border transition-colors",
+                    "min-h-9 text-xs px-3 py-1.5 rounded-full border transition-colors",
                     primaryMuscle === m
                       ? "border-transparent text-white"
                       : "border-border text-muted-foreground hover:border-foreground"
@@ -196,7 +196,7 @@ export function CreateExerciseSheet({ exercise, onClose }: Props) {
                   type="button"
                   onClick={() => toggleMuscle(m)}
                   className={cn(
-                    "text-xs px-3 py-1.5 rounded-full border transition-colors",
+                    "min-h-9 text-xs px-3 py-1.5 rounded-full border transition-colors",
                     muscleGroups.includes(m)
                       ? "border-transparent text-white"
                       : "border-border text-muted-foreground hover:border-foreground"
@@ -219,7 +219,7 @@ export function CreateExerciseSheet({ exercise, onClose }: Props) {
                   type="button"
                   onClick={() => setCategory(cat.value)}
                   className={cn(
-                    "text-xs px-3 py-1.5 rounded-full border transition-colors",
+                    "min-h-9 text-xs px-3 py-1.5 rounded-full border transition-colors",
                     category === cat.value
                       ? "bg-primary text-primary-foreground border-transparent"
                       : "border-border text-muted-foreground hover:border-foreground"
@@ -265,7 +265,7 @@ export function CreateExerciseSheet({ exercise, onClose }: Props) {
                   type="button"
                   onClick={() => toggleEquipment(eq)}
                   className={cn(
-                    "text-xs px-3 py-1.5 rounded-full border transition-colors",
+                    "min-h-9 text-xs px-3 py-1.5 rounded-full border transition-colors",
                     equipment.includes(eq)
                       ? "bg-primary text-primary-foreground border-transparent"
                       : "border-border text-muted-foreground hover:border-foreground"

@@ -100,7 +100,7 @@ export function CoachChat({ initialThreadId, isAdmin = false }: { initialThreadI
           )
         )}
 
-        {chat.error && <p className="rounded-2xl bg-destructive/10 px-4 py-3 text-sm text-destructive">{chat.error}</p>}
+        {chat.error && <p className="rounded-2xl bg-destructive/10 px-4 py-3 text-sm text-destructive-strong">{chat.error}</p>}
         <div ref={endRef} />
       </div>
 
@@ -282,7 +282,7 @@ function Composer({
       data-keyboard-dock
       className="sticky bottom-[calc(4.75rem+env(safe-area-inset-bottom))] -mx-4 bg-background/95 px-4 pb-3 pt-2 backdrop-blur md:bottom-0"
     >
-      {voiceError && <p className="px-2 pb-1 text-xs text-destructive">{voiceError}</p>}
+      {voiceError && <p className="px-2 pb-1 text-xs text-destructive-strong">{voiceError}</p>}
       <div className="flex items-end gap-2 rounded-3xl border border-border bg-muted/40 p-1.5 pl-4">
         <textarea
           value={text}

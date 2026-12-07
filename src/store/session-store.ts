@@ -28,6 +28,8 @@ interface SessionState {
   addSet: (exerciseId: string, set: ActiveSet) => void;
   updateSet: (exerciseId: string, setIndex: number, updates: Partial<ActiveSet>) => void;
   removeSet: (exerciseId: string, setIndex: number) => void;
+  /** Rimette una serie eliminata al suo posto (Annulla) */
+  insertSet: (exerciseId: string, setIndex: number, set: ActiveSet) => void;
   /** Spunta la serie come fatta e propone gli stessi valori alle successive ancora da fare */
   completeSet: (exerciseId: string, setIndex: number) => void;
   /** Toglie la spunta: la serie torna da fare e non viene registrata */
@@ -132,6 +134,15 @@ export const useSessionStore = create<SessionState>()(
               mapSet(ex, setIndex, (s) => ({ ...s, ...updates, ...touched }))
             );
           }),
+
+        insertSet: (exerciseId, setIndex, restored) =>
+          update((session) =>
+            mapExercise(session, exerciseId, (ex) => {
+              const sets = [...ex.sets];
+              sets.splice(Math.min(setIndex, sets.length), 0, restored);
+              return { ...ex, sets: sets.map((s, i) => ({ ...s, setNumber: i + 1 })) };
+            })
+          ),
 
         removeSet: (exerciseId, setIndex) =>
           update((session) =>

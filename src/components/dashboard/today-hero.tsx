@@ -18,6 +18,18 @@ import type { ActiveProgramResponse } from "@/types";
 import { PLAN_PATH, RUN_PLAN_PATH } from "@/lib/routes";
 import { SendDayToWatch } from "@/components/run-plan/send-day-to-watch";
 import { primaryActionClass } from "@/components/ui/primary-action";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import { buttonVariants } from "@/components/ui/button";
 
 /* ─── Superficie "lavagna": scura in entrambi i temi, il punto focale della home ─── */
 
@@ -102,13 +114,33 @@ function OrphanWorkoutSlab() {
       <button className={cn(ctaClass, "mt-5")} onClick={() => resume.mutate(orphanSession.id)} disabled={busy}>
         <Play className="h-5 w-5" /> {resume.isPending ? "Ripresa..." : "Riprendi qui"}
       </button>
-      <button
-        className="mt-2 flex h-11 w-full items-center justify-center gap-2 rounded-xl text-sm text-zinc-400 active:bg-white/5"
-        onClick={() => discard.mutate(orphanSession.id)}
-        disabled={busy}
-      >
-        <Trash2 className="h-4 w-4" /> Scarta e iniziane uno nuovo
-      </button>
+      {/* Scartare è definitivo: si conferma, e l'etichetta non promette un nuovo avvio */}
+      <AlertDialog>
+        <AlertDialogTrigger
+          className="mt-2 flex h-11 w-full items-center justify-center gap-2 rounded-xl text-sm text-zinc-400 active:bg-white/5"
+          disabled={busy}
+        >
+          <Trash2 className="h-4 w-4" aria-hidden /> {discard.isPending ? "Eliminazione…" : "Scarta questo allenamento"}
+        </AlertDialogTrigger>
+        <AlertDialogContent className="max-w-sm">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Scartare l&apos;allenamento?</AlertDialogTitle>
+            <AlertDialogDescription>
+              L&apos;allenamento iniziato alle {format(new Date(orphanSession.startedAt), "HH:mm", { locale: it })} verrà
+              eliminato con tutte le serie fatte. Non si può annullare.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="gap-2">
+            <AlertDialogCancel>Tienilo</AlertDialogCancel>
+            <AlertDialogAction
+              className={buttonVariants({ variant: "destructive" })}
+              onClick={() => discard.mutate(orphanSession.id)}
+            >
+              Scarta
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Slab>
   );
 }

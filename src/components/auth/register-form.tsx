@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
+import { CONSENT_PATH } from "@/lib/legal";
 import { signIn } from "next-auth/react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
@@ -27,6 +28,8 @@ type FormData = z.infer<typeof schema>;
 /** `invite`: codice d'invito al Coach da riprendere dopo il benvenuto (già validato) */
 export function RegisterForm({ invite = null }: { invite?: string | null }) {
   const welcome = invite ? `/welcome?invito=${invite}` : "/welcome";
+  // Un nuovo account passa sempre dal consenso: il benvenuto (e l'invito) va portato oltre
+  const afterSignUp = `${CONSENT_PATH}?next=${encodeURIComponent(welcome)}`;
   const [showPassword, setShowPassword] = useState(false);
   const [isOAuthLoading, setIsOAuthLoading] = useState<string | null>(null);
 
@@ -51,13 +54,13 @@ export function RegisterForm({ invite = null }: { invite?: string | null }) {
       email: data.email,
       password: data.password,
       // Prima cosa dopo la registrazione: che tipo di allenamento fai
-      callbackUrl: welcome,
+      callbackUrl: afterSignUp,
     });
   };
 
   const handleOAuth = async (provider: string) => {
     setIsOAuthLoading(provider);
-    await signIn(provider, { callbackUrl: welcome });
+    await signIn(provider, { callbackUrl: afterSignUp });
     setIsOAuthLoading(null);
   };
 
@@ -67,18 +70,18 @@ export function RegisterForm({ invite = null }: { invite?: string | null }) {
         <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-primary">
           <Dumbbell className="h-8 w-8 text-primary-foreground" />
         </div>
-        <CardTitle className="text-2xl">Crea Account</CardTitle>
+        <CardTitle className="text-2xl">Crea account</CardTitle>
         <CardDescription>Inizia il tuo percorso fitness oggi</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-3">
           <div>
             <Input placeholder="Nome completo" autoComplete="name" aria-label="Nome" {...register("name")} className="h-11" />
-            {errors.name && <p className="text-xs text-destructive mt-1">{errors.name.message}</p>}
+            {errors.name && <p className="text-xs text-destructive-strong mt-1">{errors.name.message}</p>}
           </div>
           <div>
             <Input type="email" placeholder="Email" autoComplete="email" inputMode="email" aria-label="Email" {...register("email")} className="h-11" />
-            {errors.email && <p className="text-xs text-destructive mt-1">{errors.email.message}</p>}
+            {errors.email && <p className="text-xs text-destructive-strong mt-1">{errors.email.message}</p>}
           </div>
           <div className="relative">
             <Input
@@ -97,7 +100,7 @@ export function RegisterForm({ invite = null }: { invite?: string | null }) {
             >
               {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
             </button>
-            {errors.password && <p className="text-xs text-destructive mt-1">{errors.password.message}</p>}
+            {errors.password && <p className="text-xs text-destructive-strong mt-1">{errors.password.message}</p>}
           </div>
           <div>
             <Input
@@ -108,10 +111,10 @@ export function RegisterForm({ invite = null }: { invite?: string | null }) {
               {...register("confirm")}
               className="h-11"
             />
-            {errors.confirm && <p className="text-xs text-destructive mt-1">{errors.confirm.message}</p>}
+            {errors.confirm && <p className="text-xs text-destructive-strong mt-1">{errors.confirm.message}</p>}
           </div>
           <Button type="submit" className="w-full h-11" disabled={isSubmitting}>
-            {isSubmitting ? "Registrazione..." : "Crea Account"}
+            {isSubmitting ? "Registrazione..." : "Crea account"}
           </Button>
         </form>
 
@@ -127,11 +130,11 @@ export function RegisterForm({ invite = null }: { invite?: string | null }) {
         <div className="space-y-2">
           <Button variant="outline" className="w-full h-10" onClick={() => handleOAuth("google")} disabled={!!isOAuthLoading}>
             <Chrome className="mr-2 h-4 w-4" />
-            {isOAuthLoading === "google" ? "..." : "Google"}
+            {isOAuthLoading === "google" ? "Connessione..." : "Continua con Google"}
           </Button>
           <Button variant="outline" className="w-full h-10" onClick={() => handleOAuth("github")} disabled={!!isOAuthLoading}>
             <Github className="mr-2 h-4 w-4" />
-            {isOAuthLoading === "github" ? "..." : "GitHub"}
+            {isOAuthLoading === "github" ? "Connessione..." : "Continua con GitHub"}
           </Button>
         </div>
 

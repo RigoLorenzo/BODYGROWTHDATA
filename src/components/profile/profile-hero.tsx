@@ -118,7 +118,7 @@ export function ProfileHero({ user }: { user: { name?: string | null; email?: st
         </div>
         <div className="shrink-0 pb-1 text-right">
           <p className="flex items-center justify-end gap-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-zinc-500">
-            <Flame className={cn("h-3.5 w-3.5", streak > 0 ? LIME : "text-zinc-500")} aria-hidden /> Streak
+            <Flame className={cn("h-3.5 w-3.5", streak > 0 ? LIME : "text-zinc-500")} aria-hidden /> Di fila
           </p>
           <p className="mt-1 font-display text-4xl font-extrabold leading-none tabular-nums">
             {streak}

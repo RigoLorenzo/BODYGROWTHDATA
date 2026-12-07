@@ -80,7 +80,7 @@ export function ImportQuestion({
           />
         </label>
       )}
-      {error && <p className="mt-2 text-sm text-destructive">{error}</p>}
+      {error && <p className="mt-2 text-sm text-destructive-strong">{error}</p>}
 
       {picking && (
         <ExerciseSelector

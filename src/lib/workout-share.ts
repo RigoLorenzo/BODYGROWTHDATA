@@ -172,7 +172,7 @@ function summarizeTracked(type: TrackingType, sets: ShareSetLike[]): string {
     case "CALORIES_TIME": {
       const cals = sets.map((s) => s.calories ?? 0).filter((c) => c > 0);
       if (!cals.length) return `${count} serie`;
-      return uniformValues(cals) ? `${count} × ${cals[0]} cal` : `${cals.reduce((a, b) => a + b, 0)} cal in ${count} serie`;
+      return uniformValues(cals) ? `${count} × ${cals[0]} kcal` : `${cals.reduce((a, b) => a + b, 0)} kcal in ${count} serie`;
     }
     case "WEIGHT_DISTANCE": {
       const maxWeight = Math.max(0, ...sets.map((s) => s.weight ?? 0));

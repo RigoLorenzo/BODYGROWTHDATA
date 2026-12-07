@@ -2,9 +2,9 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "BodyGrowth — Elite Fitness Tracker",
+    name: "BodyGrowth — Palestra, corsa e recupero",
     short_name: "BodyGrowth",
-    description: "Tracker di allenamento con progressive overload, analytics e PR tracking.",
+    description: "Allenamenti in palestra, corsa e recupero: progressi, record e statistiche in un posto solo.",
     start_url: "/dashboard",
     display: "standalone",
     background_color: "#000000",

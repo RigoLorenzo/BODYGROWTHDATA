@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { motion } from "framer-motion";
 import { BarChart3, ClipboardList, HeartPulse, LayoutDashboard, Sparkles } from "lucide-react";
 import { FITNESS_PATH, PLAN_PATH } from "@/lib/routes";
+import { isFocusPath } from "./dashboard-shell";
 import { cn } from "@/lib/utils";
 import { useKeyboardFlag } from "@/hooks/use-keyboard-flag";
 
@@ -39,7 +40,7 @@ const matches = (pathname: string, href: string) => pathname === href || pathnam
 export function BottomNav() {
   const pathname = usePathname();
   // Durante l'allenamento sul telefono c'è solo la seduta: niente uscite per sbaglio
-  const focus = pathname.startsWith("/workout/active");
+  const focus = isFocusPath(pathname);
   useKeyboardFlag();
 
   return (
@@ -48,7 +49,7 @@ export function BottomNav() {
       data-hide-on-keyboard
       className={cn(
         "fixed bottom-0 left-0 right-0 z-40 md:inset-y-0 md:right-auto md:w-64 md:border-r md:border-border/60 md:bg-background",
-        focus && "hidden md:block"
+        focus && "hidden"
       )}
     >
       <div className="border-t border-border/50 bg-background md:border-0 md:px-4 md:pt-8">

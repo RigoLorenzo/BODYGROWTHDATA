@@ -6,6 +6,7 @@ import {
   formatPlanTarget,
   formatSet,
   isSetLogged,
+  missingRequired,
   pace,
   paceBase,
   parseDuration,
@@ -55,7 +56,7 @@ describe("serie e obiettivi", () => {
     expect(formatSet("WEIGHT_REPS", { weight: 82.5, reps: 8 })).toBe("82,5 kg × 8");
     expect(formatSet("DISTANCE_TIME", { distance: 500, duration: 105 })).toBe("500 m · 1:45");
     expect(formatSet("WEIGHT_DISTANCE", { weight: 100, distance: 50 })).toBe("100 kg · 50 m");
-    expect(formatSet("CALORIES_TIME", { calories: 20, duration: 60 })).toBe("20 cal · 1:00");
+    expect(formatSet("CALORIES_TIME", { calories: 20, duration: 60 })).toBe("20 kcal · 1:00");
     expect(formatSet("TIME", { duration: 90 })).toBe("1:30");
   });
 
@@ -76,5 +77,15 @@ describe("serie e obiettivi", () => {
   it("tipo sconosciuto: peso × ripetizioni", () => {
     expect(trackingOf("BOH")).toBe("WEIGHT_REPS");
     expect(trackingOf("TIME")).toBe("TIME");
+  });
+});
+
+describe("campo obbligatorio mancante", () => {
+  it("indica il primo campo da compilare", () => {
+    expect(missingRequired("WEIGHT_REPS", {})).toBe("reps");
+    expect(missingRequired("WEIGHT_REPS", { weight: 80, reps: 0 })).toBe("reps");
+    expect(missingRequired("WEIGHT_REPS", { reps: 8 })).toBeNull();
+    expect(missingRequired("DISTANCE_TIME", { duration: 100 })).toBe("distance");
+    expect(missingRequired("TIME", { duration: 60 })).toBeNull();
   });
 });

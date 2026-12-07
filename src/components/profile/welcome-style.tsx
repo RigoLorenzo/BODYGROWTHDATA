@@ -7,9 +7,11 @@ import { toast } from "@/hooks/use-toast";
 import type { TrainingStyle } from "@/lib/training-style";
 import { TrainingStylePicker, saveTrainingStyle } from "./training-style-picker";
 import { PrimaryAction } from "@/components/ui/primary-action";
+import { StepIndicator } from "@/components/onboarding/step-indicator";
+import type { StepPosition } from "@/lib/onboarding-steps";
 
 /** Benvenuto: si sceglie lo stile, poi si entra nell'app (o si torna all'invito) */
-export function WelcomeStyle({ name, next = "/dashboard" }: { name: string | null; next?: string }) {
+export function WelcomeStyle({ name, next = "/dashboard", step }: { name: string | null; next?: string; step: StepPosition }) {
   const router = useRouter();
   const [style, setStyle] = useState<TrainingStyle | null>(null);
   const [saving, setSaving] = useState(false);
@@ -29,6 +31,7 @@ export function WelcomeStyle({ name, next = "/dashboard" }: { name: string | nul
 
   return (
     <div className="container mx-auto max-w-xl px-4 pb-32 pt-8">
+      <StepIndicator {...step} className="mb-4" />
       <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">{name ? `Ciao ${name}` : "Benvenuto"}</p>
       <h1 className="mt-1 font-display text-4xl font-extrabold uppercase leading-none">Che allenamento fai?</h1>
       <p className="mt-3 text-sm text-muted-foreground">

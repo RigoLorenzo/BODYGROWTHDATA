@@ -289,7 +289,7 @@ export function ActiveWorkoutView({ session, onCompleted }: Props) {
           onClick={() => setShowExerciseSelector(true)}
         >
           <Plus className="h-4 w-4 mr-2" />
-          Aggiungi Esercizio
+          Aggiungi esercizio
         </Button>
       </div>
 

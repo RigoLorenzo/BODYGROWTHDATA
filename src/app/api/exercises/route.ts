@@ -39,8 +39,9 @@ export async function GET(req: Request) {
         equipment ? { equipment: { has: equipment as Equipment } } : {},
       ],
     },
-    orderBy: [{ isCustom: "asc" }, { name: "asc" }],
-    take: 120,
+    // Nome italiano prima: è quello mostrato. Il catalogo intero (~400) sta sotto il tetto.
+    orderBy: [{ isCustom: "asc" }, { nameIt: "asc" }, { name: "asc" }],
+    take: 500,
     select: {
       id: true,
       name: true,

@@ -289,7 +289,7 @@ function ExerciseRow({ exercise }: { exercise: ShareExercise }) {
         <p className="truncate text-sm font-semibold text-zinc-50">{exercise.name}</p>
         {exercise.pr && (
           <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-brand-bright px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-zinc-950">
-            <Trophy className="h-3 w-3" aria-hidden /> PR {exercise.pr}
+            <Trophy className="h-3 w-3" aria-hidden /> Record {exercise.pr}
           </span>
         )}
       </div>

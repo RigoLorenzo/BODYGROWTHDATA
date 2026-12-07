@@ -257,7 +257,7 @@ export function MiFitnessCard() {
           </button>
           {showManual && <ManualToken onConnected={onConnected} />}
           {conn && (
-            <button onClick={disconnect} disabled={!!busy} className="ml-4 h-10 text-xs text-muted-foreground active:text-destructive">
+            <button onClick={disconnect} disabled={!!busy} className="ml-4 h-10 text-xs text-muted-foreground active:text-destructive-strong">
               Scollega
             </button>
           )}

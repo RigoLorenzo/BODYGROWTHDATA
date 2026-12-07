@@ -26,8 +26,8 @@ export function UnlockPreview({ title, intro, items, preview, action, secondary 
   return (
     <section className="space-y-5 rounded-3xl bg-card p-5 ring-1 ring-border/60" aria-label={title}>
       {preview && (
-        <div className="relative overflow-hidden rounded-2xl bg-muted/50 p-4" aria-hidden>
-          <span className="absolute right-3 top-3 rounded-full bg-background/80 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+        <div className="overflow-hidden rounded-2xl bg-muted/50 p-4" aria-hidden>
+          <span className="mb-3 inline-block rounded-full bg-background/80 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
             Esempio
           </span>
           <div className="pointer-events-none select-none opacity-60 [filter:blur(0.4px)]">{preview}</div>

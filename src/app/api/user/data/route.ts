@@ -1,11 +1,18 @@
 export const runtime = "nodejs";
 import { NextResponse } from "next/server";
+import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { DELETE_CONFIRMATION } from "@/lib/legal";
 
-export async function DELETE() {
+const bodySchema = z.object({ confirm: z.literal(DELETE_CONFIRMATION) });
+
+/** Elimina i dati di allenamento e di salute; l'account resta. Serve la parola di conferma. */
+export async function DELETE(req: Request) {
   const session = await auth().catch(() => null);
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const parsed = bodySchema.safeParse(await req.json().catch(() => null));
+  if (!parsed.success) return NextResponse.json({ error: `Scrivi ${DELETE_CONFIRMATION} per confermare` }, { status: 400 });
 
   const userId = session.user.id;
 

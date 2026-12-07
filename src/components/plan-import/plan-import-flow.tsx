@@ -203,7 +203,7 @@ export function PlanImportFlow({ next, onSkip }: { next: string; onSkip?: { href
     return (
       <div className="space-y-4">
         <ImportQuestion question={split} value={answers.split} onChange={(v) => setAnswers({ split: v })} />
-        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+        {error && <p role="alert" className="text-sm text-destructive-strong">{error}</p>}
         {!view.canResplit && (
           <p className="text-sm text-muted-foreground">Non riesco a dividere questo piano: crealo a mano o carica un file diverso.</p>
         )}
@@ -241,7 +241,7 @@ export function PlanImportFlow({ next, onSkip }: { next: string; onSkip?: { href
 
       {view.draft && <DraftPreview draft={view.draft} answers={answers} />}
 
-      {error && <p role="alert" className="rounded-2xl bg-destructive/10 px-4 py-3 text-sm text-destructive">{error}</p>}
+      {error && <p role="alert" className="rounded-2xl bg-destructive/10 px-4 py-3 text-sm text-destructive-strong">{error}</p>}
       <div className="space-y-2">
         <PrimaryAction onClick={apply} disabled={open.length > 0} loading={busy === "applying"}>
           {open.length > 0 ? `Mancano ${open.length} ${open.length === 1 ? "risposta" : "risposte"}` : "Crea e attiva il piano"}

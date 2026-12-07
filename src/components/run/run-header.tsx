@@ -109,8 +109,9 @@ export function RunHeader() {
           : { label: "Collega", onClick: () => router.push(DEVICES_PATH) };
 
   return (
-    <div className="flex items-center gap-2">
-      <div className="min-w-0 flex-1">
+    <div className="flex flex-wrap items-center justify-end gap-2">
+      {/* Sul telefono lo stato ha una riga sua: le due azioni etichettate non lo troncano */}
+      <div className="min-w-0 basis-full sm:flex-1 sm:basis-auto">
         <SyncStatusLine sync={devices} syncing={syncing} />
       </div>
 
@@ -139,10 +140,9 @@ export function RunHeader() {
 
       <Link
         href="/run/new"
-        aria-label="Aggiungi corsa"
-        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-muted active:scale-95"
+        className="flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-full bg-muted px-4 text-sm font-semibold active:scale-95"
       >
-        <Plus className="h-5 w-5" aria-hidden />
+        <Plus className="h-4 w-4" aria-hidden /> Registra corsa
       </Link>
     </div>
   );

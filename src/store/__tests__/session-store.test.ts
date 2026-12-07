@@ -82,3 +82,15 @@ describe("serie dell'allenamento", () => {
     expect(ex.sets).toHaveLength(1);
   });
 });
+
+describe("annullare l'eliminazione di una serie", () => {
+  it("la serie torna alla stessa posizione con la numerazione giusta", () => {
+    store().updateSet("ex1", 1, { weight: 82.5, reps: 7 });
+    const removed = sets()[1];
+    store().removeSet("ex1", 1);
+    expect(sets().map((s) => s.setNumber)).toEqual([1, 2]);
+    store().insertSet("ex1", 1, removed);
+    expect(sets().map((s) => s.setNumber)).toEqual([1, 2, 3]);
+    expect(sets()[1]).toMatchObject({ weight: 82.5, reps: 7 });
+  });
+});

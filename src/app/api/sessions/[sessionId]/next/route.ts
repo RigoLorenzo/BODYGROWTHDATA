@@ -2,7 +2,7 @@ export const runtime = "nodejs";
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { nextTimePlan, sessionVerdict } from "@/lib/progression";
+import { nextTimePlan, recordExerciseCount, sessionVerdict } from "@/lib/progression";
 
 interface Params {
   params: Promise<{ sessionId: string }>;
@@ -18,7 +18,7 @@ export async function GET(_req: Request, { params }: Params) {
     where: { id: sessionId, userId: session.user.id },
     select: {
       programDayId: true,
-      _count: { select: { personalRecords: true } },
+      personalRecords: { select: { exerciseId: true } },
       exercises: {
         orderBy: { orderIndex: "asc" },
         select: {
@@ -46,5 +46,5 @@ export async function GET(_req: Request, { params }: Params) {
       repsMax: byExercise.get(ex.exerciseId)?.repsMax,
     }))
   );
-  return NextResponse.json({ verdict: sessionVerdict(workout._count.personalRecords, next), next }, { headers: { "Cache-Control": "no-store" } });
+  return NextResponse.json({ verdict: sessionVerdict(recordExerciseCount(workout.personalRecords), next), next }, { headers: { "Cache-Control": "no-store" } });
 }

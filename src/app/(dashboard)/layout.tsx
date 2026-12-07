@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { BottomNav } from "@/components/layout/bottom-nav";
+import { DashboardShell } from "@/components/layout/dashboard-shell";
 import { ActiveSessionBanner } from "@/components/session/active-session-banner";
 import { WorkoutConflictDialog } from "@/components/session/workout-conflict-dialog";
 import { StaleSessionPrompt } from "@/components/session/stale-session-prompt";
@@ -28,7 +29,7 @@ export default async function DashboardLayout({
   if (user && !user.trainingStyle) redirect("/welcome");
 
   return (
-    <div className="min-h-screen bg-background pt-safe pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-0 md:pl-64">
+    <DashboardShell>
       <ActiveSessionBanner />
       <main className="min-h-screen">{children}</main>
       <BottomNav />
@@ -36,6 +37,6 @@ export default async function DashboardLayout({
       <StaleSessionPrompt />
       <RunAutoSync />
       <PushAutoSubscribe />
-    </div>
+    </DashboardShell>
   );
 }

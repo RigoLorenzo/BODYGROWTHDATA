@@ -37,7 +37,7 @@ export function RedeemInvite({ code }: { code: string }) {
         {busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Sparkles className="h-4 w-4" aria-hidden />}
         Attiva il Coach
       </button>
-      {error && <p className="text-sm text-destructive">{error}</p>}
+      {error && <p className="text-sm text-destructive-strong">{error}</p>}
     </div>
   );
 }

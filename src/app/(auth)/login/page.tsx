@@ -17,7 +17,7 @@ export default async function LoginPage({ searchParams }: Props) {
       <div className="w-full max-w-md space-y-8">
         <div className="text-center">
           <h1 className="text-4xl font-bold tracking-tight">BodyGrowth</h1>
-          <p className="mt-2 text-muted-foreground">Elite Fitness Tracker</p>
+          <p className="mt-2 text-muted-foreground">Palestra, corsa e recupero</p>
         </div>
         <LoginForm invite={invite} />
       </div>

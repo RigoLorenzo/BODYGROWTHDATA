@@ -1,5 +1,6 @@
 "use client";
 
+import { elapsedRatio, isBehind } from "@/lib/muscle-behind";
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
@@ -128,9 +129,6 @@ const MUSCLE_METRICS = [
 ] as const;
 type MuscleMetric = (typeof MUSCLE_METRICS)[number]["value"];
 
-/** Sotto questa quota del muscolo più allenato, il muscolo "resta indietro" */
-const BEHIND = 0.35;
-
 function muscleValue(stats: MuscleStats | undefined, metric: MuscleMetric) {
   if (!stats) return 0;
   if (metric === "effective") return stats.effectiveSets ?? 0;
@@ -198,6 +196,7 @@ function Muscles({ from, to, weekly }: { from: Date | null; to: Date | null; wee
 
   const rows = MUSCLES.map((m) => ({ muscle: m, value: muscleValue(stats?.[m], metric) })).sort((a, b) => b.value - a.value);
   const max = Math.max(1, ...rows.map((r) => r.value));
+  const elapsed = elapsedRatio(from, to);
 
   return (
     <Block title="Muscoli" action={<Segmented value={metric} options={MUSCLE_METRICS} onChange={setMetric} size="sm" className="w-40" />}>
@@ -209,7 +208,7 @@ function Muscles({ from, to, weekly }: { from: Date | null; to: Date | null; wee
         <ul className="-my-1">
           {rows.map(({ muscle, value }) => {
             const expanded = open === muscle;
-            const behind = value < max * BEHIND;
+            const behind = isBehind({ value, max, elapsed });
             return (
               <li key={muscle}>
                 <button
