@@ -27,6 +27,18 @@ export function Toaster() {
             {toast.title && <p className="text-sm font-semibold">{toast.title}</p>}
             {toast.description && <p className="text-xs text-muted-foreground mt-0.5">{toast.description}</p>}
           </div>
+          {toast.action && (
+            <button
+              type="button"
+              onClick={() => {
+                toast.action!.onClick();
+                dismiss(toast.id!);
+              }}
+              className="-my-2 min-h-11 shrink-0 rounded-lg px-3 text-sm font-semibold text-primary active:bg-muted"
+            >
+              {toast.action.label}
+            </button>
+          )}
           <button
             onClick={() => dismiss(toast.id!)}
             aria-label="Chiudi"

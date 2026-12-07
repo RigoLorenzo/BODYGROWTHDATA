@@ -2,7 +2,8 @@
 
 import { memo, useEffect, useRef, useState } from "react";
 import { useSessionStore } from "@/store/session-store";
-import { ArrowDown, ArrowUp, Check, Minus, Plus, X } from "lucide-react";
+import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
+import { ArrowDown, ArrowUp, Check, Minus, Plus, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { LoggedSet } from "@/lib/progression";
 import { setDelta, type SetDelta, type SetDeltaKind } from "@/lib/set-delta";
@@ -39,18 +40,19 @@ interface Props {
 }
 
 /**
- * Colonne della riga: numero, uno o due campi, spunta, elimina.
+ * Colonne della riga: numero (apre il menu con "Elimina serie"), uno o due campi, spunta.
+ * L'eliminazione non sta accanto alla spunta: un tocco sbagliato non cancella la serie.
  * Peso × ripetizioni ha le ripetizioni strette; gli altri due campi sono larghi uguali.
  */
 export const setGrid = (wide = false, type: TrackingType = "WEIGHT_REPS") => {
   const first = wide ? "1.75rem" : "1.25rem";
   const fields = type === "WEIGHT_REPS" ? "minmax(0,1fr)_3.5rem" : "minmax(0,1fr)_minmax(0,1fr)";
-  return `grid grid-cols-[${first}_${fields}_2.5rem_1.25rem] gap-1.5`;
+  return `grid grid-cols-[${first}_${fields}_3rem] gap-1.5`;
 };
 
 /* Tailwind genera solo classi scritte per intero: le combinazioni usate */
-// grid-cols-[1.25rem_minmax(0,1fr)_3.5rem_2.5rem_1.25rem] grid-cols-[1.75rem_minmax(0,1fr)_3.5rem_2.5rem_1.25rem]
-// grid-cols-[1.25rem_minmax(0,1fr)_minmax(0,1fr)_2.5rem_1.25rem] grid-cols-[1.75rem_minmax(0,1fr)_minmax(0,1fr)_2.5rem_1.25rem]
+// grid-cols-[1.25rem_minmax(0,1fr)_3.5rem_3rem] grid-cols-[1.75rem_minmax(0,1fr)_3.5rem_3rem]
+// grid-cols-[1.25rem_minmax(0,1fr)_minmax(0,1fr)_3rem] grid-cols-[1.75rem_minmax(0,1fr)_minmax(0,1fr)_3rem]
 
 /** Intestazione delle colonne, uguale alla riga */
 export function SetHeader({ trackingType = "WEIGHT_REPS", wide = false }: { trackingType?: TrackingType; wide?: boolean }) {
@@ -64,7 +66,6 @@ export function SetHeader({ trackingType = "WEIGHT_REPS", wide = false }: { trac
         </span>
       ))}
       <span className="text-center">Fatta</span>
-      <span />
     </div>
   );
 }
@@ -228,6 +229,40 @@ function MetricInput({
   );
 }
 
+/** Numero della serie: toccandolo si apre il menu con "Elimina serie" */
+function SetNumber({ text, warmup, onRemove }: { text: string; warmup: boolean; onRemove?: () => void }) {
+  const tone = warmup ? "text-yellow-700 dark:text-yellow-400" : "text-muted-foreground";
+  if (!onRemove) return <span className={cn("text-center text-sm font-semibold tabular-nums", tone)}>{text}</span>;
+  return (
+    <DropdownMenu.Root>
+      <DropdownMenu.Trigger
+        aria-label={`Serie ${text}: opzioni`}
+        className={cn(
+          // Area di tocco di 44 px che sborda nel margine della riga
+          "-mx-2 flex h-11 items-center justify-center rounded-lg text-sm font-semibold tabular-nums underline decoration-dotted underline-offset-4 touch-manipulation active:bg-muted",
+          tone
+        )}
+      >
+        {text}
+      </DropdownMenu.Trigger>
+      <DropdownMenu.Portal>
+        <DropdownMenu.Content
+          align="start"
+          sideOffset={4}
+          className="z-50 min-w-40 rounded-xl border border-border bg-card p-1 shadow-lg"
+        >
+          <DropdownMenu.Item
+            onSelect={onRemove}
+            className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg px-3 text-sm font-medium text-destructive outline-none data-[highlighted]:bg-muted"
+          >
+            <Trash2 className="h-4 w-4" aria-hidden /> Elimina serie
+          </DropdownMenu.Item>
+        </DropdownMenu.Content>
+      </DropdownMenu.Portal>
+    </DropdownMenu.Root>
+  );
+}
+
 function SetRowComponent({ exerciseId, set, index, previous, onRemove, label, trackingType = "WEIGHT_REPS", paceBase = 500 }: Props) {
   const updateSet = useSessionStore((s) => s.updateSet);
   const completeSet = useSessionStore((s) => s.completeSet);
@@ -258,14 +293,11 @@ function SetRowComponent({ exerciseId, set, index, previous, onRemove, label, tr
 
   return (
     <div ref={rowRef} className={cn(setGrid(!!label, trackingType), "items-center rounded-lg px-1 py-1", set.completed && "bg-success/10")}>
-      <span
-        className={cn(
-          "text-sm font-semibold tabular-nums text-center",
-          set.type === "WARMUP" ? "text-yellow-700 dark:text-yellow-400" : "text-muted-foreground"
-        )}
-      >
-        {set.type === "WARMUP" ? "W" : label ?? set.setNumber}
-      </span>
+      <SetNumber
+        text={set.type === "WARMUP" ? "W" : label ?? String(set.setNumber)}
+        warmup={set.type === "WARMUP"}
+        onRemove={!set.completed && onRemove ? () => onRemove(index) : undefined}
+      />
 
       {fields.map((field) => (
         <MetricInput
@@ -289,25 +321,13 @@ function SetRowComponent({ exerciseId, set, index, previous, onRemove, label, tr
         aria-pressed={set.completed}
         aria-label={set.completed ? "Segna la serie come non fatta" : "Segna la serie come fatta"}
         className={cn(
-          "h-10 w-10 justify-self-center rounded-full flex items-center justify-center touch-manipulation transition-colors",
+          "h-12 w-12 justify-self-center rounded-full flex items-center justify-center touch-manipulation transition-colors",
           set.completed ? "bg-success text-success-foreground" : "border-2 border-border text-muted-foreground active:border-success"
         )}
       >
-        <Check className="h-4 w-4" />
+        <Check className="h-5 w-5" />
       </button>
 
-      <div className="flex justify-center">
-        {!set.completed && onRemove && (
-          <button
-            type="button"
-            aria-label="Elimina serie"
-            onClick={() => onRemove(index)}
-            className="h-8 w-5 flex items-center justify-center text-muted-foreground/50 active:text-destructive touch-manipulation"
-          >
-            <X className="h-3.5 w-3.5" />
-          </button>
-        )}
-      </div>
 
       <SetHint previous={previous} set={set} type={trackingType} paceBase={paceBase} />
 

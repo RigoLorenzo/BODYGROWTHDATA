@@ -7,13 +7,17 @@ const TOAST_REMOVE_DELAY = 2500;
 /** Gli errori restano di più: devono poter essere letti */
 const ERROR_TOAST_DELAY = 5000;
 
-export type ToastActionElement = React.ReactElement;
+/** Azione nel messaggio, es. "Annulla" dopo un'eliminazione */
+export interface ToastAction {
+  label: string;
+  onClick: () => void;
+}
 
 export interface ToastProps {
   id?: string;
   title?: string;
   description?: string;
-  action?: ToastActionElement;
+  action?: ToastAction;
   variant?: "default" | "destructive";
   duration?: number;
 }

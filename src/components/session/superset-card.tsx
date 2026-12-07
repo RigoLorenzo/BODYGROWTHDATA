@@ -9,6 +9,7 @@ import { formatLoggedSets } from "@/lib/progression";
 import { interleave } from "@/lib/superset";
 import { calculateExerciseVolume } from "@/lib/volume-calculator";
 import { cn, formatVolume } from "@/lib/utils";
+import { useRemoveSetWithUndo } from "@/hooks/use-remove-set";
 import { useSessionStore } from "@/store/session-store";
 import type { ActiveExercise } from "@/types";
 import { lastTimeLabel, newSetFor } from "./exercise-card";
@@ -84,7 +85,7 @@ interface Props {
  */
 function SupersetCardComponent({ first, second, expanded, onToggle, onFinished }: Props) {
   const addSet = useSessionStore((s) => s.addSet);
-  const removeSet = useSessionStore((s) => s.removeSet);
+  const removeSet = useRemoveSetWithUndo();
   const { unlink } = useSuperset();
   const pair = [first, second] as const;
 

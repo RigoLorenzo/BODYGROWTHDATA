@@ -4,6 +4,7 @@ import { memo, useCallback, useEffect, useRef, useState } from "react";
 import { format } from "date-fns";
 import { it } from "date-fns/locale";
 import { AnimatePresence } from "framer-motion";
+import { useRemoveSetWithUndo } from "@/hooks/use-remove-set";
 import { useSessionStore, isFilledUnconfirmed } from "@/store/session-store";
 import { formatLoggedSets } from "@/lib/progression";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -59,7 +60,7 @@ export function lastTimeLabel(exercise: ActiveExercise): string {
 
 function ExerciseCardComponent({ exercise, expanded, onToggle, onFinished, canLinkNext }: Props) {
   const addSet = useSessionStore((s) => s.addSet);
-  const removeSet = useSessionStore((s) => s.removeSet);
+  const removeSet = useRemoveSetWithUndo();
   const removeExercise = useSessionStore((s) => s.removeExercise);
   const replaceExercise = useSessionStore((s) => s.replaceExercise);
   const [confirmRemove, setConfirmRemove] = useState(false);
