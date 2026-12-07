@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { format } from "date-fns";
 import { it } from "date-fns/locale";
@@ -19,7 +20,13 @@ export function WorkoutConflictDialog() {
   const { resume, discard } = useServerActiveSession();
   const { startWorkout } = useWorkoutSession();
 
-  const close = () => setWorkoutConflict(null);
+  // Con serie già fatte, scartare chiede una seconda conferma
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
+
+  const close = () => {
+    setConfirmDiscard(false);
+    setWorkoutConflict(null);
+  };
 
   const handleResume = () => {
     if (!conflict) return;
@@ -28,6 +35,10 @@ export function WorkoutConflictDialog() {
 
   const handleDiscardAndStart = () => {
     if (!conflict) return;
+    if (conflict.doneSets > 0 && !confirmDiscard) {
+      setConfirmDiscard(true);
+      return;
+    }
     const { retry } = conflict;
     discard.mutate(conflict.sessionId, {
       onSuccess: () => {
@@ -65,10 +76,10 @@ export function WorkoutConflictDialog() {
               <span className="font-semibold text-foreground">
                 {format(new Date(conflict.startedAt), "HH:mm 'del' d MMMM", { locale: it })}
               </span>
-              {conflict.exerciseCount > 0
-                ? ` con ${conflict.exerciseCount} esercizi salvati.`
-                : ", senza esercizi salvati."}{" "}
-              Puoi riprenderlo qui oppure scartarlo e iniziarne uno nuovo.
+              {progressText(conflict.exerciseCount, conflict.doneSets)}{" "}
+              {confirmDiscard
+                ? "Scartandolo perdi tutte le serie fatte: non si possono recuperare."
+                : "Puoi riprenderlo qui oppure scartarlo e iniziarne uno nuovo."}
             </p>
             <div className="space-y-2">
               <Button className="w-full" onClick={handleResume} disabled={pending}>
@@ -82,10 +93,19 @@ export function WorkoutConflictDialog() {
                 disabled={pending}
               >
                 <Trash2 className="h-4 w-4 mr-1.5" />
-                {discard.isPending ? "Attendere..." : "Scarta e inizia nuovo"}
+                {discard.isPending
+                  ? "Attendere..."
+                  : confirmDiscard
+                    ? `Sì, scarta ${conflict.doneSets === 1 ? "1 serie" : `${conflict.doneSets} serie`}`
+                    : "Scarta e inizia nuovo"}
               </Button>
-              <Button variant="ghost" className="w-full" onClick={close} disabled={pending}>
-                Annulla
+              <Button
+                variant="ghost"
+                className="w-full"
+                onClick={confirmDiscard ? () => setConfirmDiscard(false) : close}
+                disabled={pending}
+              >
+                {confirmDiscard ? "Indietro" : "Annulla"}
               </Button>
             </div>
           </motion.div>
@@ -93,4 +113,13 @@ export function WorkoutConflictDialog() {
       )}
     </AnimatePresence>
   );
+}
+
+/** "con 2 esercizi e 7 serie fatte." */
+function progressText(exercises: number, doneSets: number): string {
+  if (doneSets > 0) {
+    const sets = doneSets === 1 ? "1 serie fatta" : `${doneSets} serie fatte`;
+    return exercises > 0 ? ` con ${exercises === 1 ? "1 esercizio" : `${exercises} esercizi`} e ${sets}.` : ` con ${sets}.`;
+  }
+  return exercises > 0 ? ` con ${exercises === 1 ? "1 esercizio" : `${exercises} esercizi`}, nessuna serie fatta.` : ", senza serie fatte.";
 }

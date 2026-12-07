@@ -15,7 +15,7 @@ import { pairFromNotes } from "@/lib/superset";
 /** Il server ha già un allenamento aperto: non è un errore, è una scelta da fare */
 class ActiveWorkoutConflict extends Error {
   constructor(
-    readonly info: { sessionId: string; startedAt: string; exerciseCount: number }
+    readonly info: { sessionId: string; startedAt: string; exerciseCount: number; doneSets: number }
   ) {
     super("Workout already in progress");
     this.name = "ActiveWorkoutConflict";
@@ -106,6 +106,7 @@ export function useWorkoutSession() {
           sessionId: body?.activeSession?.id ?? "",
           startedAt: body?.activeSession?.startedAt ?? new Date().toISOString(),
           exerciseCount: body?.activeSession?.exerciseCount ?? 0,
+          doneSets: body?.activeSession?.doneSets ?? 0,
         });
       }
       if (!res.ok) throw new Error("Failed to start session");

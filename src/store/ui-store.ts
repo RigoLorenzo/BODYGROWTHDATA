@@ -5,6 +5,8 @@ export interface WorkoutConflict {
   sessionId: string;
   startedAt: string;
   exerciseCount: number;
+  /** Serie già spuntate nella seduta aperta (dalla bozza sul server) */
+  doneSets: number;
   /** Parametri dell'avvio da ritentare dopo aver scartato il vecchio */
   retry: {
     data: Record<string, unknown>;

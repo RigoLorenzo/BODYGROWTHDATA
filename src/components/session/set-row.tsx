@@ -203,7 +203,7 @@ function MetricInput({
       }}
       // Il tempo scritto "145" diventa "1:45" uscendo dal campo
       onBlur={() => value != null && setText(spec.format(value))}
-      className={cn(numberInput, suggested && "text-muted-foreground/60", invalid && "ring-2 ring-destructive-strong")}
+      className={cn(numberInput, suggested && "text-muted-foreground/60", invalid && "ring-2 ring-destructive-strong focus:ring-2 focus:ring-destructive-strong")}
       placeholder={spec.placeholder}
       disabled={locked}
     />
