@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
+import { CONSENT_PATH } from "@/lib/legal";
 import { signIn } from "next-auth/react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
@@ -27,6 +28,8 @@ type FormData = z.infer<typeof schema>;
 /** `invite`: codice d'invito al Coach da riprendere dopo il benvenuto (già validato) */
 export function RegisterForm({ invite = null }: { invite?: string | null }) {
   const welcome = invite ? `/welcome?invito=${invite}` : "/welcome";
+  // Un nuovo account passa sempre dal consenso: il benvenuto (e l'invito) va portato oltre
+  const afterSignUp = `${CONSENT_PATH}?next=${encodeURIComponent(welcome)}`;
   const [showPassword, setShowPassword] = useState(false);
   const [isOAuthLoading, setIsOAuthLoading] = useState<string | null>(null);
 
@@ -51,13 +54,13 @@ export function RegisterForm({ invite = null }: { invite?: string | null }) {
       email: data.email,
       password: data.password,
       // Prima cosa dopo la registrazione: che tipo di allenamento fai
-      callbackUrl: welcome,
+      callbackUrl: afterSignUp,
     });
   };
 
   const handleOAuth = async (provider: string) => {
     setIsOAuthLoading(provider);
-    await signIn(provider, { callbackUrl: welcome });
+    await signIn(provider, { callbackUrl: afterSignUp });
     setIsOAuthLoading(null);
   };
 
