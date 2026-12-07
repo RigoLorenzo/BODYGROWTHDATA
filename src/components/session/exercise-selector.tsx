@@ -96,11 +96,12 @@ export function ExerciseSelector({ onSelect, onClose }: Props) {
                 size="icon-sm"
                 onClick={() => { setEditingExercise(null); setShowCreate(true); }}
                 title="Crea esercizio"
+                aria-label="Crea esercizio"
               >
-                <Plus className="h-4 w-4" />
+                <Plus className="h-4 w-4" aria-hidden />
               </Button>
-              <Button variant="ghost" size="icon-sm" onClick={onClose}>
-                <X className="h-4 w-4" />
+              <Button variant="ghost" size="icon-sm" onClick={onClose} aria-label="Chiudi">
+                <X className="h-4 w-4" aria-hidden />
               </Button>
             </div>
           </div>
@@ -129,7 +130,7 @@ export function ExerciseSelector({ onSelect, onClose }: Props) {
             <button
               onClick={() => setSelectedMuscle(undefined)}
               className={cn(
-                "shrink-0 text-xs px-3 py-1 rounded-full border transition-colors",
+                "shrink-0 min-h-9 text-xs px-3 py-1 rounded-full border transition-colors",
                 !selectedMuscle ? "bg-primary text-primary-foreground border-transparent" : "border-border text-muted-foreground hover:border-foreground"
               )}
             >
@@ -140,7 +141,7 @@ export function ExerciseSelector({ onSelect, onClose }: Props) {
                 key={m}
                 onClick={() => setSelectedMuscle(selectedMuscle === m ? undefined : m)}
                 className={cn(
-                  "shrink-0 text-xs px-3 py-1 rounded-full border transition-colors",
+                  "shrink-0 min-h-9 text-xs px-3 py-1 rounded-full border transition-colors",
                   selectedMuscle === m
                     ? "border-transparent text-white"
                     : "border-border text-muted-foreground hover:border-foreground"
