@@ -6,6 +6,7 @@ import {
   formatPlanTarget,
   formatSet,
   isSetLogged,
+  missingRequired,
   pace,
   paceBase,
   parseDuration,
@@ -76,5 +77,15 @@ describe("serie e obiettivi", () => {
   it("tipo sconosciuto: peso × ripetizioni", () => {
     expect(trackingOf("BOH")).toBe("WEIGHT_REPS");
     expect(trackingOf("TIME")).toBe("TIME");
+  });
+});
+
+describe("campo obbligatorio mancante", () => {
+  it("indica il primo campo da compilare", () => {
+    expect(missingRequired("WEIGHT_REPS", {})).toBe("reps");
+    expect(missingRequired("WEIGHT_REPS", { weight: 80, reps: 0 })).toBe("reps");
+    expect(missingRequired("WEIGHT_REPS", { reps: 8 })).toBeNull();
+    expect(missingRequired("DISTANCE_TIME", { duration: 100 })).toBe("distance");
+    expect(missingRequired("TIME", { duration: 60 })).toBeNull();
   });
 });

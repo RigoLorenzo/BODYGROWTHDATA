@@ -67,6 +67,19 @@ const positive = (n: number | null | undefined): n is number => typeof n === "nu
 /** La serie ha i valori che contano per il suo tipo */
 export const isSetLogged = (type: TrackingType, s: SetMetrics) => TRACKING[type].required.every((k) => positive(s[k]));
 
+/** Primo campo senza il quale la serie non conta; null se la serie è registrabile */
+export const missingRequired = (type: TrackingType, s: SetMetrics): MetricKey | null =>
+  TRACKING[type].required.find((k) => !positive(s[k])) ?? null;
+
+/** Il campo detto per intero, nei messaggi ("Inserisci le ripetizioni") */
+export const FIELD_NAME: Record<MetricKey, string> = {
+  weight: "il peso",
+  reps: "le ripetizioni",
+  distance: "i metri",
+  duration: "il tempo",
+  calories: "le calorie",
+};
+
 /** La serie ha almeno un valore inserito per il suo tipo */
 export const hasAnyValue = (type: TrackingType, s: SetMetrics) => TRACKING[type].fields.some((k) => s[k] != null);
 

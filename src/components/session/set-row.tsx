@@ -1,6 +1,6 @@
 "use client";
 
-import { memo, useEffect, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import { useSessionStore } from "@/store/session-store";
 import { ArrowDown, ArrowUp, Check, Minus, Plus, X } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -8,12 +8,14 @@ import type { LoggedSet } from "@/lib/progression";
 import { setDelta, type SetDelta, type SetDeltaKind } from "@/lib/set-delta";
 import {
   FIELD_LABEL,
+  FIELD_NAME,
   TRACKING,
   formatDistance,
   formatDuration,
   formatPace,
   formatSeconds,
   formatSet,
+  missingRequired,
   pace,
   parseDuration,
   type MetricKey,
@@ -169,6 +171,7 @@ function MetricInput({
   value,
   locked,
   suggested,
+  invalid,
   onChange,
   className,
 }: {
@@ -176,6 +179,8 @@ function MetricInput({
   value: number | undefined;
   locked: boolean;
   suggested: boolean;
+  /** Campo obbligatorio rimasto vuoto al tentativo di spuntare la serie */
+  invalid?: boolean;
   onChange: (value: number | undefined) => void;
   className?: string;
 }) {
@@ -187,6 +192,8 @@ function MetricInput({
       type="text"
       inputMode={spec.inputMode}
       aria-label={spec.aria}
+      aria-invalid={invalid || undefined}
+      data-field={field}
       value={text}
       onFocus={(e) => e.target.select()}
       onChange={(e) => {
@@ -195,7 +202,7 @@ function MetricInput({
       }}
       // Il tempo scritto "145" diventa "1:45" uscendo dal campo
       onBlur={() => value != null && setText(spec.format(value))}
-      className={cn(numberInput, suggested && "text-muted-foreground/60")}
+      className={cn(numberInput, suggested && "text-muted-foreground/60", invalid && "ring-2 ring-destructive")}
       placeholder={spec.placeholder}
       disabled={locked}
     />
@@ -229,18 +236,28 @@ function SetRowComponent({ exerciseId, set, index, previous, onRemove, label, tr
 
   const locked = set.completed;
   const suggested = !!set.prefilled && !set.completed;
+  const rowRef = useRef<HTMLDivElement>(null);
+  // Campo che manca per poter segnare la serie: una serie vuota non è una serie
+  const [missing, setMissing] = useState<MetricKey | null>(null);
 
   const toggle = () => {
     if (set.completed) {
       uncompleteSet(exerciseId, index);
       return;
     }
+    const needed = missingRequired(trackingType, set);
+    if (needed) {
+      setMissing(needed);
+      rowRef.current?.querySelector<HTMLInputElement>(`input[data-field="${needed}"]`)?.focus();
+      return;
+    }
+    setMissing(null);
     completeSet(exerciseId, index);
     if ("vibrate" in navigator) navigator.vibrate(30);
   };
 
   return (
-    <div className={cn(setGrid(!!label, trackingType), "items-center rounded-lg px-1 py-1", set.completed && "bg-success/10")}>
+    <div ref={rowRef} className={cn(setGrid(!!label, trackingType), "items-center rounded-lg px-1 py-1", set.completed && "bg-success/10")}>
       <span
         className={cn(
           "text-sm font-semibold tabular-nums text-center",
@@ -257,7 +274,11 @@ function SetRowComponent({ exerciseId, set, index, previous, onRemove, label, tr
           value={set[field]}
           locked={locked}
           suggested={suggested}
-          onChange={(value) => updateSet(exerciseId, index, { [field]: value })}
+          invalid={missing === field}
+          onChange={(value) => {
+            if (missing === field) setMissing(null);
+            updateSet(exerciseId, index, { [field]: value });
+          }}
           className={fields.length === 1 ? "col-span-2" : undefined}
         />
       ))}
@@ -289,6 +310,10 @@ function SetRowComponent({ exerciseId, set, index, previous, onRemove, label, tr
       </div>
 
       <SetHint previous={previous} set={set} type={trackingType} paceBase={paceBase} />
+
+      <p role="status" className={cn("col-span-full px-1 text-xs font-medium text-destructive", !missing && "sr-only")}>
+        {missing ? `Inserisci ${FIELD_NAME[missing]} per segnare la serie` : ""}
+      </p>
     </div>
   );
 }
