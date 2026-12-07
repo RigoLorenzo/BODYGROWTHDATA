@@ -89,7 +89,6 @@ function NoRuns() {
         { icon: Trophy, title: "Record personali", text: "5 km, 10 km, mezza: aggiornati da soli." },
       ]}
       action={{ href: DEVICES_PATH, label: "Collega orologio o Strava" }}
-      secondary="Oppure aggiungi una corsa a mano con il pulsante +"
     />
   );
 }
@@ -112,8 +111,8 @@ export function RunOverview() {
   return (
     <div className="space-y-6">
       <DeviceExpiredBanner />
-      <PlannedRunsSection />
       {!hasRuns && <NoRuns />}
+      <PlannedRunsSection secondary={!hasRuns} />
       {hasRuns && (
         <>
           <RunStatsSections stats={stats} />
