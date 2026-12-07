@@ -74,11 +74,11 @@ export function RegisterForm({ invite = null }: { invite?: string | null }) {
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-3">
           <div>
             <Input placeholder="Nome completo" autoComplete="name" aria-label="Nome" {...register("name")} className="h-11" />
-            {errors.name && <p className="text-xs text-destructive mt-1">{errors.name.message}</p>}
+            {errors.name && <p className="text-xs text-destructive-strong mt-1">{errors.name.message}</p>}
           </div>
           <div>
             <Input type="email" placeholder="Email" autoComplete="email" inputMode="email" aria-label="Email" {...register("email")} className="h-11" />
-            {errors.email && <p className="text-xs text-destructive mt-1">{errors.email.message}</p>}
+            {errors.email && <p className="text-xs text-destructive-strong mt-1">{errors.email.message}</p>}
           </div>
           <div className="relative">
             <Input
@@ -97,7 +97,7 @@ export function RegisterForm({ invite = null }: { invite?: string | null }) {
             >
               {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
             </button>
-            {errors.password && <p className="text-xs text-destructive mt-1">{errors.password.message}</p>}
+            {errors.password && <p className="text-xs text-destructive-strong mt-1">{errors.password.message}</p>}
           </div>
           <div>
             <Input
@@ -108,7 +108,7 @@ export function RegisterForm({ invite = null }: { invite?: string | null }) {
               {...register("confirm")}
               className="h-11"
             />
-            {errors.confirm && <p className="text-xs text-destructive mt-1">{errors.confirm.message}</p>}
+            {errors.confirm && <p className="text-xs text-destructive-strong mt-1">{errors.confirm.message}</p>}
           </div>
           <Button type="submit" className="w-full h-11" disabled={isSubmitting}>
             {isSubmitting ? "Registrazione..." : "Crea Account"}

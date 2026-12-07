@@ -24,11 +24,11 @@ interface ActionItem {
 function ActionRow({ icon: Icon, title, text, href, onSelect, busy, danger }: ActionItem) {
   const body = (
     <>
-      <span className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-muted", danger && "text-destructive")}>
+      <span className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-muted", danger && "text-destructive-strong")}>
         {busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Icon className="h-4 w-4" aria-hidden />}
       </span>
       <span className="min-w-0 flex-1 text-left">
-        <span className={cn("block text-sm font-semibold leading-tight", danger && "text-destructive")}>{title}</span>
+        <span className={cn("block text-sm font-semibold leading-tight", danger && "text-destructive-strong")}>{title}</span>
         <span className="block text-xs text-muted-foreground">{text}</span>
       </span>
       {href && <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />}

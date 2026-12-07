@@ -62,7 +62,7 @@ export function CoachAdmin() {
       </div>
 
       {isPending && <Loader2 className="mx-auto h-6 w-6 animate-spin text-muted-foreground" aria-label="Caricamento" />}
-      {isError && <p className="text-sm text-destructive">Impossibile caricare i dati.</p>}
+      {isError && <p className="text-sm text-destructive-strong">Impossibile caricare i dati.</p>}
 
       {data && (
         <>

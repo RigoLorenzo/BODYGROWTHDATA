@@ -203,7 +203,7 @@ function MetricInput({
       }}
       // Il tempo scritto "145" diventa "1:45" uscendo dal campo
       onBlur={() => value != null && setText(spec.format(value))}
-      className={cn(numberInput, suggested && "text-muted-foreground/60", invalid && "ring-2 ring-destructive")}
+      className={cn(numberInput, suggested && "text-muted-foreground/60", invalid && "ring-2 ring-destructive-strong")}
       placeholder={spec.placeholder}
       disabled={locked}
     />
@@ -253,7 +253,7 @@ function SetNumber({ text, warmup, onRemove }: { text: string; warmup: boolean; 
         >
           <DropdownMenu.Item
             onSelect={onRemove}
-            className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg px-3 text-sm font-medium text-destructive outline-none data-[highlighted]:bg-muted"
+            className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg px-3 text-sm font-medium text-destructive-strong outline-none data-[highlighted]:bg-muted"
           >
             <Trash2 className="h-4 w-4" aria-hidden /> Elimina serie
           </DropdownMenu.Item>
@@ -331,7 +331,7 @@ function SetRowComponent({ exerciseId, set, index, previous, onRemove, label, tr
 
       <SetHint previous={previous} set={set} type={trackingType} paceBase={paceBase} />
 
-      <p role="status" className={cn("col-span-full px-1 text-xs font-medium text-destructive", !missing && "sr-only")}>
+      <p role="status" className={cn("col-span-full px-1 text-xs font-medium text-destructive-strong", !missing && "sr-only")}>
         {missing ? `Inserisci ${FIELD_NAME[missing]} per segnare la serie` : ""}
       </p>
     </div>

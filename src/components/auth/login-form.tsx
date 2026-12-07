@@ -68,7 +68,7 @@ export function LoginForm({ invite = null }: { invite?: string | null }) {
               className="h-11"
               autoComplete="email"
             />
-            {errors.email && <p className="text-xs text-destructive mt-1">{errors.email.message}</p>}
+            {errors.email && <p className="text-xs text-destructive-strong mt-1">{errors.email.message}</p>}
           </div>
           <div className="relative">
             <Input
@@ -86,7 +86,7 @@ export function LoginForm({ invite = null }: { invite?: string | null }) {
             >
               {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
             </button>
-            {errors.password && <p className="text-xs text-destructive mt-1">{errors.password.message}</p>}
+            {errors.password && <p className="text-xs text-destructive-strong mt-1">{errors.password.message}</p>}
           </div>
           <Button type="submit" className="w-full h-11" disabled={isSubmitting}>
             {isSubmitting ? "Accesso in corso..." : "Accedi"}

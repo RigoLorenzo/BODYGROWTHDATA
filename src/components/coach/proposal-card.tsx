@@ -41,7 +41,7 @@ const rest = (seconds: number) => {
 const ITEM_ICON = { added: Plus, removed: Minus, changed: PenLine } as const;
 const ITEM_TONE = {
   added: "text-success",
-  removed: "text-destructive",
+  removed: "text-destructive-strong",
   changed: "text-muted-foreground",
 } as const;
 const DAY_STATUS = {

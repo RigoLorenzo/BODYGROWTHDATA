@@ -177,7 +177,7 @@ export function GarminCard() {
       {needsKey && !isLoading && <ApiKeyForm reconnect={!!conn} onConnected={onConnected} />}
 
       {conn?.lastError && (
-        <button onClick={disconnect} disabled={busy} className="mt-2 h-10 text-xs text-muted-foreground active:text-destructive">
+        <button onClick={disconnect} disabled={busy} className="mt-2 h-10 text-xs text-muted-foreground active:text-destructive-strong">
           Scollega
         </button>
       )}

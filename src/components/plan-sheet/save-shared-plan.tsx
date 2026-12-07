@@ -30,7 +30,7 @@ export function SaveSharedPlan({ token }: { token: string }) {
       <button type="button" onClick={save} disabled={busy} className={primaryActionClass("brand")}>
         {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />} Salva nei miei piani
       </button>
-      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+      {error && <p role="alert" className="text-sm text-destructive-strong">{error}</p>}
     </div>
   );
 }

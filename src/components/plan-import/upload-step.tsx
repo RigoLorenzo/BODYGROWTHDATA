@@ -83,7 +83,7 @@ export function UploadStep({ onSubmit, error }: { onSubmit: (files: File[]) => v
       )}
 
       {message && (
-        <p role="alert" className="rounded-2xl bg-destructive/10 px-4 py-3 text-sm text-destructive">
+        <p role="alert" className="rounded-2xl bg-destructive/10 px-4 py-3 text-sm text-destructive-strong">
           {message}
         </p>
       )}

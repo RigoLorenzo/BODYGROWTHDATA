@@ -254,7 +254,7 @@ function ExerciseEditor({
             type="button"
             aria-label="Rimuovi esercizio"
             onClick={onRemove}
-            className="flex h-10 w-10 items-center justify-center rounded-lg text-muted-foreground active:bg-destructive/10 active:text-destructive"
+            className="flex h-10 w-10 items-center justify-center rounded-lg text-muted-foreground active:bg-destructive/10 active:text-destructive-strong"
           >
             <X className="h-4 w-4" />
           </button>
@@ -491,7 +491,7 @@ export function ProgramBuilder({ initial, submitLabel, submitting, onSubmit, onC
                   type="button"
                   aria-label="Elimina giorno"
                   onClick={() => setConfirmRemoveDay(dayIdx)}
-                  className="flex h-10 w-10 items-center justify-center rounded-lg text-muted-foreground active:bg-destructive/10 active:text-destructive"
+                  className="flex h-10 w-10 items-center justify-center rounded-lg text-muted-foreground active:bg-destructive/10 active:text-destructive-strong"
                 >
                   <Trash2 className="h-4 w-4" />
                 </button>

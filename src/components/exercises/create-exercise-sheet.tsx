@@ -128,7 +128,7 @@ export function CreateExerciseSheet({ exercise, onClose }: Props) {
           <h2 className="font-semibold">{isEdit ? "Modifica Esercizio" : "Crea Esercizio"}</h2>
           <div className="flex items-center gap-1">
             {isEdit && (
-              <Button variant="ghost" size="icon-sm" onClick={() => setShowDeleteConfirm(true)} className="text-destructive">
+              <Button variant="ghost" size="icon-sm" onClick={() => setShowDeleteConfirm(true)} className="text-destructive-strong">
                 <Trash2 className="h-4 w-4" />
               </Button>
             )}

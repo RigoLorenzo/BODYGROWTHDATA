@@ -64,6 +64,10 @@ const TEXT_PAIRS: [fg: string, bg: string][] = [
   ["success-foreground", "success"],
   ["success-inverse", "foreground"],
   ["run-strong", "card"],
+  // Errori e azioni distruttive: il testo usa destructive-strong, il fondo destructive
+  ["destructive-strong", "background"],
+  ["destructive-strong", "card"],
+  ["destructive-foreground", "destructive"],
 ];
 
 describe("token di colore", () => {
@@ -92,6 +96,23 @@ describe("token di colore", () => {
         } else if (/\.tsx?$/.test(entry.name)) {
           const source = readFileSync(path, "utf8");
           for (const m of source.matchAll(FORBIDDEN)) offenders.push(`${relative(process.cwd(), path)}: ${m[0]}`);
+        }
+      }
+    };
+    walk(join(process.cwd(), "src"));
+    expect(offenders).toEqual([]);
+  });
+
+  it("il testo rosso usa destructive-strong, leggibile anche in scuro", () => {
+    const offenders: string[] = [];
+    const walk = (dir: string) => {
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        const path = join(dir, entry.name);
+        if (entry.isDirectory()) {
+          if (entry.name !== "__tests__") walk(path);
+        } else if (/\.tsx?$/.test(entry.name)) {
+          const source = readFileSync(path, "utf8");
+          for (const m of source.matchAll(/\btext-destructive(?![-\w])/g)) offenders.push(`${relative(process.cwd(), path)}: ${m[0]}`);
         }
       }
     };

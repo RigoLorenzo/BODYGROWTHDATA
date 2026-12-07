@@ -253,7 +253,7 @@ export function RunDetail({ id }: { id: string }) {
             </a>
           </Button>
         )}
-        <Button variant="ghost" className="w-full text-destructive hover:text-destructive" onClick={remove} disabled={deleting}>
+        <Button variant="ghost" className="w-full text-destructive-strong hover:text-destructive-strong" onClick={remove} disabled={deleting}>
           {deleting ? <Loader2 className="animate-spin" /> : <Trash2 />}
           Elimina corsa
         </Button>

@@ -206,7 +206,7 @@ export default function ProgramsPage() {
 
                   <AlertDialog>
                     <AlertDialogTrigger asChild>
-                      <Button variant="ghost" size="icon-sm" aria-label="Elimina piano" className="text-muted-foreground hover:text-destructive">
+                      <Button variant="ghost" size="icon-sm" aria-label="Elimina piano" className="text-muted-foreground hover:text-destructive-strong">
                         <Trash2 className="h-4 w-4" />
                       </Button>
                     </AlertDialogTrigger>

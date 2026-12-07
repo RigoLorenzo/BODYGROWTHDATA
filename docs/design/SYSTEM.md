@@ -15,12 +15,15 @@
 | `success` / `success-foreground` | **Completato, record, obiettivo raggiunto, andamento positivo** | Serie spuntata, esercizio finito, freccia verde nei confronti, "Fresco" |
 | `success-inverse` | Positivo sulle superfici invertite (`bg-foreground`) | Confronti nelle card nere/bianche |
 | `run` / `run-strong` | Categoria **corsa** in grafici, calendario e legende | Barre e giorni di corsa, traccia sulla mappa |
-| `destructive`, ambra | Eliminazioni / avvisi | Già così |
+| `destructive` | Fondo dei pulsanti distruttivi (testo `destructive-foreground`) | "Abbandona", "Elimina" |
+| `destructive-strong` | **Testo** rosso su pagina e card: errori, voci "Elimina" (≥ 4,5:1 in chiaro e in scuro) | Errori dei form, "Elimina serie" |
+| ambra | Avvisi | Già così |
 
 Regole:
 - Il lime **non** si usa per decorare: se non è un'azione "adesso" o un progresso, è `primary` o neutro.
 - Testo verde su fondo chiaro: sempre `brand-strong` o `success` (mai `lime-400/500` come testo).
 - La corsa oggi ha lo stesso colore del brand (`--run: var(--brand)`): per darle un colore suo basta cambiare `--run` in `globals.css`.
+- Il testo rosso è sempre `text-destructive-strong`: `text-destructive` da solo è illeggibile in scuro (il test fallisce).
 - Vietati nei componenti `lime-*`, `green-*`, `emerald-*` e `#d4ff3a` scritti a mano (il test fallisce).
 - I colori delle categorie muscolari (`muscle.*`) restano a parte: sono dati, non significati.
 

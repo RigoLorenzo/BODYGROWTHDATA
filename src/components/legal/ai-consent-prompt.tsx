@@ -37,7 +37,7 @@ export function AiConsentPrompt({ onAccepted, onCancel }: { onAccepted: () => vo
         </Link>
       </p>
       {failed && (
-        <p role="alert" className="text-sm text-destructive">
+        <p role="alert" className="text-sm text-destructive-strong">
           Non riuscito. Controlla la connessione e riprova.
         </p>
       )}
