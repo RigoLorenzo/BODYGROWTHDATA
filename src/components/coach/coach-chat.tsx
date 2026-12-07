@@ -223,7 +223,7 @@ function WorkingIndicator({ labels, hasText }: { labels: string[]; hasText: bool
   );
 }
 
-type DictationState = "idle" | "recording" | "transcribing";
+type DictationState = "idle" | "recording";
 
 function Composer({
   disabled,
@@ -252,16 +252,11 @@ function Composer({
   /** Detta: tocca per parlare, tocca di nuovo (o fai una pausa) e il testo finisce nel campo */
   const dictate = async () => {
     if (dictation === "recording") return session.current?.stop();
-    if (dictation !== "idle") return;
     setVoiceError(null);
     setDictation("recording");
     const before = text.trimEnd();
     const join = (said: string) => (before ? `${before} ${said}` : said);
-    const listening = voice.listen({
-      silenceMs: 2200,
-      onPartial: (partial) => partial && setText(join(partial)),
-      onCaptured: () => setDictation("transcribing"),
-    });
+    const listening = voice.listen({ onPartial: (partial) => partial && setText(join(partial)) });
     session.current = listening;
     try {
       const said = await listening.result;
@@ -309,16 +304,13 @@ function Composer({
           <button
             type="button"
             onClick={dictate}
-            disabled={dictation === "transcribing"}
             aria-label={dictation === "recording" ? "Ferma la dettatura" : "Detta il messaggio"}
             className={cn(
               "flex h-10 w-10 shrink-0 items-center justify-center rounded-full active:scale-95",
               dictation === "recording" ? "animate-pulse bg-destructive text-destructive-foreground" : "text-foreground"
             )}
           >
-            {dictation === "transcribing" ? (
-              <Loader2 className="h-5 w-5 animate-spin" />
-            ) : dictation === "recording" ? (
+            {dictation === "recording" ? (
               <Square className="h-4 w-4 fill-current" />
             ) : (
               <Mic className="h-5 w-5" />

@@ -39,7 +39,6 @@ const STATUS: Record<Phase, string> = {
  */
 export function VoiceMode({ chat, voice, onClose }: { chat: Chat; voice: Voice; onClose: () => void }) {
   const [phase, setPhase] = useState<Phase>("paused");
-  const [level, setLevel] = useState(0);
   const [heard, setHeard] = useState("");
   const [notice, setNotice] = useState<string | null>(null);
   const speaker = useRef<Speaker | null>(null);
@@ -51,7 +50,7 @@ export function VoiceMode({ chat, voice, onClose }: { chat: Chat; voice: Voice; 
   chatRef.current = chat;
   useWakeLock(true);
 
-  speaker.current ??= new Speaker(voice.cloudTts);
+  speaker.current ??= new Speaker();
 
   const startListening = useCallback(async () => {
     if (!open.current || chatRef.current.streaming) return;
@@ -59,7 +58,7 @@ export function VoiceMode({ chat, voice, onClose }: { chat: Chat; voice: Voice; 
     setNotice(null);
     setHeard("");
     setPhase("listening");
-    const session = voice.listen({ onLevel: setLevel, onPartial: setHeard, onCaptured: () => setPhase("thinking") });
+    const session = voice.listen({ onPartial: setHeard });
     listening.current = session;
     let text = "";
     try {
@@ -71,7 +70,6 @@ export function VoiceMode({ chat, voice, onClose }: { chat: Chat; voice: Voice; 
       return;
     } finally {
       if (listening.current === session) listening.current = null;
-      setLevel(0);
     }
     if (!open.current) return;
     if (!text) {
@@ -173,10 +171,9 @@ export function VoiceMode({ chat, voice, onClose }: { chat: Chat; voice: Voice; 
           <span
             aria-hidden
             className={cn(
-              "absolute inset-0 rounded-full bg-primary/15 transition-transform duration-100",
-              phase === "speaking" && "animate-pulse"
+              "absolute inset-0 rounded-full bg-primary/15",
+              (phase === "speaking" || phase === "listening") && "animate-pulse"
             )}
-            style={{ transform: `scale(${1 + level * 0.35})` }}
           />
           <span
             aria-hidden
@@ -199,7 +196,7 @@ export function VoiceMode({ chat, voice, onClose }: { chat: Chat; voice: Voice; 
         </p>
         {notice && <p className="max-w-sm text-center text-sm text-muted-foreground">{notice}</p>}
         <p className="max-w-xs text-center text-xs text-muted-foreground/80">
-          L&apos;audio serve solo a trascrivere: non viene salvato. Nella chat resta il testo.
+          Riconoscimento e voce sono quelli del telefono. Nella chat resta il testo.
         </p>
       </div>
 
