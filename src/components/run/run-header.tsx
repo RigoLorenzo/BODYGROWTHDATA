@@ -109,8 +109,9 @@ export function RunHeader() {
           : { label: "Collega", onClick: () => router.push(DEVICES_PATH) };
 
   return (
-    <div className="flex items-center gap-2">
-      <div className="min-w-0 flex-1">
+    <div className="flex flex-wrap items-center justify-end gap-2">
+      {/* Sul telefono lo stato ha una riga sua: le due azioni etichettate non lo troncano */}
+      <div className="min-w-0 basis-full sm:flex-1 sm:basis-auto">
         <SyncStatusLine sync={devices} syncing={syncing} />
       </div>
 
