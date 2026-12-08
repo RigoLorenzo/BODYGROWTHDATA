@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -9,8 +9,10 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Dumbbell, Github, Chrome, Eye, EyeOff } from "lucide-react";
+import { Dumbbell, Eye, EyeOff } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
+import { OAuthButtons } from "@/components/auth/oauth-buttons";
+import type { OAuthProviderId } from "@/lib/oauth/providers";
 
 const schema = z.object({
   email: z.string().email("Email non valida"),
@@ -19,11 +21,22 @@ const schema = z.object({
 
 type FormData = z.infer<typeof schema>;
 
-/** `invite`: codice d'invito al Coach da riprendere dopo l'accesso (già validato) */
-export function LoginForm({ invite = null }: { invite?: string | null }) {
+interface Props {
+  /** Codice d'invito al Coach da riprendere dopo l'accesso (già validato) */
+  invite?: string | null;
+  /** Provider social configurati sul server */
+  providers?: OAuthProviderId[];
+  /** Messaggio dell'ultimo accesso non riuscito (da ?error=) */
+  error?: string | null;
+}
+
+export function LoginForm({ invite = null, providers = [], error = null }: Props) {
   const next = invite ? `/invito/${invite}` : "/dashboard";
   const [showPassword, setShowPassword] = useState(false);
-  const [isOAuthLoading, setIsOAuthLoading] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (error) toast({ title: "Accesso non riuscito", description: error, variant: "destructive" });
+  }, [error]);
 
   const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<FormData>({
     resolver: zodResolver(schema),
@@ -41,12 +54,6 @@ export function LoginForm({ invite = null }: { invite?: string | null }) {
     } else {
       window.location.href = next;
     }
-  };
-
-  const handleOAuth = async (provider: string) => {
-    setIsOAuthLoading(provider);
-    await signIn(provider, { callbackUrl: next });
-    setIsOAuthLoading(null);
   };
 
   return (
@@ -93,35 +100,7 @@ export function LoginForm({ invite = null }: { invite?: string | null }) {
           </Button>
         </form>
 
-        <div className="relative">
-          <div className="absolute inset-0 flex items-center">
-            <span className="w-full border-t border-border" />
-          </div>
-          <div className="relative flex justify-center text-xs uppercase">
-            <span className="bg-card px-2 text-muted-foreground">oppure</span>
-          </div>
-        </div>
-
-        <div className="space-y-2">
-          <Button
-            variant="outline"
-            className="w-full h-10"
-            onClick={() => handleOAuth("google")}
-            disabled={!!isOAuthLoading}
-          >
-            <Chrome className="mr-2 h-4 w-4" />
-            {isOAuthLoading === "google" ? "Connessione..." : "Continua con Google"}
-          </Button>
-          <Button
-            variant="outline"
-            className="w-full h-10"
-            onClick={() => handleOAuth("github")}
-            disabled={!!isOAuthLoading}
-          >
-            <Github className="mr-2 h-4 w-4" />
-            {isOAuthLoading === "github" ? "Connessione..." : "Continua con GitHub"}
-          </Button>
-        </div>
+        <OAuthButtons providers={providers} callbackUrl={next} />
 
         <p className="text-center text-sm text-muted-foreground">
           Non hai un account?{" "}

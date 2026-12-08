@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { RegisterForm } from "@/components/auth/register-form";
 import { invitePath, normalizeInviteCode } from "@/lib/coach/invite-code";
+import { enabledOAuthProviders } from "@/lib/oauth/providers";
 
 export const metadata = { title: "Registrati" };
 
@@ -21,7 +22,7 @@ export default async function RegisterPage({ searchParams }: Props) {
           <h1 className="text-4xl font-bold tracking-tight">BodyGrowth</h1>
           <p className="mt-2 text-muted-foreground">Crea il tuo account</p>
         </div>
-        <RegisterForm invite={invite} />
+        <RegisterForm invite={invite} providers={enabledOAuthProviders()} />
       </div>
     </div>
   );
