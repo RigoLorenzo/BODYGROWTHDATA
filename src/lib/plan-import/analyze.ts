@@ -1,7 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { anthropic, DEFAULT_MODEL, refusalFallback } from "@/lib/coach/config";
 import { extractInstruction, PLAN_IMPORT_SYSTEM_PROMPT, resplitInstruction } from "./prompt";
-import { extractionJsonSchema, extractionSchema, type Extraction } from "./schema";
+import { extractionJsonSchema, parseExtraction, type Extraction } from "./schema";
 import { isTextOnly, type ImportSource } from "./files";
 import type { LibraryItem } from "./sanitize";
 
@@ -78,7 +78,8 @@ async function runExtraction(content: Block[]): Promise<AnalysisResult> {
     if (error instanceof Anthropic.RateLimitError) throw new PlanImportError("Servizio occupato: riprova tra qualche minuto.", 503);
     if (error instanceof Anthropic.BadRequestError) {
       console.error("plan import: bad request", error.message);
-      throw new PlanImportError(badRequestMessage(error.message), 422);
+      const message = badRequestMessage(error.message);
+      throw message ? new PlanImportError(message, 422) : new PlanImportError("Lettura non riuscita. Riprova tra poco.");
     }
     if (error instanceof Anthropic.APIError) {
       console.error("plan import: api error", error.status, error.message);
@@ -96,20 +97,27 @@ async function runExtraction(content: Block[]): Promise<AnalysisResult> {
     .filter((b): b is Anthropic.Beta.BetaTextBlock => b.type === "text")
     .map((b) => b.text)
     .join("");
-  const parsed = extractionSchema.safeParse(safeJson(raw));
-  if (!parsed.success) {
-    console.error("plan import: invalid output", parsed.error.issues.slice(0, 5));
+  const parsed = parseExtraction(safeJson(raw));
+  if ("issues" in parsed) {
+    console.error("plan import: invalid output", parsed.issues);
     throw new PlanImportError("Lettura non riuscita. Riprova tra poco.");
   }
   return { extraction: parsed.data, usage: message.usage };
 }
 
-/** Errore della richiesta → messaggio utile: "troppo lungo" e "illeggibile" hanno rimedi diversi */
-export function badRequestMessage(detail: string): string {
-  if (/too long|too many|maximum|exceed|limit/i.test(detail)) {
+/**
+ * Errore della richiesta → messaggio per l'utente, solo se dipende dal file:
+ * "troppo lungo" e "illeggibile" hanno rimedi diversi. Gli altri (es. schema
+ * rifiutato) sono errori dell'app: null, messaggio generico e log.
+ */
+export function badRequestMessage(detail: string): string | null {
+  if (/prompt is too long|context (window|length)|too many (tokens|pages)|maximum of \d+ (pdf )?pages/i.test(detail)) {
     return "Il piano è troppo lungo da leggere in una volta: carica solo le pagine di una o due settimane.";
   }
-  return "Il file non si riesce a leggere. Se è un PDF scansionato o protetto, carica le foto delle pagine.";
+  if (/pdf|document|image|media/i.test(detail) && !/schema/i.test(detail)) {
+    return "Il file non si riesce a leggere. Se è un PDF scansionato o protetto, carica le foto delle pagine.";
+  }
+  return null;
 }
 
 function safeJson(raw: string): unknown {
