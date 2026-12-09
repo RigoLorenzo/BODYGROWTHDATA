@@ -9,7 +9,9 @@ import { extractPdfText, type Inflate } from "@/lib/pdf-text";
 
 /** Oltre questo numero di pagine un PDF senza testo (scansione) non si legge in una volta */
 export const MAX_SCANNED_PAGES = 30;
-export const MAX_PDF_TEXT_CHARS = 200_000;
+/** Pagine quasi vuote ammesse (copertina, pagina finale): il 10%, nessuna nei PDF brevi */
+const EMPTY_PAGE_SHARE = 0.1;
+const MIN_PAGE_LETTERS = 15;
 
 export interface PdfPlanText {
   pageCount: number;
@@ -55,11 +57,16 @@ export function cleanPlanText(raw: string): string {
 
 const letters = (text: string) => (text.match(/\p{L}/gu) ?? []).length;
 
+/**
+ * Il testo basta solo se copre (quasi) ogni pagina: in un PDF misto, una
+ * pagina scansionata senza testo andrebbe persa, quindi si tiene il PDF.
+ * Il testo non si taglia mai: se è troppo lungo lo dice chi lo riceve.
+ */
 export async function pdfPlanText(bytes: Uint8Array, inflate: Inflate): Promise<PdfPlanText> {
   const pdf = await extractPdfText(bytes, inflate);
   if (pdf.encrypted || pdf.pageCount === 0) return { pageCount: pdf.pageCount, text: null };
-  const text = cleanPlanText(pdf.pages.join("\n"));
-  // Almeno qualche parola per pagina: altrimenti è una scansione
-  const usable = letters(text) >= Math.max(30, pdf.pageCount * 20);
-  return { pageCount: pdf.pageCount, text: usable ? text.slice(0, MAX_PDF_TEXT_CHARS) : null };
+  const pages = pdf.pages.map(cleanPlanText);
+  const empty = pages.filter((page) => letters(page) < MIN_PAGE_LETTERS).length;
+  const usable = empty <= Math.floor(pdf.pageCount * EMPTY_PAGE_SHARE) && letters(pages.join("")) >= 30;
+  return { pageCount: pdf.pageCount, text: usable ? cleanPlanText(pdf.pages.join("\n")) : null };
 }

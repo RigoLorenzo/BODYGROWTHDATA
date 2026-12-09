@@ -1,6 +1,6 @@
 import { isZip } from "@/lib/garmin/zip";
 import { inflateNode } from "@/lib/pdf-text/inflate-node";
-import { docxToText, isDocx, isXlsx, MAX_TEXT_CHARS, xlsxToText } from "./office";
+import { docxToText, isDocx, isXlsx, xlsxToText } from "./office";
 import { MAX_SCANNED_PAGES, pdfPlanText } from "./pdf";
 
 /**
@@ -39,11 +39,21 @@ const isPdf = (buf: Buffer) => startsWith(buf, [0x25, 0x50, 0x44, 0x46]);
 /** Excel 97-2003 (.xls) e Word .doc: formato binario OLE */
 const isOle = (buf: Buffer) => startsWith(buf, [0xd0, 0xcf, 0x11, 0xe0]);
 
-/** Testo semplice (CSV, TXT): UTF-8 valido e senza byte di controllo */
-function plainText(buf: Buffer): string | null {
+/** Somma dei testi inviati al modello: oltre, il piano va caricato a parti */
+export const MAX_TOTAL_TEXT_CHARS = 250_000;
+
+const tooLong = (name: string) =>
+  new UnsupportedFileError(`«${name}» è troppo lungo da leggere in una volta: carica solo le pagine di qualche settimana.`);
+
+/**
+ * Testo semplice (CSV, TXT, e i PDF già convertiti nel telefono): UTF-8 valido
+ * e senza byte di controllo. Mai tagliato: un piano incompleto è peggio di un errore.
+ */
+function plainText(name: string, buf: Buffer): string | null {
   const text = buf.toString("utf8");
-  if (text.includes("�") || /[\u0000-\u0008\u000E-\u001F]/.test(text)) return null;
-  return text.replace(/^﻿/, "").slice(0, MAX_TEXT_CHARS);
+  if (text.includes("\uFFFD") || /[\u0000-\u0008\u000E-\u001F]/.test(text)) return null;
+  if (text.length > MAX_TOTAL_TEXT_CHARS) throw tooLong(name);
+  return text.replace(/^\uFEFF/, "");
 }
 
 function officeSource(name: string, buf: Buffer): ImportSource {
@@ -65,16 +75,16 @@ function officeSource(name: string, buf: Buffer): ImportSource {
   throw new UnsupportedFileError(`«${name}»: archivio non supportato. Carica PDF, Excel (.xlsx), Word (.docx) o una foto.`);
 }
 
-/** Somma dei testi inviati al modello: oltre, il piano va caricato a parti */
-export const MAX_TOTAL_TEXT_CHARS = 250_000;
-
 /**
  * PDF con testo → testo (leggero e preciso); PDF scansionato → pagine come
  * immagini, solo se non sono troppe per una lettura.
  */
 async function pdfSource(name: string, buf: Buffer): Promise<ImportSource> {
   const extracted = await pdfPlanText(new Uint8Array(buf), inflateNode).catch(() => null);
-  if (extracted?.text) return { kind: "text", name, text: extracted.text };
+  if (extracted?.text) {
+    if (extracted.text.length > MAX_TOTAL_TEXT_CHARS) throw tooLong(name);
+    return { kind: "text", name, text: extracted.text };
+  }
   if (extracted && extracted.pageCount > MAX_SCANNED_PAGES) {
     throw new UnsupportedFileError(
       `«${name}» è una scansione di ${extracted.pageCount} pagine: troppe da leggere in una volta. Carica solo le pagine di una settimana, o le foto delle pagine.`
@@ -92,7 +102,7 @@ export async function toSource(name: string, buf: Buffer): Promise<ImportSource>
   if (isOle(buf)) {
     throw new UnsupportedFileError(`«${name}»: formato vecchio (.xls/.doc). Salvalo come .xlsx o .docx, o carica una foto.`);
   }
-  const text = plainText(buf);
+  const text = plainText(name, buf);
   if (text?.trim()) return { kind: "text", name, text };
   throw new UnsupportedFileError(`«${name}»: formato non supportato. Carica PDF, Excel, Word, CSV o una foto (JPG, PNG).`);
 }

@@ -89,6 +89,10 @@ describe("toSource", () => {
     expect(await toSource("a.csv", Buffer.from("Esercizio;Serie\nSquat;5"))).toMatchObject({ kind: "text", text: "Esercizio;Serie\nSquat;5" });
   });
 
+  it("testo troppo lungo: errore, mai tagliato", async () => {
+    await expect(toSource("piano.pdf", Buffer.from("Squat 5x5\n".repeat(30_000)))).rejects.toThrow(/troppo lungo/);
+  });
+
   it("rifiuta xls vecchi e file binari", async () => {
     await expect(toSource("a.xls", Buffer.from([0xd0, 0xcf, 0x11, 0xe0, 1, 2]))).rejects.toThrow(/xlsx/);
     await expect(toSource("a.bin", Buffer.from([0, 1, 2, 3, 255, 254]))).rejects.toThrow(UnsupportedFileError);

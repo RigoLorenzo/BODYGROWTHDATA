@@ -110,6 +110,20 @@ describe("pdfPlanText", () => {
     expect(cleanPlanText(raw)).toBe("Squat | 3x12\nSeated 90 Back Leg | 2x10\nRotation\nLift\nBB Shrug | 3x5");
   });
 
+  it("PDF misto (testo + pagina scansionata): si tiene il PDF", async () => {
+    const intro = "BT /F1 12 Tf 72 700 Td (Introduzione al programma di allenamento per la stagione) Tj ET";
+    const file = pdf([
+      "<< /Type /Catalog /Pages 2 0 R >>",
+      "<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 /Resources << /Font << /F1 7 0 R >> >> >>",
+      "<< /Type /Page /Parent 2 0 R /Contents 5 0 R >>",
+      "<< /Type /Page /Parent 2 0 R /Contents 6 0 R >>",
+      stream(intro),
+      stream("q 500 0 0 700 0 0 cm /Im1 Do Q"),
+      "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+    ]);
+    expect(await pdfPlanText(new Uint8Array(file), inflateNode)).toEqual({ pageCount: 2, text: null });
+  });
+
   it("PDF senza testo (scansione): text null", async () => {
     const file = pdf([
       "<< /Type /Catalog /Pages 2 0 R >>",
