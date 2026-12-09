@@ -2,7 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { anthropic, DEFAULT_MODEL, refusalFallback } from "@/lib/coach/config";
 import { extractInstruction, PLAN_IMPORT_SYSTEM_PROMPT, resplitInstruction } from "./prompt";
 import { extractionJsonSchema, extractionSchema, type Extraction } from "./schema";
-import type { ImportSource } from "./files";
+import { isTextOnly, type ImportSource } from "./files";
 import type { LibraryItem } from "./sanitize";
 
 /**
@@ -78,7 +78,7 @@ async function runExtraction(content: Block[]): Promise<AnalysisResult> {
     if (error instanceof Anthropic.RateLimitError) throw new PlanImportError("Servizio occupato: riprova tra qualche minuto.", 503);
     if (error instanceof Anthropic.BadRequestError) {
       console.error("plan import: bad request", error.message);
-      throw new PlanImportError("Il file non può essere letto (troppo grande o danneggiato). Prova con un PDF più piccolo o con una foto.", 422);
+      throw new PlanImportError(badRequestMessage(error.message), 422);
     }
     if (error instanceof Anthropic.APIError) {
       console.error("plan import: api error", error.status, error.message);
@@ -104,6 +104,14 @@ async function runExtraction(content: Block[]): Promise<AnalysisResult> {
   return { extraction: parsed.data, usage: message.usage };
 }
 
+/** Errore della richiesta → messaggio utile: "troppo lungo" e "illeggibile" hanno rimedi diversi */
+export function badRequestMessage(detail: string): string {
+  if (/too long|too many|maximum|exceed|limit/i.test(detail)) {
+    return "Il piano è troppo lungo da leggere in una volta: carica solo le pagine di una o due settimane.";
+  }
+  return "Il file non si riesce a leggere. Se è un PDF scansionato o protetto, carica le foto delle pagine.";
+}
+
 function safeJson(raw: string): unknown {
   try {
     return JSON.parse(raw);
@@ -113,7 +121,9 @@ function safeJson(raw: string): unknown {
 }
 
 export function analyzeFiles(library: Block[], sources: ImportSource[]): Promise<AnalysisResult> {
-  return runExtraction([...library, ...sourceBlocks(sources), { type: "text", text: extractInstruction() }]);
+  // Testo già leggibile: si salva com'è, il modello non lo ricopia (più veloce, niente limite di output)
+  const instruction = extractInstruction(isTextOnly(sources));
+  return runExtraction([...library, ...sourceBlocks(sources), { type: "text", text: instruction }]);
 }
 
 /** Seconda lettura dalla trascrizione, quando l'utente ha detto in quanti giorni è diviso */

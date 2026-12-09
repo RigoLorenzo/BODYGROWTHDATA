@@ -1,12 +1,18 @@
 import { isZip } from "@/lib/garmin/zip";
+import { inflateNode } from "@/lib/pdf-text/inflate-node";
 import { docxToText, isDocx, isXlsx, MAX_TEXT_CHARS, xlsxToText } from "./office";
+import { MAX_SCANNED_PAGES, pdfPlanText } from "./pdf";
 
 /**
  * File caricati → contenuto per il modello. Il tipo si riconosce dai primi
  * byte, non dal nome o dal content-type dichiarato dal browser.
  */
 
-/** Vercel accetta al massimo ~4,5 MB per richiesta: le foto si riducono nel browser */
+/**
+ * Vercel accetta al massimo ~4,5 MB per richiesta: le foto si riducono e i
+ * PDF con testo diventano testo già nel browser, quindi i file originali
+ * possono essere più grandi.
+ */
 export const MAX_TOTAL_BYTES = 4 * 1024 * 1024;
 export const MAX_FILES = 6;
 
@@ -59,9 +65,27 @@ function officeSource(name: string, buf: Buffer): ImportSource {
   throw new UnsupportedFileError(`«${name}»: archivio non supportato. Carica PDF, Excel (.xlsx), Word (.docx) o una foto.`);
 }
 
-export function toSource(name: string, buf: Buffer): ImportSource {
+/** Somma dei testi inviati al modello: oltre, il piano va caricato a parti */
+export const MAX_TOTAL_TEXT_CHARS = 250_000;
+
+/**
+ * PDF con testo → testo (leggero e preciso); PDF scansionato → pagine come
+ * immagini, solo se non sono troppe per una lettura.
+ */
+async function pdfSource(name: string, buf: Buffer): Promise<ImportSource> {
+  const extracted = await pdfPlanText(new Uint8Array(buf), inflateNode).catch(() => null);
+  if (extracted?.text) return { kind: "text", name, text: extracted.text };
+  if (extracted && extracted.pageCount > MAX_SCANNED_PAGES) {
+    throw new UnsupportedFileError(
+      `«${name}» è una scansione di ${extracted.pageCount} pagine: troppe da leggere in una volta. Carica solo le pagine di una settimana, o le foto delle pagine.`
+    );
+  }
+  return { kind: "pdf", name, base64: buf.toString("base64") };
+}
+
+export async function toSource(name: string, buf: Buffer): Promise<ImportSource> {
   if (buf.length === 0) throw new UnsupportedFileError(`«${name}» è vuoto.`);
-  if (isPdf(buf)) return { kind: "pdf", name, base64: buf.toString("base64") };
+  if (isPdf(buf)) return pdfSource(name, buf);
   const mediaType = imageType(buf);
   if (mediaType) return { kind: "image", name, mediaType, base64: buf.toString("base64") };
   if (isZip(buf)) return officeSource(name, buf);
@@ -76,3 +100,8 @@ export function toSource(name: string, buf: Buffer): ImportSource {
 /** Nome sicuro da mostrare e salvare */
 export const cleanFileName = (raw: string) =>
   raw.replace(/[\u0000-\u001F<>]/g, "").trim().slice(-120) || "file";
+
+export const isTextOnly = (sources: ImportSource[]) => sources.every((s) => s.kind === "text");
+
+export const sourcesText = (sources: ImportSource[]) =>
+  sources.map((s) => (s.kind === "text" ? `## ${s.name}\n${s.text}` : "")).join("\n\n");

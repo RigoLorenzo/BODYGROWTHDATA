@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { programInputSchema } from "@/lib/program-schema";
 import { assertExercisesUsable, createProgram } from "@/lib/program-writer";
 import { analyzeFiles, libraryBlocks, PlanImportError, resplitTranscript } from "./analyze";
-import type { ImportSource } from "./files";
+import { isTextOnly, sourcesText, type ImportSource } from "./files";
 import { buildQuestions, resolvePlan, type ResolvedPlan } from "./review";
 import { toDraft, type LibraryItem } from "./sanitize";
 import type { ImportAnswers, PlanDraft, PlanImportView } from "./types";
@@ -71,6 +71,7 @@ export async function createImport(userId: string, fileNames: string[], sources:
   await assertWithinLimit(userId);
   const library = await loadLibrary(userId);
   const { extraction, usage } = await analyzeFiles(library.blocks, sources);
+  const transcript = isTextOnly(sources) ? sourcesText(sources) : extraction.transcript;
 
   if (!extraction.isTrainingPlan) {
     const row = await prisma.planImport.create({
@@ -87,7 +88,7 @@ export async function createImport(userId: string, fileNames: string[], sources:
 
   const draft = toDraft(extraction, library.items);
   const row = await prisma.planImport.create({
-    data: { userId, fileNames, draft: draft as never, transcript: extraction.transcript, usage: usage as never },
+    data: { userId, fileNames, draft: draft as never, transcript, usage: usage as never },
   });
   return toView(row);
 }
@@ -215,6 +216,11 @@ export async function applyImport(userId: string, id: string, answers: ImportAns
   );
 }
 
+/** Al Coach basta l'inizio di un piano lungo (es. un diario di mesi): il resto resta salvato */
+const COACH_TRANSCRIPT_CHARS = 24_000;
+const coachTranscript = (text: string | null) =>
+  text && text.length > COACH_TRANSCRIPT_CHARS ? `${text.slice(0, COACH_TRANSCRIPT_CHARS)}\n[… piano troncato: continua nel file originale]` : text;
+
 /** Per il Coach: il piano importato da cui è nato un programma, com'era scritto */
 export async function importedPlanFor(userId: string, programId: string) {
   const row = await prisma.planImport.findFirst({
@@ -226,7 +232,7 @@ export async function importedPlanFor(userId: string, programId: string) {
   return {
     importedAt: row.createdAt.toISOString().slice(0, 10),
     fileNames: row.fileNames,
-    transcript: row.transcript,
+    transcript: coachTranscript(row.transcript),
     generalNotes: draft?.generalNotes ?? null,
     answersGivenByUser: row.answers,
     exerciseNames: draft?.days.map((d) => ({
