@@ -59,8 +59,8 @@ describe("xlsx", () => {
     expect(sheetToText('<row r="1"><c r="B1"/></row>', [])).toBe("");
   });
 
-  it("riconosce il file dai byte, non dal nome", () => {
-    const source = toSource("piano.pdf", workbook);
+  it("riconosce il file dai byte, non dal nome", async () => {
+    const source = await toSource("piano.pdf", workbook);
     expect(source.kind).toBe("text");
   });
 });
@@ -79,19 +79,23 @@ describe("docx", () => {
 });
 
 describe("toSource", () => {
-  it("PDF e immagini", () => {
-    expect(toSource("a.pdf", Buffer.from("%PDF-1.7 …")).kind).toBe("pdf");
-    const png = toSource("a.png", Buffer.from([0x89, 0x50, 0x4e, 0x47, 0, 0, 0, 0]));
+  it("PDF senza testo e immagini", async () => {
+    expect((await toSource("a.pdf", Buffer.from("%PDF-1.7 …"))).kind).toBe("pdf");
+    const png = await toSource("a.png", Buffer.from([0x89, 0x50, 0x4e, 0x47, 0, 0, 0, 0]));
     expect(png).toMatchObject({ kind: "image", mediaType: "image/png" });
   });
 
-  it("CSV come testo", () => {
-    expect(toSource("a.csv", Buffer.from("Esercizio;Serie\nSquat;5"))).toMatchObject({ kind: "text", text: "Esercizio;Serie\nSquat;5" });
+  it("CSV come testo", async () => {
+    expect(await toSource("a.csv", Buffer.from("Esercizio;Serie\nSquat;5"))).toMatchObject({ kind: "text", text: "Esercizio;Serie\nSquat;5" });
   });
 
-  it("rifiuta xls vecchi e file binari", () => {
-    expect(() => toSource("a.xls", Buffer.from([0xd0, 0xcf, 0x11, 0xe0, 1, 2]))).toThrow(/xlsx/);
-    expect(() => toSource("a.bin", Buffer.from([0, 1, 2, 3, 255, 254]))).toThrow(UnsupportedFileError);
-    expect(() => toSource("vuoto", Buffer.alloc(0))).toThrow(UnsupportedFileError);
+  it("testo troppo lungo: errore, mai tagliato", async () => {
+    await expect(toSource("piano.pdf", Buffer.from("Squat 5x5\n".repeat(30_000)))).rejects.toThrow(/troppo lungo/);
+  });
+
+  it("rifiuta xls vecchi e file binari", async () => {
+    await expect(toSource("a.xls", Buffer.from([0xd0, 0xcf, 0x11, 0xe0, 1, 2]))).rejects.toThrow(/xlsx/);
+    await expect(toSource("a.bin", Buffer.from([0, 1, 2, 3, 255, 254]))).rejects.toThrow(UnsupportedFileError);
+    await expect(toSource("vuoto", Buffer.alloc(0))).rejects.toThrow(UnsupportedFileError);
   });
 });

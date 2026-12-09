@@ -39,7 +39,9 @@ export function UploadStep({ onSubmit, error }: { onSubmit: (files: File[]) => v
 
   const total = files.reduce((sum, f) => sum + f.size, 0);
   const tooBig = total > MAX_TOTAL_BYTES;
-  const message = tooBig ? "File troppo grandi: al massimo 4 MB in tutto. Carica meno pagine o delle foto." : (localError ?? error);
+  const message = tooBig
+    ? "File troppo grandi da inviare (al massimo 4 MB in tutto). Se è un PDF scansionato, carica solo alcune pagine o le foto."
+    : (localError ?? error);
 
   return (
     <div className="space-y-4">
