@@ -8,6 +8,8 @@ export const RUN_HOME = "/fitness?tab=corsa";
 export const RUN_PLAN_PATH = "/run/plan";
 /** Il piano di allenamento attivo, completo */
 export const PLAN_PATH = "/plan";
+/** La preparazione affiancata al piano (Hyrox): sezione a parte di Piano */
+export const PREP_PATH = "/plan/hyrox";
 
 /** Secondo passo del benvenuto: proposta dell'obiettivo settimanale */
 export const WELCOME_GOAL_PATH = "/welcome/obiettivo";

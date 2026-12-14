@@ -3,6 +3,9 @@ import type { PlanDefinition } from "./plans/types";
 import type { ProgramInput } from "./program-schema";
 import { createProgram, updateProgram } from "./program-writer";
 import { multifrequenza4x } from "./plans/multifrequenza-4x";
+import { hyrox12w } from "./plans/hyrox-12w";
+import { activatePrep } from "./prep-program";
+import type { PrepKind } from "./prep";
 
 /**
  * Schede da caricare e attivare al deploy, una sola volta per chiave.
@@ -11,11 +14,14 @@ import { multifrequenza4x } from "./plans/multifrequenza-4x";
  * Dopo l'applicazione è un piano come gli altri: si può modificare, disattivare
  * o sostituire dall'app e i deploy successivi non la ripristinano.
  * Per caricare una nuova versione basta cambiare la chiave.
+ * Con `prep` la scheda diventa una preparazione (sezione a parte, avanzamento
+ * proprio) e il piano attivo resta quello che è.
  */
 interface PlanProvision {
   key: string;
   ownerEmail: string;
   plan: PlanDefinition;
+  prep?: PrepKind;
 }
 
 const provisions: PlanProvision[] = [
@@ -23,6 +29,12 @@ const provisions: PlanProvision[] = [
     key: "plan:multifrequenza-4x:v3",
     ownerEmail: "lorenzo.rigo.vr02@gmail.com",
     plan: multifrequenza4x,
+  },
+  {
+    key: "plan:hyrox-12w:v1",
+    ownerEmail: "lorenzo.rigo.vr02@gmail.com",
+    plan: hyrox12w,
+    prep: "hyrox",
   },
 ];
 
@@ -58,6 +70,8 @@ function toProgramInput(plan: PlanDefinition, ids: Map<string, string>, dayIds: 
       id: dayIds[dayIndex],
       name: day.name,
       workoutType: day.workoutType,
+      // null: un giorno senza corsa la toglie anche se la versione precedente l'aveva
+      run: day.run ?? null,
       exercises: day.exercises.map(({ name, ...fields }) => ({ exerciseId: ids.get(name)!, ...fields })),
     })),
   };
@@ -76,7 +90,7 @@ async function activate(tx: Tx, ownerId: string, programId: string) {
 
 async function applyProvision(
   client: PrismaClient,
-  { key, ownerEmail, plan }: PlanProvision
+  { key, ownerEmail, plan, prep }: PlanProvision
 ): Promise<ProvisionResult> {
   const done = await client.dataProvision.findUnique({ where: { key } });
   if (done) return "already-applied";
@@ -108,7 +122,8 @@ async function applyProvision(
       programId = (await createProgram(tx, owner.id, toProgramInput(plan, ids))).id;
     }
 
-    await activate(tx, owner.id, programId);
+    if (prep) await activatePrep(tx, owner.id, prep, programId);
+    else await activate(tx, owner.id, programId);
     await tx.dataProvision.create({ data: { key } });
     return existing ? "updated" : "created";
   }, { timeout: 30_000 });

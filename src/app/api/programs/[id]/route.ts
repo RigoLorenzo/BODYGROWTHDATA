@@ -21,6 +21,7 @@ export async function GET(_req: Request, { params }: Params) {
         include: { exercises: { orderBy: { orderIndex: "asc" } } },
       },
       activations: { where: { userId: session.user.id }, select: { currentDay: true } },
+      preps: { where: { userId: session.user.id }, select: { kind: true } },
     },
   });
 
@@ -34,11 +35,12 @@ export async function GET(_req: Request, { params }: Params) {
   });
   const exerciseMap = new Map(exercises.map((e) => [e.id, e]));
   const lastRuns = await lastRunsByDay(session.user.id, program.days);
-  const { activations, ...rest } = program;
+  const { activations, preps, ...rest } = program;
 
   return NextResponse.json({
     ...rest,
     isActive: activations.length > 0,
+    prepKind: preps[0]?.kind ?? null,
     days: program.days.map((day) => ({
       ...day,
       lastRun: lastRuns.get(day.id) ?? null,

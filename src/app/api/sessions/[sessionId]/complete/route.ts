@@ -4,7 +4,7 @@ import { Prisma } from "@prisma/client";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { finalizeSession } from "@/lib/session-manager";
-import { advanceActiveProgram } from "@/lib/program-progress";
+import { advancePlans } from "@/lib/program-progress";
 import { cleanNote } from "@/lib/exercise-notes";
 import { syncSessionRun } from "@/lib/run/session-sync";
 
@@ -137,7 +137,7 @@ export async function POST(req: Request, { params }: Params) {
 
     // Il piano avanza solo a allenamento completato (e una volta sola)
     if (wasActive && owned.programDayId) {
-      await advanceActiveProgram(session.user.id, owned.programDayId);
+      await advancePlans(session.user.id, owned.programDayId);
     }
 
     const fullWorkout = await prisma.workoutSession.findUnique({

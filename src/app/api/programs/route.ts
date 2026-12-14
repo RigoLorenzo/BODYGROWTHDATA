@@ -9,8 +9,9 @@ export async function GET() {
   const session = await auth().catch(() => null);
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
+  // Le preparazioni (Hyrox) hanno la loro sezione, non stanno tra i piani
   const programs = await prisma.program.findMany({
-    where: { creatorId: session.user.id },
+    where: { creatorId: session.user.id, preps: { none: {} } },
     include: {
       days: { orderBy: { dayIndex: "asc" } },
       activations: { where: { userId: session.user.id }, take: 1 },

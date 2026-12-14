@@ -161,6 +161,31 @@ export interface ActiveProgramResponse {
   todayDay: PlanDay | null;
 }
 
+/** Giorno di una preparazione: come un giorno del piano, con la data in cui è stato fatto */
+export interface PrepDay extends PlanDay {
+  exercises: (PlanExercise & { id: string; orderIndex: number; rpe: number | null; restSeconds: number })[];
+  /** Data locale "yyyy-MM-dd" della prima seduta completata; null se ancora da fare */
+  doneOn: string | null;
+}
+
+/** Risposta di GET /api/prep/[kind] */
+export interface PrepResponse {
+  kind: string;
+  programId: string;
+  currentDay: number;
+  startedAt: string;
+  /** "yyyy-MM-dd" */
+  raceDate: string | null;
+  /** Oggi, data locale "yyyy-MM-dd" */
+  today: string;
+  program: { name: string; description: string | null; frequency: number; durationWeeks: number };
+  nextDayIndex: number | null;
+  week: number;
+  completed: boolean;
+  phase: { name: string; deload: boolean } | null;
+  days: PrepDay[];
+}
+
 /** Allenamento ancora aperto sul server (GET /api/sessions/active) */
 export interface ServerActiveSession {
   id: string;
@@ -226,6 +251,8 @@ export interface ProgramDetail {
   durationWeeks: number;
   splitType: string;
   isActive: boolean;
+  /** Tipo di preparazione (es. "hyrox") se il piano è usato come tale */
+  prepKind?: string | null;
   /** Link pubblico di sola lettura, se condiviso */
   shareToken?: string | null;
   days: (Omit<PlanDay, "exercises"> & { exercises: ProgramDetailExercise[] })[];

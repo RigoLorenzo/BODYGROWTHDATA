@@ -1,5 +1,6 @@
 import { prisma } from "./prisma";
 import { nextCurrentDay } from "./plan-cycle";
+import { advancePrepPrograms } from "./prep-program";
 
 /**
  * Dopo aver completato un giorno del piano attivo, il prossimo consigliato è
@@ -20,4 +21,13 @@ export async function advanceActiveProgram(userId: string, programDayId: string)
     where: { userId },
     data: { currentDay: nextCurrentDay(active.currentDay, days.length, index) },
   });
+}
+
+/**
+ * Giorno completato: avanza il piano a cui appartiene, che sia il piano
+ * attivo o una preparazione (Hyrox). Ogni seduta fa avanzare solo il suo.
+ */
+export async function advancePlans(userId: string, programDayId: string) {
+  if (await advancePrepPrograms(userId, programDayId)) return;
+  await advanceActiveProgram(userId, programDayId);
 }

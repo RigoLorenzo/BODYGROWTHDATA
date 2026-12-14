@@ -37,7 +37,8 @@ export const programInputSchema = z.object({
   frequency: z.number().int().min(1).max(7).default(3),
   durationWeeks: z.number().int().min(1).max(52).default(8),
   splitType: z.enum(SPLIT_TYPES).default("CUSTOM"),
-  days: z.array(programDaySchema).max(14).default([]),
+  // Fino a 42 giorni: le preparazioni periodizzate (es. 12 settimane × 3) hanno ogni giorno diverso
+  days: z.array(programDaySchema).max(42).default([]),
 });
 
 export type ProgramInput = z.infer<typeof programInputSchema>;

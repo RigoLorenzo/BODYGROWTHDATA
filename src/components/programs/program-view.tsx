@@ -2,17 +2,16 @@
 
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronLeft, Pencil, Play, Zap } from "lucide-react";
-import { RunWorkoutCard } from "@/components/run-plan/run-workout-card";
+import { ChevronLeft, Pencil, Zap } from "lucide-react";
 import { PlanActions } from "./plan-actions";
-import { parseRunWorkout } from "@/lib/run-workout";
+import { ProgramDayCard } from "./program-day-card";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/hooks/use-toast";
 import { useStartPlanDay } from "@/hooks/use-active-program";
 import { getMuscleColor, getMuscleLabel } from "@/lib/utils";
-import { plannedMuscleVolume, splitDayName } from "@/lib/plan-format";
-import { formatPlanTarget, trackingOf } from "@/lib/tracking";
+import { plannedMuscleVolume } from "@/lib/plan-format";
+import { PREP_PATH } from "@/lib/routes";
 import type { ProgramDetail } from "@/types";
 
 const SPLIT_LABELS: Record<string, string> = {
@@ -23,8 +22,6 @@ const SPLIT_LABELS: Record<string, string> = {
   ARNOLD: "Arnold",
   CUSTOM: "Personalizzato",
 };
-
-const formatRest = (s: number) => (s >= 60 ? `${Math.floor(s / 60)}'${s % 60 ? `${s % 60}"` : ""}` : `${s}"`);
 
 const fmtSets = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1).replace(".", ","));
 
@@ -153,11 +150,11 @@ export function ProgramView({
           ) : (
             <div className="flex items-center gap-2">
               <Link
-                href="/programs"
-                aria-label="Tutti i piani"
+                href={program.prepKind ? PREP_PATH : "/programs"}
+                aria-label={program.prepKind ? "Preparazione" : "Tutti i piani"}
                 className="-ml-2 flex h-10 items-center gap-1 rounded-full pr-3 pl-1 text-sm text-muted-foreground active:bg-muted"
               >
-                <ChevronLeft className="h-5 w-5" /> Piani
+                <ChevronLeft className="h-5 w-5" /> {program.prepKind ? "Preparazione" : "Piani"}
               </Link>
               {program.isActive && (
                 <span className="rounded-full bg-brand/20 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-brand-strong">
@@ -189,7 +186,7 @@ export function ProgramView({
               <Pencil className="mr-2 h-4 w-4" /> Modifica piano
             </Link>
           </Button>
-          {!program.isActive && (
+          {!program.isActive && !program.prepKind && (
             <Button
               variant="outline"
               className="h-12 flex-1"
@@ -204,75 +201,16 @@ export function ProgramView({
 
       <WeeklyVolume program={program} />
 
-      {program.days.map((day, index) => {
-        const { code, title } = splitDayName(day.name, index);
-        const totalSets = day.exercises.reduce((sum, ex) => sum + ex.sets, 0);
-        const hasRun = parseRunWorkout(day.run) != null;
-        return (
-          <section key={day.id} className="overflow-hidden rounded-3xl border border-border/60 bg-card">
-            <div className="flex items-end gap-3 p-5 pb-3">
-              <span className="font-display text-5xl font-extrabold uppercase leading-[0.8]">{code}</span>
-              <div className="min-w-0">
-                {index === nextDayIndex && (
-                  <span className="mb-1 inline-block rounded-full bg-brand/20 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-brand-strong">
-                    Prossimo
-                  </span>
-                )}
-                <p className="font-display text-lg font-bold uppercase leading-tight">{title}</p>
-                <p className="text-xs text-muted-foreground">
-                  {day.exercises.length > 0 || !hasRun ? `${day.exercises.length} esercizi · ${totalSets} serie` : "Corsa"}
-                </p>
-              </div>
-            </div>
-
-            <RunWorkoutCard run={day.run} lastRun={day.lastRun} />
-
-            {(day.exercises.length > 0 || !hasRun) && (
-            <ol className="border-t border-border/50">
-              {day.exercises.map((ex, i) => (
-                <li key={ex.id} className="flex gap-3 border-b border-border/40 px-5 py-3 last:border-0">
-                  <span className="pt-0.5 font-display text-sm font-bold tabular-nums text-muted-foreground">
-                    {String(i + 1).padStart(2, "0")}
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-sm font-medium leading-tight">{ex.exercise?.nameIt ?? ex.exercise?.name}</p>
-                    {ex.exercise?.nameIt && (
-                      <p className="text-xs leading-tight text-muted-foreground">{ex.exercise.name}</p>
-                    )}
-                    {ex.notes && <p className="mt-1 text-xs text-primary/80">{ex.notes}</p>}
-                  </div>
-                  <div className="shrink-0 text-right">
-                    <p className="font-display text-lg font-bold leading-tight tabular-nums">
-                      {formatPlanTarget(trackingOf(ex.exercise?.trackingType), ex)}
-                    </p>
-                    <p className="text-[11px] tabular-nums text-muted-foreground">
-                      rec. {formatRest(ex.restSeconds)}
-                      {ex.rpe ? ` · RPE ${ex.rpe}` : ""}
-                    </p>
-                  </div>
-                </li>
-              ))}
-              {day.exercises.length === 0 && (
-                <li className="px-5 py-4 text-sm text-muted-foreground">Nessun esercizio: aggiungili da Modifica.</li>
-              )}
-            </ol>
-            )}
-
-            {day.exercises.length > 0 && (
-              <div className="p-3">
-                <Button
-                  variant="outline"
-                  className="h-11 w-full"
-                  onClick={() => startDay(day)}
-                  disabled={starting}
-                >
-                  <Play className="mr-2 h-4 w-4" /> Allena {code}
-                </Button>
-              </div>
-            )}
-          </section>
-        );
-      })}
+      {program.days.map((day, index) => (
+        <ProgramDayCard
+          key={day.id}
+          day={day}
+          index={index}
+          isNext={index === nextDayIndex}
+          onStart={() => startDay(day)}
+          starting={starting}
+        />
+      ))}
     </div>
   );
 }
