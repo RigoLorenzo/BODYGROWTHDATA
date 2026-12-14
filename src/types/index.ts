@@ -178,6 +178,10 @@ export interface PrepResponse {
   raceDate: string | null;
   /** Oggi, data locale "yyyy-MM-dd" */
   today: string;
+  /** Oggi come giorno della settimana ISO (1 lunedì … 7 domenica) */
+  todayWeekday: number;
+  /** Giorno previsto per ogni seduta della settimana tipo; vuoto = senza giorni fissi */
+  weekdays: number[];
   program: { name: string; description: string | null; frequency: number; durationWeeks: number };
   nextDayIndex: number | null;
   week: number;

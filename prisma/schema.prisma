@@ -610,6 +610,9 @@ model PrepProgram {
   startedAt  DateTime  @default(now())
   /// Data della gara (data locale, mezzanotte UTC)
   raceDate   DateTime? @db.Date
+  /// Giorno della settimana previsto per ogni seduta della settimana tipo
+  /// (ISO: 1 lunedì … 7 domenica), es. [2, 4, 7]; vuoto = senza giorni fissi
+  weekdays   Int[]     @default([])
   createdAt  DateTime  @default(now())
   updatedAt  DateTime  @updatedAt
 

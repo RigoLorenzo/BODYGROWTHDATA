@@ -20,7 +20,7 @@ import {
 import { toast } from "@/hooks/use-toast";
 import { usePrep, usePrepAction } from "@/hooks/use-prep";
 import { useStartPlanDay } from "@/hooks/use-active-program";
-import { daysToRace } from "@/lib/prep";
+import { WEEKDAY_LABELS, daysToRace } from "@/lib/prep";
 import { PLAN_PATH } from "@/lib/routes";
 import { ProgramDayCard } from "@/components/programs/program-day-card";
 import { PlanSectionTabs } from "./plan-section-tabs";
@@ -36,6 +36,15 @@ function DoneBadge({ on }: { on: string }) {
   return (
     <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
       <Check className="h-3 w-3" aria-hidden /> Fatto {shortDate(on)}
+    </span>
+  );
+}
+
+function WeekdayBadge({ weekday }: { weekday?: number }) {
+  if (!weekday) return null;
+  return (
+    <span className="inline-block rounded-full bg-muted px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+      {WEEKDAY_LABELS[weekday]}
     </span>
   );
 }
@@ -200,7 +209,7 @@ export function HyroxView() {
       isNext={day.dayIndex === prep?.nextDayIndex}
       onStart={() => startDay(day)}
       starting={starting}
-      badge={day.doneOn ? <DoneBadge on={day.doneOn} /> : undefined}
+      badge={day.doneOn ? <DoneBadge on={day.doneOn} /> : <WeekdayBadge weekday={prep?.weekdays[day.dayIndex % perWeek]} />}
     />
   );
 

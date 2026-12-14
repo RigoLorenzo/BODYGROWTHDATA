@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { daysToRace, hyroxPhase, isPrepKind, nextPrepDay, prepGymSessionsPerWeek, prepProgress } from "../prep";
+import { daysToRace, hyroxPhase, isPrepKind, isoWeekday, nextPrepDay, prepGymSessionsPerWeek, prepProgress, prepSchedule } from "../prep";
 
 describe("prepProgress", () => {
   it("parte dalla settimana 1 con il primo giorno", () => {
@@ -66,4 +66,27 @@ describe("prepGymSessionsPerWeek", () => {
 it("riconosce i tipi di preparazione", () => {
   expect(isPrepKind("hyrox")).toBe(true);
   expect(isPrepKind("marathon")).toBe(false);
+});
+
+describe("isoWeekday", () => {
+  it("lunedì 1, domenica 7", () => {
+    expect(isoWeekday("2026-12-14")).toBe(1);
+    expect(isoWeekday("2026-12-20")).toBe(7);
+  });
+});
+
+describe("prepSchedule", () => {
+  const weekdays = [2, 4, 7];
+  it("H1 il martedì è di oggi", () => {
+    expect(prepSchedule(0, 3, weekdays, 2)).toEqual({ status: "today", weekday: 2 });
+  });
+  it("H1 non fatta martedì, di mercoledì è da recuperare", () => {
+    expect(prepSchedule(0, 3, weekdays, 3)).toEqual({ status: "overdue", weekday: 2 });
+  });
+  it("H3 della settimana 2 è prevista domenica", () => {
+    expect(prepSchedule(5, 3, weekdays, 5)).toEqual({ status: "upcoming", weekday: 7 });
+  });
+  it("senza giorni fissi non c'è programma", () => {
+    expect(prepSchedule(0, 3, [], 2)).toEqual({ status: "unscheduled", weekday: null });
+  });
 });

@@ -1,6 +1,6 @@
 import { prisma } from "./prisma";
 import { lastRunsByDay } from "./run-plan-results";
-import { hyroxPhase, prepProgress, type PrepKind } from "./prep";
+import { hyroxPhase, isoWeekday, prepProgress, type PrepKind } from "./prep";
 import { localDayKey } from "./coach/data/periods";
 import type { PrepResponse } from "@/types";
 
@@ -40,6 +40,7 @@ export async function prepView(userId: string, kind: PrepKind): Promise<PrepResp
   for (const s of sessions) if (s.programDayId && !doneOn.has(s.programDayId)) doneOn.set(s.programDayId, localDayKey(s.startedAt));
 
   const progress = prepProgress(prep.currentDay, program.days.length, program.frequency, program.durationWeeks);
+  const today = localDayKey(new Date());
 
   return {
     kind,
@@ -47,7 +48,9 @@ export async function prepView(userId: string, kind: PrepKind): Promise<PrepResp
     currentDay: prep.currentDay,
     startedAt: prep.startedAt.toISOString(),
     raceDate: prep.raceDate ? prep.raceDate.toISOString().slice(0, 10) : null,
-    today: localDayKey(new Date()),
+    today,
+    todayWeekday: isoWeekday(today),
+    weekdays: prep.weekdays,
     program: {
       name: program.name,
       description: program.description,
