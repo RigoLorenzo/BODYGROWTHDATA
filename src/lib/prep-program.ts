@@ -56,14 +56,21 @@ export async function nextPrepRunDay(userId: string, startedAt: Date) {
   return null;
 }
 
-/** Attiva (o sostituisce) la preparazione di un tipo, ripartendo dal primo giorno */
-export async function activatePrep(client: Client, userId: string, kind: PrepKind, programId: string) {
-  const current = await client.prepProgram.findUnique({ where: { userId_kind: { userId, kind } } });
-  if (current?.programId === programId) return current;
+/**
+ * Attiva (o sostituisce) la preparazione di un tipo, ripartendo dal primo
+ * giorno. Se è già quella attiva il progresso resta, cambiano solo i giorni
+ * della settimana (quando indicati).
+ */
+export async function activatePrep(client: Client, userId: string, kind: PrepKind, programId: string, weekdays?: number[]) {
+  const where = { userId_kind: { userId, kind } };
+  const current = await client.prepProgram.findUnique({ where });
+  if (current?.programId === programId) {
+    return weekdays ? client.prepProgram.update({ where, data: { weekdays } }) : current;
+  }
   return client.prepProgram.upsert({
-    where: { userId_kind: { userId, kind } },
-    update: { programId, currentDay: 0, startedAt: new Date() },
-    create: { userId, kind, programId },
+    where,
+    update: { programId, currentDay: 0, startedAt: new Date(), ...(weekdays ? { weekdays } : {}) },
+    create: { userId, kind, programId, weekdays: weekdays ?? [] },
   });
 }
 

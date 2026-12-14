@@ -71,3 +71,34 @@ export function prepGymSessionsPerWeek(
   const withExercises = days.filter((d) => d.exercises.length > 0).length;
   return Math.round((frequency * withExercises) / days.length);
 }
+
+export const WEEKDAY_LABELS = ["", "Lunedì", "Martedì", "Mercoledì", "Giovedì", "Venerdì", "Sabato", "Domenica"] as const;
+
+/** Giorno della settimana ISO (1 lunedì … 7 domenica) di una data "yyyy-MM-dd" */
+export function isoWeekday(day: string): number {
+  const [y, m, d] = day.split("-").map(Number);
+  const js = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+  return js === 0 ? 7 : js;
+}
+
+export type PrepSchedule =
+  /** Prevista oggi */
+  | { status: "today"; weekday: number }
+  /** Prevista in un giorno già passato della settimana: da recuperare */
+  | { status: "overdue"; weekday: number }
+  /** Prevista più avanti nella settimana */
+  | { status: "upcoming"; weekday: number }
+  /** Nessun giorno fisso */
+  | { status: "unscheduled"; weekday: null };
+
+/**
+ * Quando è prevista la prossima seduta della preparazione, rispetto a oggi.
+ * `weekdays` dà il giorno di ogni seduta della settimana tipo (H1 martedì,
+ * H2 giovedì, H3 domenica): la posizione nella settimana è nextDayIndex % frequenza.
+ */
+export function prepSchedule(nextDayIndex: number, perWeek: number, weekdays: number[], todayWeekday: number): PrepSchedule {
+  const weekday = weekdays[nextDayIndex % Math.max(1, perWeek)];
+  if (!weekday) return { status: "unscheduled", weekday: null };
+  if (weekday === todayWeekday) return { status: "today", weekday };
+  return { status: weekday < todayWeekday ? "overdue" : "upcoming", weekday };
+}

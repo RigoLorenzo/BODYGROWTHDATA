@@ -3,7 +3,7 @@ import type { PlanDefinition } from "./plans/types";
 import type { ProgramInput } from "./program-schema";
 import { createProgram, updateProgram } from "./program-writer";
 import { multifrequenza4x } from "./plans/multifrequenza-4x";
-import { hyrox12w } from "./plans/hyrox-12w";
+import { HYROX_WEEKDAYS, hyrox12w } from "./plans/hyrox-12w";
 import { activatePrep } from "./prep-program";
 import type { PrepKind } from "./prep";
 
@@ -21,7 +21,7 @@ interface PlanProvision {
   key: string;
   ownerEmail: string;
   plan: PlanDefinition;
-  prep?: PrepKind;
+  prep?: { kind: PrepKind; weekdays: number[] };
 }
 
 const provisions: PlanProvision[] = [
@@ -31,10 +31,11 @@ const provisions: PlanProvision[] = [
     plan: multifrequenza4x,
   },
   {
-    key: "plan:hyrox-12w:v1",
+    // v2: giorni della settimana (H1 martedì, H2 giovedì, H3 domenica), progresso invariato
+    key: "plan:hyrox-12w:v2",
     ownerEmail: "lorenzo.rigo.vr02@gmail.com",
     plan: hyrox12w,
-    prep: "hyrox",
+    prep: { kind: "hyrox", weekdays: HYROX_WEEKDAYS },
   },
 ];
 
@@ -122,7 +123,7 @@ async function applyProvision(
       programId = (await createProgram(tx, owner.id, toProgramInput(plan, ids))).id;
     }
 
-    if (prep) await activatePrep(tx, owner.id, prep, programId);
+    if (prep) await activatePrep(tx, owner.id, prep.kind, programId, prep.weekdays);
     else await activate(tx, owner.id, programId);
     await tx.dataProvision.create({ data: { key } });
     return existing ? "updated" : "created";

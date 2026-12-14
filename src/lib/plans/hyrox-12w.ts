@@ -279,6 +279,8 @@ const week = (index: number): PlanDay[] => {
 
 export const HYROX_WEEKS = 12;
 export const HYROX_SESSIONS_PER_WEEK = 3;
+/** Giorni liberi dalla palestra: H1 martedì, H2 giovedì, H3 domenica (ISO) */
+export const HYROX_WEEKDAYS = [2, 4, 7];
 
 export const hyrox12w: PlanDefinition = {
   name: "Preparazione Hyrox — 12 settimane",
