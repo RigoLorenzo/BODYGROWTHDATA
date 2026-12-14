@@ -97,8 +97,11 @@ export async function POST(req: Request) {
 
   const program = await prisma.program.findFirst({
     where: { id: programId, creatorId: session.user.id },
+    include: { preps: { select: { id: true } } },
   });
   if (!program) return NextResponse.json({ error: "Program not found" }, { status: 404 });
+  // Una preparazione (Hyrox) resta nella sua sezione: non diventa il piano attivo
+  if (program.preps.length > 0) return NextResponse.json({ error: "È una preparazione" }, { status: 409 });
 
   const active = await prisma.activeProgram.upsert({
     where: { userId: session.user.id },

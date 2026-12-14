@@ -6,11 +6,13 @@ import { PLAN_IMPORT_PATH } from "@/lib/routes";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useActiveProgram } from "@/hooks/use-active-program";
 import { ProgramView } from "./program-view";
+import { PlanSectionTabs } from "@/components/prep/plan-section-tabs";
 
 /** Senza piano attivo: sceglierne uno o crearne uno nuovo */
 function NoActivePlan() {
   return (
     <div className="container mx-auto max-w-xl space-y-6 px-4 pb-6 pt-3">
+      <PlanSectionTabs current="gym" />
       <h1 className="font-display text-3xl font-bold uppercase tracking-wide">Piano</h1>
       <div className="rounded-3xl bg-muted/60 p-6 text-center">
         <CalendarDays className="mx-auto h-8 w-8 text-muted-foreground" aria-hidden />
@@ -53,11 +55,16 @@ export function PlanView() {
 
   const total = active.program.durationWeeks;
   return (
-    <ProgramView
-      id={active.programId}
-      variant="plan"
-      weekLabel={`Piano · Settimana ${Math.min(active.weekProgress, total)} di ${total}`}
-      nextDayIndex={active.suggestedDayIndex ?? undefined}
-    />
+    <>
+      <div className="container mx-auto max-w-2xl px-4 pt-4 empty:hidden">
+        <PlanSectionTabs current="gym" />
+      </div>
+      <ProgramView
+        id={active.programId}
+        variant="plan"
+        weekLabel={`Piano · Settimana ${Math.min(active.weekProgress, total)} di ${total}`}
+        nextDayIndex={active.suggestedDayIndex ?? undefined}
+      />
+    </>
   );
 }

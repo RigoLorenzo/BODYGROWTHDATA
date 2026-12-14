@@ -171,13 +171,17 @@ export async function saveRun(
     });
   });
 
-  // Corsa nuova: può essere il giorno di corsa previsto dal piano
+  // Corsa nuova: può essere il giorno di corsa previsto dal piano. Non quella
+  // ricavata da una seduta in palestra: il giorno lo conta già la seduta, e
+  // segnarla su un giorno di corsa lo farebbe saltare.
   if (!existing) {
     await matchPlannedRun(userId, run).catch((error) => console.error("planned run match", error));
-    const dayId = await linkRunToPlan(userId, run).catch((error) => {
-      console.error("run plan link", error);
-      return null;
-    });
+    const dayId = opts.parentSessionId
+      ? null
+      : await linkRunToPlan(userId, run).catch((error) => {
+          console.error("run plan link", error);
+          return null;
+        });
     if (SYNCED_SOURCES.has(input.source)) await notifyRun(userId, run, dayId);
   }
   if (opts.updateStreak !== false) await updateUserStreak(userId);

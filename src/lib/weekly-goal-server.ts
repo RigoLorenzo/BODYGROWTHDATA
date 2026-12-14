@@ -1,6 +1,7 @@
 import { prisma } from "./prisma";
 import { localMidnight, weekKey } from "./coach/data/periods";
 import { isTrainingStyle } from "./training-style";
+import { prepGymSessionsPerWeek } from "./prep";
 import {
   goalsFor,
   hasGoals,
@@ -35,12 +36,16 @@ function weekStart(key: string): Date {
 export async function weeklyGoalHistory(userId: string, now: Date = new Date()) {
   const currentWeek = weekKey(now);
   const from = weekStart(shiftWeek(currentWeek, -(HISTORY_WEEKS - 1)));
-  const [user, active, sessions, runs] = await Promise.all([
+  const [user, active, preps, sessions, runs] = await Promise.all([
     prisma.user.findUnique({
       where: { id: userId },
       select: { trainingStyle: true, profile: { select: { weeklySessionsGoal: true, weeklyRunKmGoal: true } } },
     }),
     prisma.activeProgram.findUnique({ where: { userId }, select: { program: { select: { frequency: true } } } }),
+    prisma.prepProgram.findMany({
+      where: { userId },
+      select: { program: { select: { frequency: true, days: { select: { exercises: { select: { id: true } } } } } } },
+    }),
     prisma.workoutSession.findMany({
       where: { userId, status: "COMPLETED", startedAt: { gte: from }, workoutType: { not: "CARDIO" } },
       select: { startedAt: true },
@@ -67,7 +72,10 @@ export async function weeklyGoalHistory(userId: string, now: Date = new Date()) 
   }
 
   const style = isTrainingStyle(user?.trainingStyle) ? user.trainingStyle : null;
-  const planFrequency = active?.program.frequency ?? null;
+  // Le sedute in palestra delle preparazioni (Hyrox) si sommano a quelle del
+  // piano: con un doppio allenamento contano tutte e due
+  const prepSessions = preps.reduce((sum, p) => sum + prepGymSessionsPerWeek(p.program.days, p.program.frequency), 0);
+  const planFrequency = active || prepSessions ? (active?.program.frequency ?? 0) + prepSessions : null;
   const goals = goalsFor(style, user?.profile ?? null, planFrequency);
   return { style, planFrequency, goals, profile: user?.profile ?? null, history: Array.from(weeks.values()) };
 }
