@@ -52,7 +52,7 @@ export function PrivacyPolicy({ controller }: { controller: Controller }) {
           items={[
             <>
               <strong>Account</strong>: nome, email, password (salvata solo in forma cifrata) oppure l&apos;accesso con
-              Google o GitHub.
+              Google o Apple.
             </>,
             <>
               <strong>Allenamento</strong>: sedute, esercizi, serie, carichi, piani, record, obiettivi, misure corporee
@@ -141,7 +141,7 @@ export function PrivacyPolicy({ controller }: { controller: Controller }) {
           ]}
         />
         <p>
-          Se colleghi <strong>Garmin, Mi Fitness o Strava</strong>, o accedi con <strong>Google o GitHub</strong>, quei
+          Se colleghi <strong>Garmin, Mi Fitness o Strava</strong>, o accedi con <strong>Google o Apple</strong>, quei
           servizi trattano i dati secondo le loro informative: noi riceviamo solo ciò che autorizzi.
         </p>
         <p>
