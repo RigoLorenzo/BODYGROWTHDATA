@@ -15,5 +15,7 @@ export const KIND_STYLE: Record<ActivityItem["kind"], { icon: LucideIcon; label:
 export function activityMetric(item: ActivityItem): string {
   if (item.kind !== "gym" && item.distance > 0) return `${formatKm(item.distance)} km`;
   if (item.kind === "gym" && item.volume > 0) return formatVolume(item.volume);
+  // Seduta con corsa senza carichi (es. Hyrox): i km corsi
+  if (item.kind === "gym" && (item.runDistance ?? 0) > 0) return `${formatKm(item.runDistance!)} km`;
   return formatHours(item.duration);
 }

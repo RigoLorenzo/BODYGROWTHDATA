@@ -4,9 +4,11 @@ import {
   addMonths,
   addWeeks,
   addYears,
+  differenceInCalendarDays,
   differenceInCalendarWeeks,
   format,
   getDay,
+  startOfDay,
   startOfMonth,
   startOfWeek,
   startOfYear,
@@ -87,15 +89,17 @@ export function totals(items: ActivityItem[]): Totals {
   };
 }
 
-export type Period = "week" | "month" | "year" | "all";
+export type Period = "day" | "week" | "month" | "year" | "all";
 
-/** Inizio del periodo (settimana, mese, anno) che contiene `date` */
+/** Inizio del periodo (giorno, settimana, mese, anno) che contiene `date` */
 export function periodStart(period: Exclude<Period, "all">, date: Date): Date {
+  if (period === "day") return startOfDay(date);
   return period === "week" ? startOfWeek(date, WEEK) : period === "month" ? startOfMonth(date) : startOfYear(date);
 }
 
 /** Lo stesso giorno spostato di `delta` periodi */
 export function shiftPeriod(period: Exclude<Period, "all">, date: Date, delta: number): Date {
+  if (period === "day") return addDays(date, delta);
   return period === "week" ? addWeeks(date, delta) : period === "month" ? addMonths(date, delta) : addYears(date, delta);
 }
 
@@ -146,9 +150,18 @@ export function periodTotals(items: ActivityItem[], period: Period, now: Date, a
   return { current, previous, window };
 }
 
-/** "27 ott – 2 nov 2026", "ottobre 2026", "2026", "Da sempre" */
-export function periodLabel(period: Period, anchor: Date): string {
+/** "Oggi", "Ieri", "lunedì 14 dic 2026" */
+export function dayLabel(day: Date, now: Date = new Date()): string {
+  const diff = differenceInCalendarDays(now, day);
+  if (diff === 0) return "Oggi";
+  if (diff === 1) return "Ieri";
+  return format(day, day.getFullYear() === now.getFullYear() ? "EEEE d MMM" : "EEE d MMM yyyy", { locale: it });
+}
+
+/** "Oggi", "27 ott – 2 nov 2026", "ottobre 2026", "2026", "Da sempre" */
+export function periodLabel(period: Period, anchor: Date, now: Date = new Date()): string {
   if (period === "all") return "Da sempre";
+  if (period === "day") return dayLabel(anchor, now);
   const from = periodStart(period, anchor);
   if (period === "month") return format(from, "MMMM yyyy", { locale: it });
   if (period === "year") return format(from, "yyyy");
@@ -333,7 +346,8 @@ export function periodSeries(
   anchor: Date,
   now: Date
 ): { unit: SeriesUnit; buckets: Bucket[] } {
-  if (period === "week") {
+  // Un giorno: la sua settimana, giorno per giorno
+  if (period === "week" || period === "day") {
     const start = periodStart("week", anchor);
     const starts = Array.from({ length: 7 }, (_, i) => addDays(start, i));
     return { unit: "day", buckets: bucketize(items, starts, (s) => addDays(s, 1)) };

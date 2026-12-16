@@ -9,7 +9,9 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { cn } from "@/lib/utils";
 import { periodStart, periodWindow, type Period } from "@/lib/insights";
 
-const PERIODS: readonly Period[] = ["week", "month", "year", "all"];
+/** Periodi di base; il Riepilogo aggiunge il singolo giorno */
+export const BASE_PERIODS: readonly Period[] = ["week", "month", "year", "all"];
+export const PERIODS_WITH_DAY: readonly Period[] = ["day", ...BASE_PERIODS];
 const DEFAULT_PERIOD: Period = "month";
 
 /**
@@ -17,14 +19,19 @@ const DEFAULT_PERIOD: Period = "month";
  * un allenamento e tornando indietro resta il mese che stavi guardando.
  * Senza parametri: il mese in corso, uguale in tutte le schede di Fitness.
  */
-export function usePeriodSelection(now: Date, defaultPeriod: Period | null = DEFAULT_PERIOD) {
+export function usePeriodSelection(
+  now: Date,
+  defaultPeriod: Period | null = DEFAULT_PERIOD,
+  /** periodi che la pagina sa mostrare: gli altri (es. il giorno aperto nel Riepilogo) tornano al default */
+  periods: readonly Period[] = BASE_PERIODS
+) {
   const params = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
 
   const requested = params.get("periodo") as Period | null;
   // defaultPeriod null: il periodo resta sempre scritto nell'URL (senza parametro la pagina mostra altro, es. "oggi")
-  const period = requested && PERIODS.includes(requested) ? requested : (defaultPeriod ?? DEFAULT_PERIOD);
+  const period = requested && periods.includes(requested) ? requested : (defaultPeriod ?? DEFAULT_PERIOD);
   const parsed = params.get("del") ? parse(params.get("del")!, "yyyy-MM-dd", now) : null;
   // Mai oltre il periodo in corso
   const anchor = parsed && isValid(parsed) && parsed <= now ? parsed : now;
@@ -214,9 +221,15 @@ export function PeriodPickerDialog({ open, onOpenChange, period, anchor, now, fi
   );
 }
 
-export const PERIOD_OPTIONS = [
+export const PERIOD_OPTIONS: readonly { value: Period; label: string }[] = [
   { value: "week", label: "Settimana" },
   { value: "month", label: "Mese" },
   { value: "year", label: "Anno" },
   { value: "all", label: "Sempre" },
-] as const;
+];
+
+/** Il Riepilogo: anche il singolo giorno */
+export const PERIOD_OPTIONS_WITH_DAY: readonly { value: Period; label: string }[] = [
+  { value: "day", label: "Giorno" },
+  ...PERIOD_OPTIONS,
+];

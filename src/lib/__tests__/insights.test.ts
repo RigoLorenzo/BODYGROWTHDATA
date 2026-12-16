@@ -214,3 +214,27 @@ describe("insights", () => {
     expect(periodConsistency(items, "week", new Date(2026, 9, 7), NOW)).toMatchObject({ active: 3, total: 7 });
   });
 });
+
+describe("periodo giorno", () => {
+  const now = new Date(2026, 11, 16, 9, 0);
+
+  it("va da mezzanotte a mezzanotte e si sposta di un giorno", () => {
+    const span = periodWindow("day", new Date(2026, 11, 15, 21, 0), now);
+    expect(span.from).toEqual(new Date(2026, 11, 15));
+    expect(span.to).toEqual(new Date(2026, 11, 16));
+    expect(span.isCurrent).toBe(false);
+    expect(shiftPeriod("day", new Date(2026, 11, 15), 1)).toEqual(new Date(2026, 11, 16));
+  });
+
+  it("si chiama oggi, ieri o con la data", () => {
+    expect(periodLabel("day", now, now)).toBe("Oggi");
+    expect(periodLabel("day", new Date(2026, 11, 15), now)).toBe("Ieri");
+    expect(periodLabel("day", new Date(2026, 11, 10), now)).toBe("giovedì 10 dic");
+    expect(periodLabel("day", new Date(2025, 11, 10), now)).toBe("mer 10 dic 2025");
+  });
+
+  it("conta solo gli allenamenti di quel giorno", () => {
+    const day = [gym(new Date(2026, 11, 15, 18), 50), run(new Date(2026, 11, 15, 21), 31, 5), gym(new Date(2026, 11, 14, 18), 60)];
+    expect(periodTotals(day, "day", now, new Date(2026, 11, 15)).current).toMatchObject({ sessions: 2, distance: 5000 });
+  });
+});
