@@ -4,6 +4,7 @@ import "./globals.css";
 import { Providers } from "@/components/providers";
 import { Toaster } from "@/components/ui/toaster";
 import { PwaRegister } from "@/components/pwa-register";
+import { InstallPrompt } from "@/components/pwa/install-prompt";
 import { UpdateNotice } from "@/components/update-notice";
 import { Analytics } from "@vercel/analytics/next";
 import { ThemeSync } from "@/components/theme-sync";
@@ -28,6 +29,10 @@ const SITE_NAME = "BodyGrowth";
 const SITE_TITLE = "BodyGrowth — Palestra, corsa e recupero";
 const SITE_DESCRIPTION =
   "Allenamenti in palestra, corsa e recupero: progressi, record e statistiche in un posto solo.";
+// Cambiarla quando cambiano le icone: browser e iOS le tengono in cache per URL
+const ICON_VERSION = "2";
+const withVersion = (path: string) => `${path}?v=${ICON_VERSION}`;
+
 const OG_IMAGE = {
   url: "/og-image.png",
   width: 1200,
@@ -51,7 +56,7 @@ export const metadata: Metadata = {
     capable: true,
     statusBarStyle: "black-translucent",
     title: "BodyGrowth",
-    startupImage: "/apple-touch-icon.png",
+    startupImage: withVersion("/apple-touch-icon.png"),
   },
   openGraph: {
     type: "website",
@@ -69,13 +74,13 @@ export const metadata: Metadata = {
     images: [OG_IMAGE.url],
   },
   icons: {
-    apple: "/apple-touch-icon.png",
-    shortcut: "/favicon.ico",
+    apple: withVersion("/apple-touch-icon.png"),
+    shortcut: withVersion("/favicon.ico"),
     icon: [
-      { url: "/favicon.ico", sizes: "any" },
-      { url: "/favicon-32.png", sizes: "32x32", type: "image/png" },
-      { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
-      { url: "/icon-512.png", sizes: "512x512", type: "image/png" },
+      { url: withVersion("/favicon.ico"), sizes: "any" },
+      { url: withVersion("/favicon-32.png"), sizes: "32x32", type: "image/png" },
+      { url: withVersion("/icon-192.png"), sizes: "192x192", type: "image/png" },
+      { url: withVersion("/icon-512.png"), sizes: "512x512", type: "image/png" },
     ],
   },
 };
@@ -109,6 +114,7 @@ export default function RootLayout({
           {children}
           <Toaster />
           <PwaRegister />
+          <InstallPrompt />
           <UpdateNotice />
           <ThemeSync />
         </Providers>

@@ -1,4 +1,4 @@
-const CACHE = "bodygrowth-v1";
+const CACHE = "bodygrowth-v2";
 
 // Cache only static shell assets on install
 self.addEventListener("install", (event) => {
@@ -51,8 +51,8 @@ self.addEventListener("push", (event) => {
   event.waitUntil(
     self.registration.showNotification(title, {
       body: data.body || "",
-      icon: "/icons/icon-192.png",
-      badge: "/icons/icon-192.png",
+      icon: "/icon-192.png",
+      badge: "/icon-192.png",
       tag: data.tag || "bodygrowth",
       data: { url: typeof data.url === "string" && data.url.startsWith("/") ? data.url : "/dashboard" },
     })
