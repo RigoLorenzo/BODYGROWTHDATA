@@ -36,7 +36,7 @@ function TabContent({ tab, data, period }: { tab: Tab; data: WellnessResponse; p
     case "vitali":
       return <VitalsTab data={data} period={period} />;
     default:
-      return <OverviewTab data={data} />;
+      return <OverviewTab data={data} period={period} />;
   }
 }
 
@@ -64,12 +64,10 @@ export function WellnessTabs() {
               {/* La forma viene dalle corse: si vede anche senza dati dell'orologio */}
               {tab === "panoramica" && <TrainingFormCard />}
             </>
-          ) : tab === "panoramica" ? (
-            // La panoramica è "oggi": il periodo si sceglie nelle altre schede
-            <TabContent tab={tab} data={data} period={period} />
           ) : (
             <>
-              <WellnessPeriodBar data={data} period={period} />
+              {/* La panoramica è sempre un giorno: il periodo si sceglie nelle altre schede */}
+              <WellnessPeriodBar data={data} period={period} dayOnly={tab === "panoramica"} />
               {/* Niente scorrimento per cambiare periodo: i grafici si esplorano trascinando */}
               <TabContent tab={tab} data={data} period={period} />
             </>

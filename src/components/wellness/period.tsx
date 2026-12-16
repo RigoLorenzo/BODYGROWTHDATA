@@ -1,11 +1,10 @@
 "use client";
 
 import { useMemo } from "react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { format as formatDate, parseISO } from "date-fns";
 import { it } from "date-fns/locale";
 import { PeriodBar, type PeriodSelection } from "@/components/analytics/period-bar";
-import { usePeriodSelection } from "@/components/analytics/period-picker";
+import { PERIODS_WITH_DAY, PERIOD_OPTIONS_WITH_DAY, usePeriodSelection } from "@/components/analytics/period-picker";
 import { Stat } from "@/components/analytics/ui";
 import { compareContext, diffTone, type CompareContext } from "@/lib/compare";
 import { periodLabel } from "@/lib/insights";
@@ -17,9 +16,14 @@ import { dayLabel } from "./queries";
 
 /** Il periodo scelto in Benessere, uguale in tutte le schede (nell'URL come in Fitness) */
 export interface WellnessPeriod extends PeriodDays {
-  /** "Oggi": l'ultima notte e il giorno, senza medie (scelta di base) */
-  today: boolean;
-  showToday: () => void;
+  /** Un giorno solo (scelta di base: oggi): i valori del giorno, senza medie */
+  daily: boolean;
+  /** Il giorno guardato (yyyy-MM-dd): quello scelto, oppure oggi se il periodo è più lungo */
+  date: string;
+  /** Il giorno guardato è oggi */
+  isToday: boolean;
+  /** Va a un giorno preciso (es. tocco su una notte o una barra) */
+  showDay: (date: string) => void;
   selection: PeriodSelection;
   now: Date;
   /** "dicembre 2026", "2026", "Da sempre" */
@@ -30,28 +34,23 @@ export interface WellnessPeriod extends PeriodDays {
 /** Primo giorno con dati: fin dove si può tornare indietro */
 const firstDate = (data: WellnessResponse) => [data.days[0]?.date, data.sleeps[0]?.date].filter(Boolean).sort()[0] ?? null;
 
+const dayKey = (d: Date) => formatDate(d, "yyyy-MM-dd");
+
 export function useWellnessPeriod(data: WellnessResponse | undefined): WellnessPeriod {
   const now = useMemo(() => new Date(), []);
-  const params = useSearchParams();
-  const router = useRouter();
-  const pathname = usePathname();
-  // Senza periodo nell'URL si guarda "oggi"; scelto un periodo, resta scritto (anche il mese)
-  const selection = usePeriodSelection(now, null);
-  const today = !params.get("periodo");
-  const showToday = () => {
-    const query = new URLSearchParams(params);
-    query.delete("periodo");
-    query.delete("del");
-    const qs = query.toString();
-    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
-  };
+  // Senza periodo nell'URL si guarda oggi; un giorno passato o un periodo restano scritti
+  const selection = usePeriodSelection(now, "day", PERIODS_WITH_DAY);
   const { period, anchor } = selection;
   const first = data ? firstDate(data) : null;
   const days = useMemo(() => periodDays(period, anchor, now, first), [period, anchor, now, first]);
+  const daily = period === "day";
+  const date = dayKey(daily ? anchor : now);
   return {
     ...days,
-    today,
-    showToday,
+    daily,
+    date,
+    isToday: date === dayKey(now),
+    showDay: (day) => selection.select("day", parseISO(day)),
     selection,
     now,
     label: periodLabel(period, anchor),
@@ -59,20 +58,42 @@ export function useWellnessPeriod(data: WellnessResponse | undefined): WellnessP
   };
 }
 
-const NIGHTS = { noun: "notti registrate", short: "notti", hint: "Più è acceso, più notti hai registrato." };
+const NIGHTS = {
+  noun: "notti registrate",
+  short: "notti",
+  hint: "Più è acceso, più notti hai registrato.",
+  dayHint: "I giorni segnati hanno una notte registrata dall'orologio.",
+};
 
-/** Filtro del periodo in cima alla pagina; i mesi sono colorati dalle notti registrate */
-export function WellnessPeriodBar({ data, period }: { data: WellnessResponse; period: WellnessPeriod }) {
+const DAY_ONLY = [{ value: "day", label: "Giorno" }] as const;
+
+/**
+ * Filtro del periodo in cima alla pagina; mesi e giorni sono colorati dalle
+ * notti registrate. `dayOnly` (Panoramica): solo il giorno, senza scelta del periodo.
+ */
+export function WellnessPeriodBar({ data, period, dayOnly = false }: { data: WellnessResponse; period: WellnessPeriod; dayOnly?: boolean }) {
   const nights = useMemo(() => mainSleeps(data.sleeps).map((n) => ({ startedAt: parseISO(n.date) })), [data.sleeps]);
   const first = firstDate(data);
+  // La Panoramica guarda sempre un giorno: con un mese scelto altrove parte da oggi
+  const selection = useMemo<PeriodSelection>(() => {
+    if (!dayOnly) return period.selection;
+    const { select } = period.selection;
+    return {
+      period: "day",
+      anchor: parseISO(period.date),
+      setPeriod: () => undefined,
+      setAnchor: (d) => select("day", d),
+      select,
+    };
+  }, [dayOnly, period.selection, period.date]);
   return (
     <PeriodBar
-      selection={period.selection}
+      selection={selection}
       now={period.now}
       first={first ? parseISO(first) : null}
       pickerItems={nights}
       counting={NIGHTS}
-      leading={{ label: "Oggi", active: period.today, onSelect: period.showToday }}
+      options={dayOnly ? DAY_ONLY : PERIOD_OPTIONS_WITH_DAY}
     />
   );
 }

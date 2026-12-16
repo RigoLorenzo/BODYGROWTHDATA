@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { format } from "date-fns";
 import { it } from "date-fns/locale";
+import { ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { SleepSegment, SleepStage } from "@/lib/wellness/types";
 
@@ -211,6 +212,40 @@ export function StageBar({ parts }: { parts: { stage: SleepStage; minutes: numbe
   );
 }
 
+/** Riga sopra le barre: il dettaglio di quella toccata e, se si può, il link al suo giorno */
+function ChartCaption({
+  shown,
+  empty,
+  onOpen,
+}: {
+  shown: { key: string; label: string; caption: string } | null;
+  empty: string;
+  onOpen?: (key: string) => void;
+}) {
+  return (
+    <div className="mb-2 flex h-5 items-center gap-2 text-xs text-muted-foreground">
+      <p className="min-w-0 truncate">
+        {shown ? (
+          <>
+            {shown.label}: <span className="font-semibold text-foreground">{shown.caption}</span>
+          </>
+        ) : (
+          empty
+        )}
+      </p>
+      {shown && onOpen && (
+        <button
+          type="button"
+          onClick={() => onOpen(shown.key)}
+          className="-my-3 ml-auto flex h-11 shrink-0 items-center gap-0.5 px-1 font-semibold text-foreground active:opacity-60"
+        >
+          Apri il giorno <ChevronRight className="h-3.5 w-3.5" aria-hidden />
+        </button>
+      )}
+    </div>
+  );
+}
+
 export interface NightBar {
   key: string;
   label: string;
@@ -223,23 +258,28 @@ export interface NightBar {
 }
 
 /** Notti impilate per fase, con la linea del sonno consigliato */
-export function NightBars({ nights, target, labelEvery = 5 }: { nights: NightBar[]; target: number; labelEvery?: number }) {
-  const [active, setActive] = useState<number | null>(null);
+export function NightBars({
+  nights,
+  target,
+  labelEvery = 5,
+  onOpen,
+}: {
+  nights: NightBar[];
+  target: number;
+  labelEvery?: number;
+  /** Apre il giorno della notte toccata */
+  onOpen?: (key: string) => void;
+}) {
+  const [hover, setHover] = useState<number | null>(null);
+  const [pinned, setPinned] = useState<number | null>(null);
+  const active = hover ?? pinned;
   const max = Math.max(target * 1.15, ...nights.map((n) => n.deep + n.light + n.rem + n.other));
   const last = nights.length - 1;
   const shown = active != null ? nights[active] : null;
   return (
     <div>
-      <p className="mb-2 h-4 text-xs text-muted-foreground">
-        {shown ? (
-          <>
-            {shown.label}: <span className="font-semibold text-foreground">{shown.caption}</span>
-          </>
-        ) : (
-          "Tocca una notte per i dettagli"
-        )}
-      </p>
-      <div className="relative flex h-36 items-end gap-[2px]" onPointerLeave={() => setActive(null)}>
+      <ChartCaption shown={shown} empty="Tocca una notte per i dettagli" onOpen={onOpen} />
+      <div className="relative flex h-36 items-end gap-[2px]" onPointerLeave={() => setHover(null)}>
         <span className="pointer-events-none absolute inset-x-0 h-px bg-muted-foreground/50" style={{ bottom: `${(target / max) * 100}%` }} />
         {nights.map((n, i) => {
           const total = n.deep + n.light + n.rem + n.other;
@@ -248,8 +288,8 @@ export function NightBars({ nights, target, labelEvery = 5 }: { nights: NightBar
               key={n.key}
               type="button"
               aria-label={`${n.label}: ${n.caption}`}
-              onPointerEnter={() => setActive(i)}
-              onClick={() => setActive(i)}
+              onPointerEnter={(e) => e.pointerType === "mouse" && setHover(i)}
+              onClick={() => setPinned(i)}
               className="flex h-full min-w-0 flex-1 flex-col justify-end"
             >
               <span
@@ -284,37 +324,34 @@ export function DayBars({
   barClassName = "bg-foreground/60",
   highlightClassName = "bg-foreground",
   labelEvery = 5,
+  onOpen,
 }: {
   bars: { key: string; label: string; value: number | null; caption: string; highlight?: boolean }[];
   goal?: number;
   barClassName?: string;
   highlightClassName?: string;
   labelEvery?: number;
+  /** Apre il giorno della barra toccata */
+  onOpen?: (key: string) => void;
 }) {
-  const [active, setActive] = useState<number | null>(null);
+  const [hover, setHover] = useState<number | null>(null);
+  const [pinned, setPinned] = useState<number | null>(null);
+  const active = hover ?? pinned;
   const max = Math.max(goal ? goal * 1.1 : 1, ...bars.map((b) => b.value ?? 0));
   const last = bars.length - 1;
   const shown = active != null ? bars[active] : null;
   return (
     <div>
-      <p className="mb-2 h-4 text-xs text-muted-foreground">
-        {shown ? (
-          <>
-            {shown.label}: <span className="font-semibold text-foreground">{shown.caption}</span>
-          </>
-        ) : (
-          "Tocca un giorno per i dettagli"
-        )}
-      </p>
-      <div className="relative flex h-32 items-end gap-[2px]" onPointerLeave={() => setActive(null)}>
+      <ChartCaption shown={shown} empty="Tocca un giorno per i dettagli" onOpen={onOpen} />
+      <div className="relative flex h-32 items-end gap-[2px]" onPointerLeave={() => setHover(null)}>
         {goal && <span className="pointer-events-none absolute inset-x-0 h-px bg-muted-foreground/50" style={{ bottom: `${(goal / max) * 100}%` }} />}
         {bars.map((b, i) => (
           <button
             key={b.key}
             type="button"
             aria-label={`${b.label}: ${b.caption}`}
-            onPointerEnter={() => setActive(i)}
-            onClick={() => setActive(i)}
+            onPointerEnter={(e) => e.pointerType === "mouse" && setHover(i)}
+            onClick={() => setPinned(i)}
             className="flex h-full min-w-0 flex-1 flex-col justify-end"
           >
             {b.value ? (

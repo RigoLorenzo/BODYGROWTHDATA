@@ -73,7 +73,8 @@ export function PeriodBar({
           size="sm"
         />
       ) : (
-        <Segmented value={period} options={options} onChange={setPeriod} size="sm" />
+        // Con una sola scelta (es. solo il giorno) resta la navigazione
+        options.length > 1 && <Segmented value={period} options={options} onChange={setPeriod} size="sm" />
       )}
       {!leading?.active && (
         <div className="mt-1 flex items-center">
@@ -128,6 +129,8 @@ export function PeriodBar({
           first={first}
           items={pickerItems}
           onSelect={setAnchor}
+          noun={counting?.noun}
+          hint={counting?.dayHint}
         />
       )}
       {(period === "month" || period === "year") && (

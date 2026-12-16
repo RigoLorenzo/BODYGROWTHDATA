@@ -2,155 +2,220 @@
 
 import { useMemo } from "react";
 import Link from "next/link";
-import { format, parseISO } from "date-fns";
-import { it } from "date-fns/locale";
-import { Brain, ChevronRight, Droplet, Footprints, Gauge, HeartPulse, type LucideIcon } from "lucide-react";
+import { useSearchParams } from "next/navigation";
+import { ChevronRight, Gauge } from "lucide-react";
 import { DEVICE_APP, type DeviceProvider } from "@/components/devices/labels";
 import { useActivity } from "@/components/analytics/use-activity";
-import { Section, Stat } from "@/components/analytics/ui";
+import { Section } from "@/components/analytics/ui";
+import { cn } from "@/lib/utils";
+import { daysEnding, readinessOn, usualResting, usualValue } from "@/lib/wellness/day";
 import {
   formatMinutes,
   mainSleeps,
-  readiness,
-  restingTrend,
   sleepByTraining,
+  sleepScore,
   sleepTrainingFindings,
-  stepsSummary,
   type Readiness,
+  type Tone,
 } from "@/lib/wellness/insights";
 import type { SleepJson, WellnessResponse } from "@/lib/wellness/types";
 import { StageBar, StageLegend } from "./charts";
 import { TrainingFormCard } from "./training-form";
 import { FindingList } from "./finding-list";
-import { QualityStat } from "./quality-stat";
 import { ScoreHero } from "./score-hero";
 import { stressLabel } from "./format";
-import { dayLabel, timeLabel } from "./queries";
+import { dayLabel, nightsByDate, timeLabel, useDayIndex } from "./queries";
+import type { WellnessPeriod } from "./period";
+import { DomainIcon, MetricCard, ScoreRing } from "./visuals";
+import { stepsNote, versusUsual } from "./notes";
 
-const MISSING: Record<Readiness["missing"][number], string> = { sleep: "il sonno di stanotte", heart: "la FC a riposo di oggi" };
+const MISSING: Record<Readiness["missing"][number], string> = { sleep: "il sonno della notte", heart: "la FC a riposo del giorno" };
 
-/** Senza sonno né FC a riposo recenti il punteggio non si calcola */
-function ReadinessPending({
-  sleepDate,
-  restingDate,
-  source,
-}: {
-  sleepDate: string | null;
-  restingDate: string | null;
-  source: DeviceProvider | null;
-}) {
-  // La data dell'ultimo dato arrivato: si vede subito se l'orologio è indietro
-  const last = sleepDate ?? restingDate;
+/** Cosa fare con quel punteggio, in una riga */
+const ADVICE: Record<Tone, string> = {
+  good: "Buon giorno per qualità, ripetute o carichi pesanti.",
+  neutral: "Allenati come da piano, senza forzare.",
+  warn: "Tieni bassa l'intensità o accorcia la seduta.",
+  bad: "Riposo o attività leggera: oggi si recupera.",
+};
+
+/** Il link a una scheda resta sullo stesso giorno */
+function useTabHref(period: WellnessPeriod) {
+  const params = useSearchParams();
+  return (tab: string) => {
+    const query = new URLSearchParams(params);
+    query.set("tab", tab);
+    query.delete("periodo");
+    if (period.isToday) query.delete("del");
+    else query.set("del", period.date);
+    return `/wellness?${query}`;
+  };
+}
+
+/** Senza sonno né FC a riposo il punteggio non si calcola */
+function ReadinessPending({ isToday, lastDate, source }: { isToday: boolean; lastDate: string | null; source: DeviceProvider | null }) {
   return (
-    <section className="rounded-3xl border border-border/60 bg-card p-5">
-      <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-muted-foreground">
-        <Gauge className="h-4 w-4" /> Prontezza di oggi
+    <section className="rounded-3xl border border-dashed border-border p-5">
+      <div className="flex items-center gap-2 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+        <Gauge className="h-4 w-4" aria-hidden /> Prontezza
       </div>
-      <p className="mt-2 text-sm">In attesa dei dati di stanotte.</p>
-      <p className="mt-1 text-xs text-muted-foreground">
-        {last ? `Ultimi dati: ${dayLabel(last)}. ` : ""}Apri {source ? DEVICE_APP[source] : "l'app dell'orologio"} per sincronizzare.
-      </p>
+      {isToday ? (
+        <>
+          <p className="mt-2 text-sm font-medium">In attesa dei dati di stanotte.</p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            {lastDate ? `Ultimi dati: ${dayLabel(lastDate)}. ` : ""}Apri {source ? DEVICE_APP[source] : "l'app dell'orologio"} per sincronizzare.
+          </p>
+        </>
+      ) : (
+        <p className="mt-2 text-sm text-muted-foreground">Né sonno né FC a riposo registrati per questo giorno.</p>
+      )}
     </section>
   );
 }
 
-/** Orari della notte, con il giorno se non è quella appena passata */
-function nightHint(night: SleepJson, today: string) {
-  const hours = `${timeLabel(night.startAt)} → ${timeLabel(night.endAt)}`;
-  return night.date === today ? hours : `${format(parseISO(night.date), "EEE d MMM", { locale: it })} · ${hours}`;
-}
-
-/** Il numero del giorno: quanto sei pronto ad allenarti */
-function ReadinessHero({ value }: { value: Readiness }) {
-  // Si dice solo cosa manca: il resto si legge dai fattori
-  const missing = value.missing.length ? `Senza ${value.missing.map((m) => MISSING[m]).join(" e ")}` : undefined;
-  return <ScoreHero icon={Gauge} title="Prontezza di oggi" value={value} note={missing} />;
-}
-
-export function OverviewTab({ data }: { data: WellnessResponse }) {
-  const { data: activity = [] } = useActivity();
-  const view = useMemo(() => {
-    const now = new Date();
-    const nights = mainSleeps(data.sleeps);
-    const today = format(now, "yyyy-MM-dd");
-    return {
-      ready: readiness(data.sleeps, data.days, activity, now),
-      lastNight: nights.at(-1) ?? null,
-      heart: restingTrend(data.days),
-      steps: stepsSummary(data.days, now),
-      todayDay: data.days.find((d) => d.date === today) ?? data.days.at(-1) ?? null,
-      findings: sleepTrainingFindings(sleepByTraining(data.sleeps, activity, data.days)),
-      today,
-    };
-  }, [data, activity]);
-  const { ready, lastNight, heart, steps, todayDay, findings, today } = view;
-
-  return (
-    <div className="space-y-5">
-      {ready ? <ReadinessHero value={ready} /> : data.connected && <ReadinessPending sleepDate={lastNight?.date ?? null} restingDate={heart.latestDate} source={data.source} />}
-
-      <TrainingFormCard />
-
-      {lastNight && (
-        <Section
-          title="Ultima notte"
-          hint={nightHint(lastNight, today)}
-          action={
-            <Link href="/wellness?tab=sonno" className="flex items-center text-xs font-medium text-muted-foreground">
-              Sonno <ChevronRight className="h-4 w-4" />
-            </Link>
-          }
-        >
-          <div className="grid grid-cols-3 gap-3">
-            <Stat label="Dormito" value={formatMinutes(lastNight.asleep)} />
-            <QualityStat night={lastNight} />
-            <Stat label="FC notte" value={lastNight.avgHr ?? "—"} unit={lastNight.avgHr ? "bpm" : undefined} />
-          </div>
-          <div className="mt-4 space-y-2">
-            <StageBar
-              parts={[
-                { stage: "deep", minutes: lastNight.deep },
-                { stage: "light", minutes: lastNight.light },
-                { stage: "rem", minutes: lastNight.rem },
-                { stage: "awake", minutes: lastNight.awake },
-              ]}
-            />
-            <StageLegend />
-          </div>
-        </Section>
-      )}
-
-      <div className="grid grid-cols-2 gap-3">
-        <Tile icon={HeartPulse} label="FC a riposo" href="battiti">
-          <Stat label="" value={heart.latest ?? "—"} unit={heart.latest ? "bpm" : undefined} />
-        </Tile>
-        <Tile icon={Footprints} label="Passi oggi" href="attivita">
-          <Stat label="" value={steps.today?.toLocaleString("it-IT") ?? "—"} />
-        </Tile>
-        <Tile icon={Brain} label="Stress medio" href="vitali">
-          <Stat label="" value={todayDay?.stressAvg ?? "—"} detail={todayDay?.stressAvg != null ? stressLabel(todayDay.stressAvg) : undefined} />
-        </Tile>
-        <Tile icon={Droplet} label="SpO₂" href="vitali">
-          <Stat label="" value={todayDay?.spo2Avg != null ? Math.round(todayDay.spo2Avg) : "—"} unit={todayDay?.spo2Avg != null ? "%" : undefined} detail={todayDay?.spo2Min != null ? `minimo ${todayDay.spo2Min}%` : undefined} />
-        </Tile>
+/** La notte del giorno in breve: punteggio, ore dormite e fasi */
+function NightCard({ night, href }: { night: SleepJson | null; href: string }) {
+  if (!night) {
+    return (
+      <div className="flex items-center gap-3 rounded-3xl border border-dashed border-border p-4">
+        <DomainIcon domain="sleep" />
+        <p className="text-sm text-muted-foreground">Nessuna notte registrata per questo giorno.</p>
       </div>
-
-      {findings.length > 0 && (
-        <Section title="Sonno e allenamento">
-          <FindingList findings={findings.slice(0, 4)} />
-        </Section>
-      )}
-    </div>
+    );
+  }
+  const score = sleepScore(night);
+  return (
+    <Link href={href} scroll={false} className="block rounded-3xl border border-border/60 bg-card p-4 transition active:scale-[0.99] active:bg-muted/40">
+      <div className="flex items-center gap-2">
+        <DomainIcon domain="sleep" />
+        <span className="flex-1 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">La notte</span>
+        <span className="text-xs tabular-nums text-muted-foreground">
+          {timeLabel(night.startAt)} → {timeLabel(night.endAt)}
+        </span>
+        <ChevronRight className="h-4 w-4 text-muted-foreground" aria-hidden />
+      </div>
+      <div className="mt-3 flex items-center gap-4">
+        <ScoreRing value={score.score} size={68} stroke={7} strokeClass="stroke-indigo-500" trackClass="stroke-muted" label={`Punteggio sonno ${score.score}`}>
+          <span className="font-display text-2xl font-bold leading-none tabular-nums">{score.score}</span>
+        </ScoreRing>
+        <div className="min-w-0">
+          <p className="font-display text-[32px] font-bold leading-none tabular-nums">{formatMinutes(night.asleep)}</p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Sonno {score.label.toLowerCase()}
+            {night.avgHr ? ` · FC ${night.avgHr} bpm` : ""}
+          </p>
+        </div>
+      </div>
+      <div className="mt-4 space-y-2">
+        <StageBar
+          parts={[
+            { stage: "deep", minutes: night.deep },
+            { stage: "light", minutes: night.light },
+            { stage: "rem", minutes: night.rem },
+            { stage: "awake", minutes: night.awake },
+          ]}
+        />
+        <StageLegend />
+      </div>
+    </Link>
   );
 }
 
-function Tile({ icon: Icon, label, href, children }: { icon: LucideIcon; label: string; href: string; children: React.ReactNode }) {
+export function OverviewTab({ data, period }: { data: WellnessResponse; period: WellnessPeriod }) {
+  const { data: activity = [] } = useActivity();
+  const tabHref = useTabHref(period);
+  const index = useDayIndex(data.days);
+  const { date, isToday } = period;
+
+  const view = useMemo(() => {
+    const nights = nightsByDate(mainSleeps(data.sleeps));
+    const pick = (key: "restingHr" | "steps" | "stressAvg" | "spo2Avg") => (d: string) => index.get(d)?.[key] ?? null;
+    const week = daysEnding(date, 7);
+    const lastData = [data.sleeps.at(-1)?.date, data.days.filter((d) => d.restingHr != null).at(-1)?.date].filter(Boolean).sort().at(-1);
+    return {
+      ready: readinessOn(data.sleeps, data.days, activity, date, period.now),
+      night: nights.get(date) ?? null,
+      day: index.get(date) ?? null,
+      usualRest: usualResting(data.days, date),
+      usualStress: usualValue(date, pick("stressAvg")),
+      spark: {
+        rest: week.map(pick("restingHr")),
+        steps: week.map(pick("steps")),
+        stress: week.map(pick("stressAvg")),
+        spo2: week.map(pick("spo2Avg")),
+      },
+      lastData: lastData ?? null,
+      findings: sleepTrainingFindings(sleepByTraining(data.sleeps, activity, data.days)),
+    };
+  }, [data, activity, index, date, period.now]);
+  const { ready, night, day, spark } = view;
+  const missing = ready?.missing.length ? `Senza ${ready.missing.map((m) => MISSING[m]).join(" e ")}.` : undefined;
+
   return (
-    <Link href={`/wellness?tab=${href}`} className="rounded-3xl border border-border/60 bg-card p-4 active:bg-muted/40">
-      <p className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
-        <Icon className="h-3.5 w-3.5" /> {label}
-      </p>
-      {children}
-    </Link>
+    <div className="space-y-4">
+      {ready ? (
+        <ScoreHero
+          icon={Gauge}
+          title={isToday ? "Prontezza di oggi" : `Prontezza · ${dayLabel(date)}`}
+          value={ready}
+          advice={isToday ? ADVICE[ready.tone] : undefined}
+          note={missing}
+        />
+      ) : (
+        <ReadinessPending isToday={isToday} lastDate={view.lastData} source={data.source} />
+      )}
+
+      <NightCard night={night} href={tabHref("sonno")} />
+
+      <div className="grid grid-cols-2 gap-3">
+        <MetricCard
+          domain="heart"
+          label="FC a riposo"
+          value={day?.restingHr ?? "—"}
+          unit={day?.restingHr != null ? "bpm" : undefined}
+          note={versusUsual(day?.restingHr ?? null, view.usualRest)}
+          spark={spark.rest}
+          href={tabHref("battiti")}
+        />
+        <MetricCard
+          domain="steps"
+          label="Passi"
+          value={day?.steps ? day.steps.toLocaleString("it-IT") : "—"}
+          note={stepsNote(day?.steps ?? null)}
+          spark={spark.steps}
+          href={tabHref("attivita")}
+        />
+        <MetricCard
+          domain="stress"
+          label="Stress"
+          value={day?.stressAvg ?? "—"}
+          note={
+            day?.stressAvg != null
+              ? { text: stressLabel(day.stressAvg), tone: day.stressAvg >= 60 ? "bad" : view.usualStress != null && day.stressAvg < view.usualStress - 5 ? "good" : "neutral" }
+              : null
+          }
+          spark={spark.stress}
+          href={tabHref("vitali")}
+        />
+        <MetricCard
+          domain="spo2"
+          label="SpO₂"
+          value={day?.spo2Avg != null ? Math.round(day.spo2Avg) : "—"}
+          unit={day?.spo2Avg != null ? "%" : undefined}
+          note={day?.spo2Min != null ? { text: `minimo ${day.spo2Min}%`, tone: day.spo2Min < 90 ? "bad" : "neutral" } : null}
+          spark={spark.spo2}
+          href={tabHref("vitali")}
+        />
+      </div>
+
+      {/* La forma di corsa è di oggi: nei giorni passati confonderebbe */}
+      {isToday && <TrainingFormCard />}
+
+      {view.findings.length > 0 && (
+        <Section icon={<DomainIcon domain="sleep" />} title="Sonno e allenamento" className={cn(!isToday && "mt-2")}>
+          <FindingList findings={view.findings.slice(0, 4)} />
+        </Section>
+      )}
+    </div>
   );
 }
