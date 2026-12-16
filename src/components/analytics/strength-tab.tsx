@@ -281,7 +281,7 @@ export function StrengthTab({ style }: { style?: TrainingStyle | null } = {}) {
 
   return (
     <div className="space-y-6">
-      <PeriodBar selection={selection} now={now} first={first} pickerItems={gym} options={PERIOD_OPTIONS_WITH_DAY} />
+      <PeriodBar selection={selection} now={now} first={first} pickerItems={gym} options={PERIOD_OPTIONS_WITH_DAY} variant="menu" />
 
       <PeriodSwipe selection={selection} now={now} first={first}>
         <MetricTiles

@@ -1,51 +1,47 @@
 "use client";
 
 import { useCallback, useMemo } from "react";
-import { format, parseISO } from "date-fns";
-import { it } from "date-fns/locale";
 import { useActivity } from "@/components/analytics/use-activity";
 import { EmptyState, Section, Stat } from "@/components/analytics/ui";
-import { lastDays, mainSleeps, restingTrend, sleepByTraining } from "@/lib/wellness/insights";
+import { daysEnding, usualResting } from "@/lib/wellness/day";
+import { mainSleeps, restingTrend, sleepByTraining } from "@/lib/wellness/insights";
 import type { WellnessResponse } from "@/lib/wellness/types";
-import { useDayIndex } from "./queries";
+import { nightsByDate, useDayIndex } from "./queries";
+import { versusUsual } from "./notes";
+import { DomainIcon, DayFocus } from "./visuals";
+import { TrainingFormCard } from "./training-form";
 import { AverageStat, PeriodTrend, type WellnessPeriod } from "./period";
 
-/** "Oggi": i battiti di oggi e di stanotte, confrontati con il tuo solito */
-function TodayHeart({
-  restingToday,
-  baseline,
-  dailyAvg,
-  lastNightHr,
-}: {
-  restingToday: number | null;
-  baseline: number | null;
-  dailyAvg: number | null;
-  lastNightHr: { value: number | null; detail: string } | null;
-}) {
-  const diff = restingToday != null && baseline != null ? Math.round(restingToday - baseline) : null;
+/** Un giorno: la FC a riposo contro il tuo solito, con il resto della giornata e della notte */
+function DayHeart({ data, period }: { data: WellnessResponse; period: WellnessPeriod }) {
+  const index = useDayIndex(data.days);
+  const nights = useMemo(() => nightsByDate(mainSleeps(data.sleeps)), [data.sleeps]);
+  const { date } = period;
+  const day = index.get(date);
+  const night = nights.get(date);
+  const usual = usualResting(data.days, date);
+
   return (
-    <Section title="Oggi">
-      <div className="grid grid-cols-3 gap-3">
-        <Stat
-          label="A riposo"
-          value={restingToday ?? "—"}
-          unit={restingToday != null ? "bpm" : undefined}
-          detail={diff == null ? undefined : diff === 0 ? "come al solito" : `${diff > 0 ? "+" : "−"}${Math.abs(diff)} sul solito`}
-        />
-        <Stat label="Media del giorno" value={dailyAvg ?? "—"} unit={dailyAvg != null ? "bpm" : undefined} />
-        <Stat
-          label="Nel sonno"
-          value={lastNightHr?.value ?? "—"}
-          unit={lastNightHr?.value != null ? "bpm" : undefined}
-          detail={lastNightHr?.detail}
-        />
-      </div>
-      {baseline != null && (
-        <p className="mt-3 text-xs text-muted-foreground">
-          Il tuo solito a riposo: {Math.round(baseline)} bpm (mediana dell&apos;ultimo mese). Scegli un periodo per vedere l&apos;andamento.
+    <DayFocus
+      domain="heart"
+      title="FC a riposo"
+      value={day?.restingHr ?? "—"}
+      unit={day?.restingHr != null ? "bpm" : undefined}
+      note={versusUsual(day?.restingHr ?? null, usual)}
+      spark={daysEnding(date, 14).map((d) => index.get(d)?.restingHr ?? null)}
+      stats={[
+        { label: "Media", value: day?.avgHr ?? "—", unit: day?.avgHr != null ? "bpm" : undefined, detail: "del giorno" },
+        { label: "Massima", value: day?.maxHr ?? "—", unit: day?.maxHr != null ? "bpm" : undefined, detail: day?.minHr != null ? `minima ${day.minHr}` : undefined },
+        { label: "Nel sonno", value: night?.avgHr ?? "—", unit: night?.avgHr != null ? "bpm" : undefined, detail: "media notte" },
+      ]}
+    >
+      {usual != null && (
+        <p className="mt-4 text-xs text-muted-foreground">
+          Il tuo solito a riposo: {Math.round(usual)} bpm (mediana del mese prima). Più basso del solito di solito vuol dire
+          recupero buono; più alto di 5 o più, stanchezza, stress o un malanno in arrivo.
         </p>
       )}
-    </Section>
+    </DayFocus>
   );
 }
 
@@ -64,28 +60,17 @@ export function HeartTab({ data, period }: { data: WellnessResponse; period: Wel
   );
   const rest = recovery.find((g) => g.key === "rest");
 
-  const todayKey = lastDays(1)[0];
-  // Solo il sonno di stanotte è "di oggi": se l'orologio non l'ha ancora
-  // sincronizzato, mostra l'ultimo con la sua data invece di spacciarlo per attuale
-  const latestNight = [...nights.values()].at(-1);
-  const lastNightHr = latestNight
-    ? {
-        value: latestNight.avgHr ?? null,
-        detail: latestNight.date === todayKey ? "stanotte" : `notte del ${format(parseISO(latestNight.date), "d MMM", { locale: it })}`,
-      }
-    : null;
-
   if (!data.days.some((d) => d.restingHr != null || d.avgHr != null)) {
     return <EmptyState>Nessun battito registrato ancora: tieni l&apos;orologio al polso con il monitoraggio continuo attivo.</EmptyState>;
   }
 
   return (
     <div className="space-y-5">
-      {period.today ? (
-        <TodayHeart restingToday={trend.latest} baseline={trend.baseline} dailyAvg={dailyAvgOf(todayKey)} lastNightHr={lastNightHr} />
+      {period.daily ? (
+        <DayHeart data={data} period={period} />
       ) : (
       <>
-        <Section title="FC a riposo">
+        <Section icon={<DomainIcon domain="heart" />} title="FC a riposo">
           <div className="grid grid-cols-2 gap-3">
             <AverageStat label="Media del periodo" period={period} value={restingOf} unit="bpm" lowerIsBetter />
             <Stat label="Il tuo solito" value={trend.baseline != null ? Math.round(trend.baseline) : "—"} unit={trend.baseline != null ? "bpm" : undefined} detail="ultimi 30 giorni" />
@@ -97,7 +82,7 @@ export function HeartTab({ data, period }: { data: WellnessResponse; period: Wel
         </Section>
 
         {data.days.some((d) => d.avgHr != null) && (
-          <Section title="FC media del giorno">
+          <Section icon={<DomainIcon domain="heart" />} title="FC media del giorno">
             <div className="mb-4">
               <AverageStat label="Media del periodo" period={period} value={dailyAvgOf} unit="bpm" neutral />
             </div>
@@ -106,7 +91,7 @@ export function HeartTab({ data, period }: { data: WellnessResponse; period: Wel
         )}
 
         {[...nights.values()].some((n) => n.avgHr != null) && (
-          <Section title="FC durante il sonno">
+          <Section icon={<DomainIcon domain="sleep" />} title="FC durante il sonno">
             <div className="mb-4">
               <AverageStat label="Media del periodo" period={period} value={sleepHrOf} unit="bpm" lowerIsBetter />
             </div>
@@ -118,7 +103,7 @@ export function HeartTab({ data, period }: { data: WellnessResponse; period: Wel
       )}
 
       {rest && recovery.length > 1 && (
-        <Section title="FC a riposo dopo l'allenamento">
+        <Section icon={<DomainIcon domain="heart" />} title="FC a riposo dopo l'allenamento">
           <ul className="space-y-2.5">
             {recovery.map((g) => {
               const diff = g.key === "rest" ? null : g.restingHr! - rest.restingHr!;
@@ -142,6 +127,9 @@ export function HeartTab({ data, period }: { data: WellnessResponse; period: Wel
           </ul>
         </Section>
       )}
+
+      {/* La forma di corsa è di oggi: nei giorni passati confonderebbe */}
+      {period.isToday && <TrainingFormCard />}
     </div>
   );
 }

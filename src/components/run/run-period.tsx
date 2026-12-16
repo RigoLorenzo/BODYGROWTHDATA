@@ -144,7 +144,7 @@ export function RunProgress({ stats, runs, now, selection }: { stats: RunStats; 
 
   return (
     <>
-      <PeriodBar selection={selection} now={now} first={first} pickerItems={items} options={PERIOD_OPTIONS_WITH_DAY} />
+      <PeriodBar selection={selection} now={now} first={first} pickerItems={items} options={PERIOD_OPTIONS_WITH_DAY} variant="menu" />
 
       <PeriodSwipe selection={selection} now={now} first={first}>
         <MetricTiles

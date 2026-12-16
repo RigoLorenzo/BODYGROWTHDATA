@@ -3,45 +3,75 @@
 import { useCallback, useMemo } from "react";
 import { MONITORING_TIP } from "@/components/devices/labels";
 import { EmptyState, Section, Stat } from "@/components/analytics/ui";
-import { lastDays } from "@/lib/wellness/insights";
+import { daysEnding, usualValue } from "@/lib/wellness/day";
 import type { WellnessDayJson, WellnessResponse } from "@/lib/wellness/types";
 import { DayBars } from "./charts";
 import { stressLabel } from "./format";
 import { dayLabel, useDayIndex } from "./queries";
 import { AverageStat, PeriodTrend, type WellnessPeriod } from "./period";
+import { DomainIcon, DayFocus } from "./visuals";
 
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const average = (values: number[]) => (values.length ? values.reduce((s, v) => s + v, 0) / values.length : null);
 
-/** "Oggi": stress e ossigeno di oggi, con l'ultima settimana di stress per contesto */
-function TodayVitals({ index }: { index: Map<string, WellnessDayJson> }) {
-  const week = lastDays(7);
-  const day = index.get(week.at(-1)!);
+const STRESS_BARS = { barClassName: "bg-amber-500/50", highlightClassName: "bg-amber-500" };
+
+/** Un giorno: stress e ossigeno, con la settimana di stress fino a quel giorno */
+function DayVitals({ index, period }: { index: Map<string, WellnessDayJson>; period: WellnessPeriod }) {
+  const day = index.get(period.date);
+  const usual = usualValue(period.date, (d) => index.get(d)?.stressAvg ?? null);
+  const spo2Usual = usualValue(period.date, (d) => index.get(d)?.spo2Avg ?? null);
+  const stressNote =
+    day?.stressAvg != null
+      ? { text: `${stressLabel(day.stressAvg)} · scala 0–100`, tone: day.stressAvg >= 60 ? ("bad" as const) : undefined }
+      : null;
   return (
-    <Section title="Oggi">
-      <div className="grid grid-cols-2 gap-x-3 gap-y-4">
-        <Stat label="Stress medio" value={day?.stressAvg ?? "—"} detail={day?.stressAvg != null ? stressLabel(day.stressAvg) : "nessun dato"} />
-        <Stat label="Picco di stress" value={day?.stressMax ?? "—"} />
-        <Stat label="SpO₂ media" value={day?.spo2Avg != null ? Math.round(day.spo2Avg) : "—"} unit={day?.spo2Avg != null ? "%" : undefined} />
-        <Stat label="SpO₂ minima" value={day?.spo2Min ?? "—"} unit={day?.spo2Min != null ? "%" : undefined} />
-      </div>
-      <p className="mb-2 mt-5 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">Stress, ultimi 7 giorni</p>
-      <DayBars
-        barClassName="bg-amber-500/60"
-        highlightClassName="bg-amber-500"
-        labelEvery={1}
-        bars={week.map((date) => {
-          const d = index.get(date);
-          return {
-            key: date,
-            label: dayLabel(date),
-            value: d?.stressAvg ?? null,
-            caption: d?.stressAvg != null ? `media ${d.stressAvg}, picco ${d.stressMax ?? "—"}` : "nessun dato",
-            highlight: (d?.stressAvg ?? 0) >= 60,
-          };
-        })}
+    <div className="space-y-4">
+      <DayFocus
+        domain="stress"
+        title="Stress"
+        value={day?.stressAvg ?? "—"}
+        note={stressNote}
+        stats={[
+          { label: "Picco", value: day?.stressMax ?? "—", detail: "il momento più teso" },
+          { label: "Il tuo solito", value: usual != null ? Math.round(usual) : "—", detail: "media 30 giorni" },
+        ]}
+      >
+        <p className="mb-2 mt-5 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">La settimana</p>
+        <DayBars
+          {...STRESS_BARS}
+          labelEvery={1}
+          bars={daysEnding(period.date, 7).map((date) => {
+            const d = index.get(date);
+            return {
+              key: date,
+              label: dayLabel(date),
+              value: d?.stressAvg ?? null,
+              caption: d?.stressAvg != null ? `media ${d.stressAvg}, picco ${d.stressMax ?? "—"}` : "nessun dato",
+              highlight: (d?.stressAvg ?? 0) >= 60,
+            };
+          })}
+        />
+      </DayFocus>
+
+      <DayFocus
+        domain="spo2"
+        title="Ossigeno nel sangue"
+        value={day?.spo2Avg != null ? Math.round(day.spo2Avg) : "—"}
+        unit={day?.spo2Avg != null ? "%" : undefined}
+        note={day?.spo2Avg != null ? (day.spo2Avg >= 95 ? { text: "nella norma (95–100%)" } : { text: "sotto il 95%", tone: "bad" }) : null}
+        spark={daysEnding(period.date, 14).map((d) => index.get(d)?.spo2Avg ?? null)}
+        stats={[
+          {
+            label: "Minimo",
+            value: day?.spo2Min ?? "—",
+            unit: day?.spo2Min != null ? "%" : undefined,
+            detail: day?.spo2Min != null ? (day.spo2Min < 90 ? "sotto il 90%: da tenere d'occhio" : "nella norma") : undefined,
+          },
+          { label: "Il tuo solito", value: spo2Usual != null ? Math.round(spo2Usual) : "—", unit: spo2Usual != null ? "%" : undefined, detail: "media 30 giorni" },
+        ]}
       />
-    </Section>
+    </div>
   );
 }
 
@@ -63,7 +93,7 @@ export function VitalsTab({ data, period }: { data: WellnessResponse; period: We
       </EmptyState>
     );
   }
-  if (period.today) return <TodayVitals index={index} />;
+  if (period.daily) return <DayVitals index={index} period={period} />;
   if (!stress.length && !spo2.length) return <EmptyState>Nessun dato di stress o ossigeno in questo periodo.</EmptyState>;
 
   // Pochi giorni misurati: quasi sempre il monitoraggio continuo è spento
@@ -77,7 +107,7 @@ export function VitalsTab({ data, period }: { data: WellnessResponse; period: We
         </p>
       )}
       {stress.length > 0 && (
-        <Section title="Stress" hint={capitalize(period.label)}>
+        <Section icon={<DomainIcon domain="stress" />} title="Stress" hint={capitalize(period.label)}>
           <div className="mb-4 grid grid-cols-2 gap-3">
             <Stat label="Giorni stressanti" value={month.filter((m) => (m.day?.stressAvg ?? 0) >= 60).length} detail={`media ≥ 60 su ${stress.length}`} />
             <AverageStat
@@ -90,8 +120,8 @@ export function VitalsTab({ data, period }: { data: WellnessResponse; period: We
           </div>
           {month.length <= 31 ? (
             <DayBars
-              barClassName="bg-amber-500/60"
-              highlightClassName="bg-amber-500"
+              {...STRESS_BARS}
+              onOpen={period.showDay}
               bars={month.map(({ date, day }) => ({
                 key: date,
                 label: dayLabel(date),
@@ -107,7 +137,7 @@ export function VitalsTab({ data, period }: { data: WellnessResponse; period: We
       )}
 
       {spo2.length > 0 && (
-        <Section title="Ossigeno nel sangue">
+        <Section icon={<DomainIcon domain="spo2" />} title="Ossigeno nel sangue">
           <div className="mb-4 grid grid-cols-3 gap-3">
             <AverageStat label="Media" period={period} value={spo2Of} unit="%" digits={1} />
             <Stat label="Minimo" value={spo2Mins.length ? Math.min(...spo2Mins) : "—"} unit={spo2Mins.length ? "%" : undefined} />

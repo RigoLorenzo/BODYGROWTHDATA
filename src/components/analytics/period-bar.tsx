@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
+import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
+import { Check, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { periodLabel, periodStart, periodWindow, shiftPeriod, type Period } from "@/lib/insights";
 import { cn } from "@/lib/utils";
 import { PERIOD_OPTIONS, PeriodPickerDialog, type PickerCounting } from "./period-picker";
@@ -22,6 +23,10 @@ export const firstActivity = (items: { startedAt: Date }[]) =>
 
 /** Valore della scelta in più nel selettore */
 const LEADING = "__leading";
+
+/** Barra fissa in cima mentre si scorre */
+const STICKY =
+  "sticky top-0 z-30 -mx-4 border-b border-border/60 bg-background/95 px-4 backdrop-blur supports-[backdrop-filter]:bg-background/80";
 
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -44,6 +49,8 @@ export function PeriodBar({
   counting,
   leading,
   options = PERIOD_OPTIONS,
+  variant = "segmented",
+  embedded = false,
 }: {
   selection: PeriodSelection;
   now: Date;
@@ -55,6 +62,13 @@ export function PeriodBar({
   leading?: { label: string; active: boolean; onSelect: () => void };
   /** Periodi tra cui scegliere (il Riepilogo aggiunge il giorno) */
   options?: readonly { value: Period; label: string }[];
+  /**
+   * "segmented" (base): barra fissa con i periodi in fila sopra la data.
+   * "menu": una riga sola, la data a sinistra e il tipo di periodo in un menu.
+   */
+  variant?: "segmented" | "menu";
+  /** Dentro una testata già fissa (Benessere): senza fondo né bordo propri */
+  embedded?: boolean;
 }) {
   const { period, anchor, setPeriod, setAnchor } = selection;
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -63,8 +77,81 @@ export function PeriodBar({
   const arrow =
     "flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition active:scale-90 active:bg-muted disabled:opacity-20";
 
+  const pickers = (
+    <>
+      {period === "day" && (
+        <DayPickerDialog
+          open={pickerOpen}
+          onOpenChange={setPickerOpen}
+          anchor={anchor}
+          now={now}
+          first={first}
+          items={pickerItems}
+          onSelect={setAnchor}
+          noun={counting?.noun}
+          hint={counting?.dayHint}
+        />
+      )}
+      {(period === "month" || period === "year") && (
+        <PeriodPickerDialog
+          open={pickerOpen}
+          onOpenChange={setPickerOpen}
+          period={period}
+          anchor={anchor}
+          now={now}
+          first={first}
+          items={pickerItems}
+          onSelect={setAnchor}
+          counting={counting}
+        />
+      )}
+    </>
+  );
+
+  if (variant === "menu") {
+    const step = (direction: number) => setAnchor(shiftPeriod(period as Exclude<Period, "all">, anchor, direction));
+    const small = "flex h-10 w-8 shrink-0 items-center justify-center rounded-full transition active:scale-90 active:bg-muted disabled:opacity-20";
+    return (
+      <div className={cn("flex items-center gap-1 py-1.5", !embedded && STICKY)}>
+        {period !== "all" && (
+          <button type="button" onClick={() => step(-1)} disabled={!back} aria-label="Periodo precedente" className={cn(small, "-ml-2")}>
+            <ChevronLeft className="h-5 w-5" />
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={pickable ? () => setPickerOpen(true) : undefined}
+          disabled={!pickable}
+          aria-haspopup={pickable ? "dialog" : undefined}
+          className="flex h-10 min-w-0 items-center gap-1 rounded-full px-1 font-display text-xl font-bold uppercase tracking-wide active:opacity-60 disabled:active:opacity-100"
+        >
+          <span className="truncate">{capitalize(periodLabel(period, anchor, now))}</span>
+          {pickable && <ChevronDown className="h-4 w-4 shrink-0 opacity-40" aria-hidden />}
+        </button>
+        {period !== "all" && (
+          <button type="button" onClick={() => step(1)} disabled={!forward} aria-label="Periodo successivo" className={small}>
+            <ChevronRight className="h-5 w-5" />
+          </button>
+        )}
+        <div className="ml-auto flex shrink-0 items-center gap-2">
+          {!isCurrent && (
+            <button
+              type="button"
+              onClick={() => setAnchor(now)}
+              className="h-8 rounded-full bg-foreground px-3 text-[11px] font-bold uppercase tracking-wide text-background active:scale-95"
+            >
+              Oggi
+            </button>
+          )}
+          <PeriodMenu value={period} options={options} onChange={setPeriod} />
+        </div>
+        {pickers}
+      </div>
+    );
+  }
+
   return (
-    <div className="sticky top-0 z-30 -mx-4 border-b border-border/60 bg-background/95 px-4 pb-1.5 pt-2 backdrop-blur supports-[backdrop-filter]:bg-background/80">
+    <div className={cn(STICKY, "pb-1.5 pt-2")}>
       {leading ? (
         <Segmented
           value={leading.active ? LEADING : period}
@@ -73,7 +160,8 @@ export function PeriodBar({
           size="sm"
         />
       ) : (
-        <Segmented value={period} options={options} onChange={setPeriod} size="sm" />
+        // Con una sola scelta (es. solo il giorno) resta la navigazione
+        options.length > 1 && <Segmented value={period} options={options} onChange={setPeriod} size="sm" />
       )}
       {!leading?.active && (
         <div className="mt-1 flex items-center">
@@ -119,31 +207,54 @@ export function PeriodBar({
         </div>
       )}
 
-      {period === "day" && (
-        <DayPickerDialog
-          open={pickerOpen}
-          onOpenChange={setPickerOpen}
-          anchor={anchor}
-          now={now}
-          first={first}
-          items={pickerItems}
-          onSelect={setAnchor}
-        />
-      )}
-      {(period === "month" || period === "year") && (
-        <PeriodPickerDialog
-          open={pickerOpen}
-          onOpenChange={setPickerOpen}
-          period={period}
-          anchor={anchor}
-          now={now}
-          first={first}
-          items={pickerItems}
-          onSelect={setAnchor}
-          counting={counting}
-        />
-      )}
+      {pickers}
     </div>
+  );
+}
+
+/** Il tipo di periodo in un menu a tendina */
+function PeriodMenu({
+  value,
+  options,
+  onChange,
+}: {
+  value: Period;
+  options: readonly { value: Period; label: string }[];
+  onChange: (p: Period) => void;
+}) {
+  const current = options.find((o) => o.value === value)?.label ?? "";
+  return (
+    <DropdownMenu.Root>
+      <DropdownMenu.Trigger
+        aria-label={`Periodo: ${current}`}
+        className="flex h-9 items-center gap-1 rounded-full border border-border bg-card pl-3.5 pr-2.5 text-sm font-semibold transition active:scale-95 data-[state=open]:bg-muted"
+      >
+        {current}
+        <ChevronDown className="h-4 w-4 opacity-50" aria-hidden />
+      </DropdownMenu.Trigger>
+      <DropdownMenu.Portal>
+        <DropdownMenu.Content
+          align="end"
+          sideOffset={6}
+          className="z-50 min-w-[168px] rounded-2xl border border-border/60 bg-popover p-1.5 text-popover-foreground shadow-lg"
+        >
+          <DropdownMenu.RadioGroup value={value} onValueChange={(v) => onChange(v as Period)}>
+            {options.map((o) => (
+              <DropdownMenu.RadioItem
+                key={o.value}
+                value={o.value}
+                className="flex h-11 cursor-pointer select-none items-center justify-between gap-3 rounded-xl px-3 text-sm font-medium outline-none data-[highlighted]:bg-muted data-[state=checked]:font-semibold"
+              >
+                {o.label}
+                <DropdownMenu.ItemIndicator>
+                  <Check className="h-4 w-4" aria-hidden />
+                </DropdownMenu.ItemIndicator>
+              </DropdownMenu.RadioItem>
+            ))}
+          </DropdownMenu.RadioGroup>
+        </DropdownMenu.Content>
+      </DropdownMenu.Portal>
+    </DropdownMenu.Root>
   );
 }
 

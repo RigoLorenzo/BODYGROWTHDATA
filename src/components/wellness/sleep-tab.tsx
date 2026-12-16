@@ -1,7 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
-import { format } from "date-fns";
+import { useCallback, useMemo } from "react";
 import { Moon } from "lucide-react";
 import { useActivity } from "@/components/analytics/use-activity";
 import { formatDecimal } from "@/components/analytics/format";
@@ -21,10 +20,12 @@ import {
   type SleepGroup,
 } from "@/lib/wellness/insights";
 import type { SleepJson, WellnessResponse } from "@/lib/wellness/types";
+import { asOf, upTo } from "@/lib/wellness/day";
 import { Hypnogram, NightBars, StageBar, StageLegend } from "./charts";
 import { FindingList } from "./finding-list";
 import { dayLabel, longDayLabel, nightsByDate, timeLabel } from "./queries";
 import { QualityStat } from "./quality-stat";
+import { DomainIcon } from "./visuals";
 import { AverageStat, PeriodTrend, type WellnessPeriod } from "./period";
 import { ScoreHero } from "./score-hero";
 
@@ -177,11 +178,11 @@ function PeriodSleepHero({ nights, label }: { nights: SleepJson[]; label: string
 export function SleepTab({ data, period }: { data: WellnessResponse; period: WellnessPeriod }) {
   const { data: activity = [] } = useActivity();
   const nights = useMemo(() => mainSleeps(data.sleeps), [data.sleeps]);
-  const [selected, setSelected] = useState<string | null>(null);
   const byDate = useMemo(() => nightsByDate(nights), [nights]);
   const respOf = useCallback((d: string) => byDate.get(d)?.respRate ?? null, [byDate]);
   const asleepOf = useCallback((d: string) => byDate.get(d)?.asleep ?? null, [byDate]);
-  const night = byDate.get(selected ?? "") ?? nights.at(-1);
+  // Un giorno: la notte che finisce quel mattino
+  const night = byDate.get(period.date) ?? null;
 
   const scoreOf = useCallback((d: string) => {
     const n = byDate.get(d);
@@ -212,22 +213,22 @@ export function SleepTab({ data, period }: { data: WellnessResponse; period: Wel
   }, [byDate, period.dates]);
   const inPeriod = period.dates.map((d) => byDate.get(d)).filter((n): n is SleepJson => !!n);
 
-  const routine = useMemo(() => sleepRoutine(data.sleeps), [data.sleeps]);
+  const routine = useMemo(
+    () => sleepRoutine(upTo(data.sleeps, period.date), asOf(period.date, period.now)),
+    [data.sleeps, period.date, period.now]
+  );
   const groups = useMemo(() => sleepByTraining(data.sleeps, activity, data.days), [data, activity]);
   const findings = useMemo(() => sleepTrainingFindings(groups), [groups]);
-  const naps = data.sleeps.filter((s) => s.isNap).slice(-5).reverse();
+  const naps = upTo(data.sleeps, period.date).filter((s) => s.isNap).slice(-5).reverse();
 
-  if (!night) return <EmptyState>Nessuna notte registrata: dormi con l&apos;orologio al polso per vedere le fasi del sonno.</EmptyState>;
+  if (!nights.length) return <EmptyState>Nessuna notte registrata: dormi con l&apos;orologio al polso per vedere le fasi del sonno.</EmptyState>;
 
-  const isLast = night === nights.at(-1);
-  // La data compare se la notte non è quella appena passata: dati vecchi ben visibili
-  const isToday = night.date === format(new Date(), "yyyy-MM-dd");
-  if (!period.today) {
+  if (!period.daily) {
     return (
       <div className="space-y-5">
         <PeriodSleepHero nights={inPeriod} label={period.label} />
 
-        <Section title="Nel periodo" hint={capitalize(period.label)}>
+        <Section icon={<DomainIcon domain="sleep" />} title="Nel periodo" hint={capitalize(period.label)}>
           <div className="grid grid-cols-2 gap-x-3 gap-y-4">
             <AverageStat label="Punteggio medio" period={period} value={scoreOf} unit="/100" detail={`${inPeriod.length} ${inPeriod.length === 1 ? "notte" : "notti"}`} />
             <AverageStat label="Sonno medio" period={period} value={asleepOf} format={formatMinutes} detail="a notte" />
@@ -237,7 +238,7 @@ export function SleepTab({ data, period }: { data: WellnessResponse; period: Wel
           {period.compare && !period.compare.early && <p className="mt-3 text-xs text-muted-foreground">Variazioni {period.compare.against}</p>}
           {bars && (
             <div className="mt-4">
-              <NightBars nights={bars} target={SLEEP_NEED_MIN} labelEvery={bars.length > 7 ? 5 : 1} />
+              <NightBars onOpen={period.showDay} nights={bars} target={SLEEP_NEED_MIN} labelEvery={bars.length > 7 ? 5 : 1} />
               <div className="mt-3">
                 <StageLegend stages={["deep", "light", "rem"]} />
               </div>
@@ -245,22 +246,22 @@ export function SleepTab({ data, period }: { data: WellnessResponse; period: Wel
           )}
         </Section>
 
-        <Section title="Punteggio sonno">
+        <Section icon={<DomainIcon domain="sleep" />} title="Punteggio sonno">
           <PeriodTrend period={period} value={scoreOf} unit="/100" tone="indigo" />
         </Section>
 
-        <Section title="Ore di sonno">
+        <Section icon={<DomainIcon domain="sleep" />} title="Ore di sonno">
           <PeriodTrend period={period} value={asleepOf} unit="min" tone="indigo" format={formatMinutes} reference={SLEEP_NEED_MIN} referenceLabel="consigliate" />
         </Section>
 
         {nights.some((n) => n.respRate != null) && (
-          <Section title="Respirazione nel sonno">
+          <Section icon={<DomainIcon domain="sleep" />} title="Respirazione nel sonno">
             <PeriodTrend period={period} value={respOf} unit="/min" tone="sky" digits={1} />
           </Section>
         )}
 
       {groups.length > 1 && (
-          <Section title="Sonno e allenamento">
+          <Section icon={<DomainIcon domain="sleep" />} title="Sonno e allenamento">
             <TrainingComparison groups={groups} />
             {findings.length > 0 && (
               <div className="mt-4">
@@ -274,42 +275,61 @@ export function SleepTab({ data, period }: { data: WellnessResponse; period: Wel
     );
   }
 
+  const recent = upTo(nights, period.date).slice(-7).reverse();
+  const score = night ? sleepScore(night) : null;
   return (
     <div className="space-y-5">
-      <ScoreHero
-        icon={Moon}
-        title={isToday ? "Punteggio sonno" : `Punteggio sonno · ${dayLabel(night.date)}`}
-        value={sleepScore(night)}
-        note={sleepScore(night).source === "watch" ? "Punteggio dell'orologio, lo stesso della sua app" : "Calcolato dall'app: l'orologio non ha dato un punteggio"}
-      />
+      {night && score ? (
+        <ScoreHero
+          icon={Moon}
+          title={period.isToday ? "Punteggio sonno di stanotte" : `Punteggio sonno · ${dayLabel(night.date)}`}
+          value={score}
+          note={score.source === "watch" ? "Punteggio dell'orologio, lo stesso della sua app" : "Calcolato dall'app: l'orologio non ha dato un punteggio"}
+        />
+      ) : (
+        <div className="rounded-3xl border border-dashed border-border p-5 text-sm text-muted-foreground">
+          Nessuna notte registrata per {period.isToday ? "stanotte" : longDayLabel(period.date)}.
+        </div>
+      )}
 
-      <Section title={isLast ? "Ultima notte" : "Notte"} hint={longDayLabel(night.date)}>
-        <NightDetail night={night} />
-        <StageLegend />
-        {nights.length > 1 && (
-          <div className="-mx-1 mt-4 flex gap-1.5 overflow-x-auto px-1 [scrollbar-width:none]">
-            {nights
-              .slice(-7)
-              .reverse()
-              .map((n) => (
-                <button
-                  key={n.date}
-                  type="button"
-                  onClick={() => setSelected(n.date)}
-                  aria-pressed={n.date === night.date}
-                  className={cn(
-                    "h-8 shrink-0 rounded-full px-3 text-xs font-medium",
-                    n.date === night.date ? "bg-foreground text-background" : "bg-muted text-muted-foreground"
-                  )}
-                >
-                  {dayLabel(n.date)} · {sleepScore(n).score}
-                </button>
-              ))}
+      {night && (
+        <Section icon={<DomainIcon domain="sleep" />} title="La notte" hint={longDayLabel(night.date)}>
+          <NightDetail night={night} />
+          <div className="mt-3">
+            <StageLegend />
           </div>
-        )}
-      </Section>
+        </Section>
+      )}
 
-      <Section title="Abitudini" hint="Ultime due settimane">
+      {recent.length > 1 && (
+        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]" aria-label="Notti recenti">
+          {recent.map((n) => {
+            const s = sleepScore(n);
+            const active = n.date === period.date;
+            return (
+              <button
+                key={n.date}
+                type="button"
+                onClick={() => period.showDay(n.date)}
+                aria-pressed={active}
+                className={cn(
+                  "flex min-h-11 shrink-0 flex-col items-start rounded-2xl border px-3 py-2 text-left transition active:scale-95",
+                  active ? "border-foreground bg-foreground text-background" : "border-border/60 bg-card"
+                )}
+              >
+                <span className={cn("text-[11px] font-medium uppercase tracking-wider", active ? "text-background/70" : "text-muted-foreground")}>
+                  {dayLabel(n.date)}
+                </span>
+                <span className="font-display text-lg font-bold tabular-nums leading-tight">
+                  {s.score} <span className={cn("font-sans text-xs font-medium", active ? "text-background/70" : "text-muted-foreground")}>· {formatMinutes(n.asleep)}</span>
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      <Section icon={<DomainIcon domain="sleep" />} title="Abitudini" hint="Ultime due settimane">
         <div className="grid grid-cols-3 gap-3">
           <Stat label="A letto" value={routine.bedtime ?? "—"} />
           <Stat label="Sveglia" value={routine.wake ?? "—"} />
@@ -324,7 +344,7 @@ export function SleepTab({ data, period }: { data: WellnessResponse; period: Wel
       </Section>
 
       {naps.length > 0 && (
-        <Section title="Pisolini">
+        <Section icon={<DomainIcon domain="sleep" />} title="Pisolini">
           <ul className="space-y-2 text-sm">
             {naps.map((n) => (
               <li key={n.id} className="flex justify-between">

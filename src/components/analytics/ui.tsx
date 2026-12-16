@@ -6,10 +6,13 @@ export function Section({
   title,
   hint,
   action,
+  icon,
   className,
   children,
 }: {
   title: string;
+  /** Icona a sinistra del titolo (es. l'area del Benessere) */
+  icon?: React.ReactNode;
   hint?: React.ReactNode;
   action?: React.ReactNode;
   className?: string;
@@ -18,9 +21,12 @@ export function Section({
   return (
     <section className={cn("rounded-3xl border border-border/60 bg-card p-5", className)}>
       <div className="mb-4 flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h2 className="font-display text-xl font-bold uppercase tracking-wide">{title}</h2>
-          {hint && <div className="text-xs text-muted-foreground">{hint}</div>}
+        <div className="flex min-w-0 items-center gap-2.5">
+          {icon}
+          <div className="min-w-0">
+            <h2 className="font-display text-xl font-bold uppercase tracking-wide">{title}</h2>
+            {hint && <div className="text-xs text-muted-foreground">{hint}</div>}
+          </div>
         </div>
         {action}
       </div>

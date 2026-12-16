@@ -98,6 +98,8 @@ export interface PickerCounting {
   short: string;
   /** "Più è acceso, più ti sei allenato." */
   hint: string;
+  /** Nella scelta del giorno: "I giorni segnati hanno …" */
+  dayHint?: string;
 }
 
 const TRAINING: PickerCounting = { noun: "allenamenti", short: "allen.", hint: "Più è acceso, più ti sei allenato." };

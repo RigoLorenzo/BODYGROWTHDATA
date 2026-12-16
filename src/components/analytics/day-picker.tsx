@@ -40,7 +40,12 @@ export function DayPickerDialog({
   first,
   items,
   onSelect,
+  noun = "allenamenti",
+  hint = "I giorni segnati hanno almeno un allenamento.",
 }: {
+  /** Cosa segnano i giorni (es. "notti registrate") */
+  noun?: string;
+  hint?: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   anchor: Date;
@@ -65,7 +70,7 @@ export function DayPickerDialog({
       <DialogContent className="max-w-sm gap-4 rounded-3xl p-5">
         <div>
           <DialogTitle className="font-display text-2xl font-bold uppercase tracking-wide">Scegli il giorno</DialogTitle>
-          <DialogDescription className="text-xs">I giorni segnati hanno almeno un allenamento.</DialogDescription>
+          <DialogDescription className="text-xs">{hint}</DialogDescription>
         </div>
 
         <div className="flex items-center justify-between">
@@ -115,7 +120,7 @@ export function DayPickerDialog({
                   onOpenChange(false);
                 }}
                 aria-pressed={selected}
-                aria-label={`${format(day, "EEEE d MMMM", { locale: it })}: ${count} allenamenti`}
+                aria-label={`${format(day, "EEEE d MMMM", { locale: it })}: ${count} ${noun}`}
                 className={cn(
                   "relative flex aspect-square flex-col items-center justify-center rounded-xl text-sm font-semibold tabular-nums transition active:scale-95 disabled:opacity-30",
                   count > 0 ? "bg-brand/25" : "bg-muted/50",
