@@ -24,6 +24,10 @@ export const firstActivity = (items: { startedAt: Date }[]) =>
 /** Valore della scelta in più nel selettore */
 const LEADING = "__leading";
 
+/** Barra fissa in cima mentre si scorre */
+const STICKY =
+  "sticky top-0 z-30 -mx-4 border-b border-border/60 bg-background/95 px-4 backdrop-blur supports-[backdrop-filter]:bg-background/80";
+
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** Si può andare indietro finché c'è qualcosa da vedere, avanti fino a oggi */
@@ -46,6 +50,7 @@ export function PeriodBar({
   leading,
   options = PERIOD_OPTIONS,
   variant = "segmented",
+  embedded = false,
 }: {
   selection: PeriodSelection;
   now: Date;
@@ -59,10 +64,11 @@ export function PeriodBar({
   options?: readonly { value: Period; label: string }[];
   /**
    * "segmented" (base): barra fissa con i periodi in fila sopra la data.
-   * "menu": una riga sola, la data a sinistra e il tipo di periodo in un menu;
-   * non fissa da sola, sta in una testata fissa.
+   * "menu": una riga sola, la data a sinistra e il tipo di periodo in un menu.
    */
   variant?: "segmented" | "menu";
+  /** Dentro una testata già fissa (Benessere): senza fondo né bordo propri */
+  embedded?: boolean;
 }) {
   const { period, anchor, setPeriod, setAnchor } = selection;
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -106,7 +112,7 @@ export function PeriodBar({
     const step = (direction: number) => setAnchor(shiftPeriod(period as Exclude<Period, "all">, anchor, direction));
     const small = "flex h-10 w-8 shrink-0 items-center justify-center rounded-full transition active:scale-90 active:bg-muted disabled:opacity-20";
     return (
-      <div className="flex items-center gap-1 py-1.5">
+      <div className={cn("flex items-center gap-1 py-1.5", !embedded && STICKY)}>
         {period !== "all" && (
           <button type="button" onClick={() => step(-1)} disabled={!back} aria-label="Periodo precedente" className={cn(small, "-ml-2")}>
             <ChevronLeft className="h-5 w-5" />
@@ -145,7 +151,7 @@ export function PeriodBar({
   }
 
   return (
-    <div className="sticky top-0 z-30 -mx-4 border-b border-border/60 bg-background/95 px-4 pb-1.5 pt-2 backdrop-blur supports-[backdrop-filter]:bg-background/80">
+    <div className={cn(STICKY, "pb-1.5 pt-2")}>
       {leading ? (
         <Segmented
           value={leading.active ? LEADING : period}

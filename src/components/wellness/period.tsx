@@ -81,6 +81,7 @@ export function WellnessPeriodBar({ data, period }: { data: WellnessResponse; pe
       counting={NIGHTS}
       options={PERIOD_OPTIONS_WITH_DAY}
       variant="menu"
+      embedded
     />
   );
 }

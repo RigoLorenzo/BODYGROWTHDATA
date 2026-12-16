@@ -107,7 +107,7 @@ export function SummaryTab() {
 
   return (
     <div className="space-y-6">
-      <PeriodBar selection={selection} now={now} first={first} pickerItems={items} options={PERIOD_OPTIONS_WITH_DAY} />
+      <PeriodBar selection={selection} now={now} first={first} pickerItems={items} options={PERIOD_OPTIONS_WITH_DAY} variant="menu" />
       {currentWeek && <WeekGoal goal={overview?.goal} className="mt-0" />}
 
       <PeriodSwipe selection={selection} now={now} first={first}>
