@@ -23,12 +23,28 @@ const display = Barlow_Condensed({
   display: "swap",
 });
 
+const SITE_URL = (process.env.APP_URL ?? "https://bodygrowthdata.vercel.app").replace(/\/$/, "");
+const SITE_NAME = "BodyGrowth";
+const SITE_TITLE = "BodyGrowth — Palestra, corsa e recupero";
+const SITE_DESCRIPTION =
+  "Allenamenti in palestra, corsa e recupero: progressi, record e statistiche in un posto solo.";
+const OG_IMAGE = {
+  url: "/og-image.png",
+  width: 1200,
+  height: 630,
+  alt: "BodyGrowth — Palestra, corsa e recupero",
+  type: "image/png",
+};
+
 export const metadata: Metadata = {
+  // Rende assoluti gli URL di og:image e twitter:image, richiesti dai crawler di anteprima
+  metadataBase: new URL(SITE_URL),
+  applicationName: SITE_NAME,
   title: {
-    default: "BodyGrowth — Palestra, corsa e recupero",
+    default: SITE_TITLE,
     template: "%s | BodyGrowth",
   },
-  description: "Allenamenti in palestra, corsa e recupero: progressi, record e statistiche in un posto solo.",
+  description: SITE_DESCRIPTION,
   keywords: ["fitness", "workout tracker", "strength training", "powerlifting", "progressive overload"],
   manifest: "/manifest.webmanifest",
   appleWebApp: {
@@ -37,9 +53,27 @@ export const metadata: Metadata = {
     title: "BodyGrowth",
     startupImage: "/apple-touch-icon.png",
   },
+  openGraph: {
+    type: "website",
+    locale: "it_IT",
+    url: "/",
+    siteName: SITE_NAME,
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    images: [OG_IMAGE],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    images: [OG_IMAGE.url],
+  },
   icons: {
     apple: "/apple-touch-icon.png",
+    shortcut: "/favicon.ico",
     icon: [
+      { url: "/favicon.ico", sizes: "any" },
+      { url: "/favicon-32.png", sizes: "32x32", type: "image/png" },
       { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
       { url: "/icon-512.png", sizes: "512x512", type: "image/png" },
     ],
