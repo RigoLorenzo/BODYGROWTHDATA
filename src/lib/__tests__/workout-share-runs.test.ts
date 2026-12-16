@@ -100,3 +100,44 @@ describe("combinedTitle", () => {
     expect(combinedTitle(["G1"])).toBe("G1");
   });
 });
+
+describe("giornata divisa per sport", () => {
+  const gym: ShareWorkoutLike = {
+    sport: "gym",
+    startedAt: "2026-12-15T07:00:00Z",
+    duration: 3600,
+    exercises: ["Bench Press", "Military Press", "Lat Machine", "Pulley", "Curl", "French Press", "Crunch", "Plank"].map(
+      (name) => ({ exercise: { name, primaryMuscle: "CHEST" }, sets: [1, 2, 3].map(() => ({ type: "WORKING", weight: 50, reps: 10 })) })
+    ),
+  };
+  const hyrox = withRunParts({ ...skiErg, sport: "hyrox" }, [runPart]);
+  const run: ShareWorkoutLike = {
+    sport: "run",
+    startedAt: "2026-12-15T12:30:00Z",
+    duration: 1800,
+    exercises: [],
+    runs: [{ name: "Corsa pranzo", distance: 6200, movingTime: 1800 }],
+  };
+
+  it("una colonna per sport, nell'ordine della giornata, con tutte le attività", () => {
+    const stats = buildWorkoutShareStats(mergeShareWorkouts([gym, run, hyrox]));
+    expect(stats.groups.map((g) => g.sport)).toEqual(["gym", "run", "hyrox"]);
+    const [palestra, corsa, hyroxGroup] = stats.groups;
+    expect(palestra.rows).toHaveLength(8);
+    expect(palestra.metrics).toEqual(["12,0 t", "24 serie"]);
+    expect(corsa.rows.map((r) => r.name)).toEqual(["Corsa pranzo"]);
+    // La corsa dell'orologio resta nella seduta Hyrox, prima dello SkiErg
+    expect(hyroxGroup.rows.map((r) => r.name)).toEqual(["Corsa su tapis roulant", "SkiErg"]);
+    expect(hyroxGroup.metrics).toEqual(["5,01 km", "1.000 m stazioni"]);
+  });
+
+  it("con un solo sport resta l'elenco unico", () => {
+    expect(buildWorkoutShareStats(hyrox).groups).toEqual([]);
+    expect(buildWorkoutShareStats(gym).groups).toEqual([]);
+  });
+
+  it("palestra con una corsa dell'orologio: due colonne", () => {
+    const stats = buildWorkoutShareStats(withRunParts(gym, [runPart]));
+    expect(stats.groups.map((g) => g.label)).toEqual(["Palestra", "Corsa"]);
+  });
+});

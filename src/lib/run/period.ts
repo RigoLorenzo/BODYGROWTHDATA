@@ -10,6 +10,9 @@ const WEEK = { weekStartsOn: 1 } as const;
 
 export interface RunEntry {
   id: string;
+  /** seduta della corsa (per condividerla) */
+  sessionId?: string;
+  name?: string;
   startedAt: Date;
   /** metri */
   distance: number;

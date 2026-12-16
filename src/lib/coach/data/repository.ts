@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { hyroxDayIds } from "@/lib/hyrox-days";
 import { buildPlanBlocks, UNKNOWN_PLAN_ID, type PlanBlock, type SessionPlanRef } from "./plan-blocks";
 import type { SessionData } from "./training-query";
 
@@ -58,8 +59,28 @@ export async function loadPlanBlocks(userId: string): Promise<PlanBlock[]> {
   );
 }
 
+type RunPart = { run: { source: string; distance: number; movingTime: number; elapsedTime: number } | null };
+
+/**
+ * La corsa dentro la seduta (es. Hyrox): quella dell'orologio se c'è,
+ * altrimenti quella ricavata dagli esercizi di corsa
+ */
+function partRun(parts: RunPart[]) {
+  const runs = parts.flatMap((p) => (p.run ? [p.run] : []));
+  const watch = runs.filter((r) => r.source !== "MANUAL");
+  const chosen = watch.length ? watch : runs;
+  if (!chosen.length) return null;
+  return {
+    distance: chosen.reduce((s, r) => s + r.distance, 0),
+    movingTime: chosen.reduce((s, r) => s + r.movingTime, 0),
+    // Solo il tempo dell'orologio si aggiunge: la corsa ricavata è già nella durata della seduta
+    extraTime: watch.reduce((s, r) => s + r.elapsedTime, 0),
+  };
+}
+
 /** Sedute complete (esercizi, serie, corsa) nell'intervallo [from, to) */
 export async function loadSessions(userId: string, from: Date, to: Date): Promise<SessionData[]> {
+  const hyroxDays = await hyroxDayIds(userId);
   const rows = await prisma.workoutSession.findMany({
     where: { userId, ...COMPLETED, startedAt: { gte: from, lt: to } },
     orderBy: { startedAt: "asc" },
@@ -71,7 +92,12 @@ export async function loadSessions(userId: string, from: Date, to: Date): Promis
       workoutType: true,
       sportType: true,
       distance: true,
+      programDayId: true,
       run: { select: { distance: true, movingTime: true, elapsedTime: true } },
+      parts: {
+        where: { status: "COMPLETED", run: { isNot: null } },
+        select: { run: { select: { source: true, distance: true, movingTime: true, elapsedTime: true } } },
+      },
       exercises: {
         orderBy: { orderIndex: "asc" },
         select: {
@@ -87,13 +113,18 @@ export async function loadSessions(userId: string, from: Date, to: Date): Promis
 
   return rows.map((s) => {
     const wall = s.endedAt ? Math.round((s.endedAt.getTime() - s.startedAt.getTime()) / 1000) : 0;
+    const inner = s.run ? null : partRun(s.parts);
+    const hyrox = !!s.programDayId && hyroxDays.has(s.programDayId);
     return {
       id: s.id,
       startedAt: s.startedAt,
       // Stessa regola della sezione Fitness (api/analytics/activity)
-      kind: s.run ? "run" : s.workoutType === "CARDIO" && s.sportType ? "cardio" : "gym",
-      duration: s.run?.elapsedTime ?? s.duration ?? wall,
-      run: s.run ? { distance: s.run.distance, movingTime: s.run.movingTime } : null,
+      kind: s.run ? "run" : s.workoutType === "CARDIO" && s.sportType ? "cardio" : hyrox ? "hyrox" : "gym",
+      sportType: s.sportType,
+      duration: (s.run?.elapsedTime ?? s.duration ?? wall) + (inner?.extraTime ?? 0),
+      run: s.run
+        ? { distance: s.run.distance, movingTime: s.run.movingTime }
+        : inner && { distance: inner.distance, movingTime: inner.movingTime },
       distance: s.distance ?? 0,
       exercises: s.exercises.map((e) => ({
         exerciseId: e.exerciseId,

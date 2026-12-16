@@ -25,7 +25,7 @@ export type TrainingMetric = (typeof TRAINING_METRICS)[number];
 export const GROUP_BY = ["none", "week", "month", "plan", "exercise", "muscle"] as const;
 export type GroupBy = (typeof GROUP_BY)[number];
 
-export const ACTIVITY_KINDS = ["all", "gym", "run", "cardio"] as const;
+export const ACTIVITY_KINDS = ["all", "gym", "run", "hyrox", "cardio"] as const;
 export type ActivityKind = (typeof ACTIVITY_KINDS)[number];
 
 export interface SetData {
@@ -57,7 +57,10 @@ export interface SessionData {
   /** secondi */
   duration: number;
   exercises: ExerciseData[];
+  /** La corsa della seduta: la corsa stessa, o quella dentro una seduta Hyrox o in palestra */
   run: { distance: number; movingTime: number } | null;
+  /** Sport delle attività importate (Ride, Swim, Walk…) */
+  sportType?: string | null;
   /** distanza delle attività importate non di corsa (metri) */
   distance: number;
 }
@@ -398,7 +401,7 @@ function planSplit(sessions: SessionData[], query: TrainingQuery, ctx: QueryCont
 }
 
 function coverage(sessions: SessionData[], ctx: QueryContext) {
-  const gymWithoutSets = sessions.filter((s) => s.kind === "gym" && s.exercises.every((e) => e.sets.length === 0)).length;
+  const gymWithoutSets = sessions.filter((s) => (s.kind === "gym" || s.kind === "hyrox") && s.exercises.every((e) => e.sets.length === 0)).length;
   return {
     sessionsInPeriod: sessions.length,
     firstEverSession: ctx.firstActivity ? formatDayIt(localDayKey(ctx.firstActivity)) : null,

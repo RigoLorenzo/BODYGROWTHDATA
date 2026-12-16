@@ -7,6 +7,7 @@
 import type { WorkoutShareStats } from "@/lib/workout-share";
 import { formatKg, showsActivityList } from "@/lib/workout-share";
 import { BODY, DISPLAY, STICKER_SIZE, SectionLabel, WorkoutDate, hiddenExercisesText, shareMetrics } from "./share-image-kit";
+import { SportColumns } from "./share-sport-columns";
 
 const INK = "#09090b";
 
@@ -17,6 +18,7 @@ interface StickerColors {
   text: string;
   soft: string;
   shadow: string;
+  line: string;
 }
 
 const INKS: Record<StickerInk, StickerColors> = {
@@ -24,11 +26,13 @@ const INKS: Record<StickerInk, StickerColors> = {
     text: "#ffffff",
     soft: "rgba(255,255,255,0.82)",
     shadow: "0 2px 14px rgba(0,0,0,0.55)",
+    line: "rgba(255,255,255,0.35)",
   },
   dark: {
     text: INK,
     soft: "rgba(9,9,11,0.72)",
     shadow: "0 1px 12px rgba(255,255,255,0.55)",
+    line: "rgba(9,9,11,0.25)",
   },
 };
 const MAX_EXERCISES = 7;
@@ -212,7 +216,16 @@ export function WorkoutShareSticker({ ink, stats, title, dateLabel, timeLabel }:
         </div>
       )}
 
-      {showsActivityList(stats) && <Exercises c={c} stats={stats} />}
+      {stats.groups.length > 1 ? (
+        <SportColumns
+          groups={stats.groups}
+          width={CONTENT_WIDTH}
+          colors={{ text: c.text, muted: c.soft, faint: c.soft, line: c.line, shadow: c.shadow }}
+          sizes={{ label: 22, metric: 56, rowName: 27, rowValue: 29, rowGap: 14, maxRows: 6 }}
+        />
+      ) : (
+        showsActivityList(stats) && <Exercises c={c} stats={stats} />
+      )}
 
     </div>
   );

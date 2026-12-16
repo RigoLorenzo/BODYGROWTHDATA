@@ -14,7 +14,7 @@ import { DEVICES_PATH } from "@/components/devices/routes";
 import { RunProgress, useRunHistory } from "./run-period";
 import { Block } from "@/components/analytics/ui";
 import { PreviewStat, UnlockPreview } from "@/components/ui/unlock-preview";
-import { usePeriodSelection } from "@/components/analytics/period-picker";
+import { PERIODS_WITH_DAY, usePeriodSelection } from "@/components/analytics/period-picker";
 import type { RunStats } from "./types";
 
 /** Attività mostrate prima di "Mostra tutte": la pagina resta corta */
@@ -27,7 +27,7 @@ const RECENT_RUNS = 5;
 function RunStatsSections({ stats }: { stats: RunStats }) {
   const now = useMemo(() => new Date(), []);
   const runs = useRunHistory(stats);
-  const selection = usePeriodSelection(now);
+  const selection = usePeriodSelection(now, undefined, PERIODS_WITH_DAY);
   return (
     <>
       <RunProgress stats={stats} runs={runs} now={now} selection={selection} />

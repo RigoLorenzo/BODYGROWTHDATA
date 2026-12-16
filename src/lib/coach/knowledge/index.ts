@@ -1,5 +1,6 @@
 import { CORSA } from "./corsa";
 import { DOLORE } from "./dolore";
+import { ENDURANCE } from "./endurance";
 import { FORZA } from "./forza";
 import { HYROX } from "./hyrox";
 import { IBRIDO } from "./ibrido";
@@ -21,6 +22,7 @@ export const GUIDES = {
   corsa: { title: "Corsa: zone, passi, allenamenti e gare", text: CORSA },
   ibrido: { title: "Allenamento ibrido forza + corsa", text: IBRIDO },
   hyrox: { title: "Hyrox e gare ibride funzionali", text: HYROX },
+  endurance: { title: "Bici, nuoto, camminata e altro cardio", text: ENDURANCE },
   recupero: { title: "Recupero, sonno e prontezza", text: RECUPERO },
   nutrizione: { title: "Nutrizione e integratori", text: NUTRIZIONE },
   dolore: { title: "Dolore, fastidi e prevenzione infortuni", text: DOLORE },

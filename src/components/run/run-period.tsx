@@ -6,9 +6,11 @@ import { formatDecimal, formatHours } from "@/components/analytics/format";
 import { Facts, Frequency, type DayTone, type Fact } from "@/components/analytics/frequency";
 import { KM } from "@/components/analytics/metrics";
 import { PeriodBar, PeriodSwipe, type PeriodSelection } from "@/components/analytics/period-bar";
+import { PERIOD_OPTIONS_WITH_DAY } from "@/components/analytics/period-picker";
+import { DayWorkouts } from "@/components/analytics/day-workouts";
 import { MetricTiles, TrendChart, periodDays, type PeriodMetric } from "@/components/analytics/period-metrics";
 import { Block } from "@/components/analytics/ui";
-import { periodConsistency, periodTotals, periodWindow, type ActivityItem } from "@/lib/insights";
+import { itemsInPeriod, periodConsistency, periodTotals, periodWindow, type ActivityItem } from "@/lib/insights";
 import { formatKm, formatPace } from "@/lib/run/format";
 import { runPeriod, weeksOnGoal, type RunEntry } from "@/lib/run/period";
 import { cn } from "@/lib/utils";
@@ -24,14 +26,16 @@ export function useRunItems(runs: RunEntry[]): ActivityItem[] {
   return useMemo(
     () =>
       runs.map((r) => ({
-        id: r.id,
+        // La seduta, non la corsa: è quella che si condivide
+        id: r.sessionId ?? r.id,
         startedAt: r.startedAt,
         kind: "run" as const,
+        sport: "run" as const,
         duration: r.movingTime,
         volume: 0,
         sets: 0,
         distance: r.distance,
-        title: "",
+        title: r.name || "Corsa",
         runId: r.id,
       })),
     [runs]
@@ -119,8 +123,9 @@ export function RunProgress({ stats, runs, now, selection }: { stats: RunStats; 
   const metric = METRICS.find((m) => m.key === metricKey) ?? METRICS[0];
 
   const goal = stats.settings.weeklyRunKmGoal ? stats.settings.weeklyRunKmGoal * 1000 : null;
+  const isDay = period === "day";
   const goalThisWeek = period === "week" && detail.window.isCurrent && goal;
-  const onGoal = goal && period !== "week" ? weeksOnGoal(runs, detail.window, now, goal) : null;
+  const onGoal = goal && period !== "week" && !isDay ? weeksOnGoal(runs, detail.window, now, goal) : null;
   const consistency = periodConsistency(items, period, anchor, now);
 
   // Con una sola uscita più lunga e media coincidono col totale: niente da aggiungere
@@ -139,20 +144,27 @@ export function RunProgress({ stats, runs, now, selection }: { stats: RunStats; 
 
   return (
     <>
-      <PeriodBar selection={selection} now={now} first={first} pickerItems={items} />
+      <PeriodBar selection={selection} now={now} first={first} pickerItems={items} options={PERIOD_OPTIONS_WITH_DAY} />
 
       <PeriodSwipe selection={selection} now={now} first={first}>
         <MetricTiles
           metrics={METRICS}
           current={current}
-          previous={period === "all" ? null : previous}
+          previous={period === "all" || isDay ? null : previous}
           ctx={compareContext(period, anchor, now)}
-          days={periodDays(periodWindow(period, anchor, now))}
-          selected={metric.key}
+          days={isDay ? null : periodDays(periodWindow(period, anchor, now))}
+          selected={isDay ? "" : metric.key}
           onSelect={setMetricKey}
           extra={(key, active) => (key === KM.key && goalThisWeek ? <GoalBar distance={current.distance} goal={goal} active={active} /> : null)}
         />
-        <TrendChart items={items} now={now} selection={selection} metric={metric} empty={{ label: "Aggiungi una corsa", href: "/run/new" }} />
+        {/* Un giorno: al posto del grafico, le corse fatte */}
+        {isDay ? (
+          <div className="mt-4">
+            <DayWorkouts items={itemsInPeriod(items, detail.window)} isToday={detail.window.isCurrent} />
+          </div>
+        ) : (
+          <TrendChart items={items} now={now} selection={selection} metric={metric} empty={{ label: "Aggiungi una corsa", href: "/run/new" }} />
+        )}
         {runFacts.length > 0 && (
           <div className="mt-6">
             <Facts facts={runFacts} />
@@ -160,9 +172,11 @@ export function RunProgress({ stats, runs, now, selection }: { stats: RunStats; 
         )}
       </PeriodSwipe>
 
-      <Block title="Costanza">
-        <Frequency items={items} period={period} anchor={anchor} now={now} tone={runDayTone} weekClass="bg-run" facts={frequencyFacts} />
-      </Block>
+      {!isDay && (
+        <Block title="Costanza">
+          <Frequency items={items} period={period} anchor={anchor} now={now} tone={runDayTone} weekClass="bg-run" facts={frequencyFacts} />
+        </Block>
+      )}
     </>
   );
 }

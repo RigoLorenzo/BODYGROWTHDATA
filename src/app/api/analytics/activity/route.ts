@@ -4,6 +4,7 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { withProgramDayNames } from "@/lib/program-day-names";
 import { sportOf } from "@/lib/sports";
+import { hyroxDayIds } from "@/lib/hyrox-days";
 import { runningSportOf } from "@/lib/run/session-runs";
 
 /** Massimo di sedute restituite: anni di allenamenti in poche decine di KB */
@@ -72,22 +73,6 @@ export async function GET() {
   });
 
   return NextResponse.json(items, { headers: { "Cache-Control": "private, max-age=60" } });
-}
-
-/** Giorni dei piani Hyrox dell'utente: preparazioni attive o piani con Hyrox nel nome */
-async function hyroxDayIds(userId: string): Promise<Set<string>> {
-  const days = await prisma.programDay.findMany({
-    where: {
-      program: {
-        OR: [
-          { preps: { some: { userId, kind: "hyrox" } } },
-          { creatorId: userId, name: { contains: "hyrox", mode: "insensitive" } },
-        ],
-      },
-    },
-    select: { id: true },
-  });
-  return new Set(days.map((d) => d.id));
 }
 
 /**

@@ -10,6 +10,8 @@ import { getMuscleColor, getMuscleLabel } from "./utils";
 import { formatDistance, formatDuration, isStrengthTracking, trackingOf, type TrackingType } from "./tracking";
 import { formatTrackedRecord } from "./tracked-records";
 import { formatDuration as formatClock, formatKm, formatPace, paceSecondsPerKm } from "./run/format";
+import { SPORT_INFO, type Sport } from "./sports";
+import { runningSportOf } from "./run/session-runs";
 
 export interface ShareSetLike {
   type?: string | null;
@@ -21,6 +23,8 @@ export interface ShareSetLike {
 }
 
 export interface ShareExerciseLike {
+  /** Sport della seduta da cui viene (nella giornata: palestra, Hyrox…) */
+  sport?: Sport;
   exercise: { name: string; nameIt?: string | null; primaryMuscle?: string | null; trackingType?: string | null } | null;
   sets: ShareSetLike[];
 }
@@ -45,9 +49,13 @@ export interface ShareRunLike {
   elevationGain?: number | null;
   /** Posizione tra gli esercizi (quanti ne vengono prima): l'elenco resta in ordine di tempo */
   afterExercises?: number;
+  /** "run" per una corsa a sé, "hyrox" per la corsa dentro la seduta Hyrox */
+  sport?: Sport;
 }
 
 export interface ShareWorkoutLike {
+  /** Sport della seduta; senza, palestra (o corsa per le corse) */
+  sport?: Sport;
   startedAt: Date | string;
   endedAt?: Date | string | null;
   duration?: number | null;
@@ -71,6 +79,18 @@ export interface ShareExercise {
   /** Es. "4 × 8 · 100 kg" oppure "4 serie · top 100 kg × 6" */
   summary: string;
   pr: string | null;
+  sport?: Sport;
+}
+
+/** Colonna di uno sport nella giornata: i suoi numeri e le sue attività */
+export interface ShareSportGroup {
+  sport: Sport;
+  label: string;
+  /** null = colore del testo */
+  color: string | null;
+  /** Es. ["6,2 t", "21 serie"] o ["5,01 km", "6'17\"/km"] */
+  metrics: string[];
+  rows: ShareExercise[];
 }
 
 export interface ShareRecord {
@@ -101,6 +121,8 @@ export interface WorkoutShareStats {
   topSet: { exerciseName: string; weight: number; reps: number } | null;
   muscles: ShareMuscle[];
   exercises: ShareExercise[];
+  /** Con più sport (la giornata, o palestra + corsa): una colonna per sport; vuoto con uno solo */
+  groups: ShareSportGroup[];
   records: ShareRecord[];
 }
 
@@ -175,19 +197,27 @@ export function mergeShareWorkouts(workouts: ShareWorkoutLike[]): ShareWorkoutLi
   // Le corse restano al loro posto tra gli esercizi delle sedute precedenti
   let before = 0;
   const runs = sorted.flatMap((w) => {
-    const placed = (w.runs ?? []).map((r) => ({ ...r, afterExercises: before + (r.afterExercises ?? 0) }));
+    const placed = (w.runs ?? []).map((r) => ({
+      ...r,
+      sport: r.sport ?? runSportOf(w),
+      afterExercises: before + (r.afterExercises ?? 0),
+    }));
     before += w.exercises.length;
     return placed;
   });
   return {
+    sport: sorted[0].sport,
     startedAt: sorted[0].startedAt,
     endedAt: null,
     duration: unionSeconds(sorted),
-    exercises: sorted.flatMap((w) => w.exercises),
+    exercises: sorted.flatMap((w) => w.exercises.map((e) => ({ ...e, sport: e.sport ?? w.sport ?? "gym" }))),
     personalRecords: sorted.flatMap((w) => w.personalRecords ?? []),
     runs,
   };
 }
+
+/** La corsa resta nella colonna Hyrox se fa parte della seduta Hyrox, altrimenti è Corsa */
+const runSportOf = (workout: ShareWorkoutLike): Sport => (workout.sport === "hyrox" ? "hyrox" : "run");
 
 /** Corsa dell'orologio che fa parte della seduta (es. la corsa di un Hyrox) */
 export interface ShareRunPart {
@@ -201,7 +231,13 @@ export interface ShareRunPart {
 export function withRunParts(workout: ShareWorkoutLike, parts: ShareRunPart[] = []): ShareWorkoutLike {
   const runParts: ShareWorkoutLike[] = parts
     .filter((p) => p.run)
-    .map((p) => ({ startedAt: p.startedAt, endedAt: p.endedAt, duration: p.duration, exercises: [], runs: [p.run!] }));
+    .map((p) => ({
+      startedAt: p.startedAt,
+      endedAt: p.endedAt,
+      duration: p.duration,
+      exercises: [],
+      runs: [{ ...p.run!, sport: p.run!.sport ?? runSportOf(workout) }],
+    }));
   return mergeShareWorkouts([workout, ...runParts]);
 }
 
@@ -419,6 +455,7 @@ const runRow = (r: ShareRunLike): ShareExercise => ({
   color: RUN_COLOR,
   summary: runSummary(r),
   pr: null,
+  sport: r.sport ?? "run",
 });
 
 /** Corse ed esercizi nell'ordine in cui sono stati fatti (esercizi senza serie esclusi) */
@@ -433,9 +470,10 @@ function activityRows(runs: ShareRunLike[], exercises: (ShareExercise | null)[])
   return rows;
 }
 
-export function buildWorkoutShareStats(workout: ShareWorkoutLike): WorkoutShareStats {
+export function buildWorkoutShareStats(workout: ShareWorkoutLike, withGroups = true): WorkoutShareStats {
   const records = bestRecordsByExercise(workout.personalRecords ?? []);
   const all = workout.exercises.map((ex) => ({
+    sport: ex.sport,
     key: ex.exercise?.name ?? "Esercizio",
     name: displayName(ex.exercise),
     muscle: ex.exercise?.primaryMuscle ?? "FULL_BODY",
@@ -486,12 +524,113 @@ export function buildWorkoutShareStats(workout: ShareWorkoutLike): WorkoutShareS
               color: getMuscleColor(ex.muscle),
               summary: summarizeSets(ex.sets, ex.trackingType),
               pr: records.get(ex.key)?.label ?? null,
+              sport: ex.sport,
             }
           : null
       )
     ),
+    groups: withGroups ? sportGroups(workout) : [],
     records: Array.from(records.values()),
   };
+}
+
+/* ─── Colonne per sport ─── */
+
+export const SPORT_SHARE_COLOR: Partial<Record<Sport, string>> = {
+  run: RUN_COLOR,
+  hyrox: "#fb923c",
+  ride: "#38bdf8",
+  swim: "#22d3ee",
+  walk: "#fbbf24",
+  other: "#a78bfa",
+};
+
+const exerciseSport = (e: ShareExerciseLike): Sport => e.sport ?? "gym";
+const runSport = (r: ShareRunLike): Sport => r.sport ?? "run";
+
+/** Sport presenti, nell'ordine in cui sono stati fatti */
+function sportsInOrder(workout: ShareWorkoutLike): Sport[] {
+  const order: Sport[] = [];
+  const add = (sport: Sport) => !order.includes(sport) && order.push(sport);
+  const runs = (workout.runs ?? []).filter((r) => r.distance > 0);
+  workout.exercises.forEach((e, index) => {
+    runs.filter((r) => (r.afterExercises ?? 0) === index).forEach((r) => add(runSport(r)));
+    if (e.sets.some(isWorking)) add(exerciseSport(e));
+  });
+  runs.filter((r) => (r.afterExercises ?? 0) >= workout.exercises.length).forEach((r) => add(runSport(r)));
+  return order;
+}
+
+/** La parte dell'allenamento di uno sport: i suoi esercizi e le sue corse, in ordine */
+function sportSlice(workout: ShareWorkoutLike, sport: Sport): ShareWorkoutLike {
+  const kept = workout.exercises.map((e) => exerciseSport(e) === sport);
+  const keptBefore = (index: number) => kept.slice(0, index).filter(Boolean).length;
+  return {
+    sport,
+    startedAt: workout.startedAt,
+    exercises: workout.exercises.filter((_, i) => kept[i]),
+    personalRecords: workout.personalRecords,
+    runs: (workout.runs ?? [])
+      .filter((r) => runSport(r) === sport)
+      .map((r) => ({ ...r, afterExercises: keptBefore(r.afterExercises ?? 0) })),
+  };
+}
+
+const setsLabel = (sets: number) => `${sets} serie`;
+
+/** Metri alle serie, divisi tra corsa e stazioni (SkiErg, slitta, vogatore…) */
+function exerciseMeters(workout: ShareWorkoutLike) {
+  let run = 0;
+  let stations = 0;
+  for (const e of workout.exercises) {
+    const meters = e.sets.filter(isWorking).reduce((sum, set) => sum + (set.distance ?? 0), 0);
+    if (runningSportOf(e.exercise?.name ?? "")) run += meters;
+    else stations += meters;
+  }
+  return { run, stations };
+}
+
+const kmLabel = (meters: number) => `${formatKm(meters)} km`;
+
+/** Corsa e stazioni: la corsa dell'orologio vale più dei metri scritti nelle serie */
+function hyroxMetrics(slice: ShareWorkoutLike, stats: WorkoutShareStats): string[] {
+  const meters = exerciseMeters(slice);
+  const runMeters = stats.run?.distance || meters.run;
+  const stations = meters.stations > 0 ? `${formatNumberIt(meters.stations)} m` : null;
+  const sets = setsLabel(stats.workingSets);
+  if (runMeters > 0) return [kmLabel(runMeters), stations ? `${stations} stazioni` : sets];
+  return stations ? [stations, `stazioni · ${sets}`] : [sets];
+}
+
+/** I numeri in testa alla colonna */
+function groupMetrics(sport: Sport, slice: ShareWorkoutLike, stats: WorkoutShareStats): string[] {
+  const run = stats.run;
+  if (sport === "run" && run) return [kmLabel(run.distance), `${formatPace(run.pace)}/km`];
+  if (sport === "hyrox") return hyroxMetrics(slice, stats);
+  const metrics: string[] = [];
+  if (stats.tonnage > 0) {
+    const t = splitTonnage(stats.tonnage);
+    metrics.push(`${t.value} ${t.unit}`);
+  }
+  if (stats.workingSets > 0) metrics.push(setsLabel(stats.workingSets));
+  if (run) metrics.push(kmLabel(run.distance));
+  return metrics.slice(0, 2);
+}
+
+function sportGroups(workout: ShareWorkoutLike): ShareSportGroup[] {
+  const sports = sportsInOrder(workout);
+  if (sports.length < 2) return [];
+  return sports.map((sport) => {
+    const slice = sportSlice(workout, sport);
+    const stats = buildWorkoutShareStats(slice, false);
+    return {
+      sport,
+      label: SPORT_INFO[sport].label,
+      color: SPORT_SHARE_COLOR[sport] ?? null,
+      metrics: groupMetrics(sport, slice, stats),
+      rows: stats.exercises,
+    };
+  });
 }
 
 /** Solo corsa: i numeri dicono già tutto, l'elenco ripeterebbe la stessa riga */
