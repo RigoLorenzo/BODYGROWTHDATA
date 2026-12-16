@@ -5,7 +5,7 @@
  */
 
 import type { WorkoutShareStats } from "@/lib/workout-share";
-import { formatKg } from "@/lib/workout-share";
+import { formatKg, showsActivityList } from "@/lib/workout-share";
 import { BODY, DISPLAY, STICKER_SIZE, SectionLabel, WorkoutDate, hiddenExercisesText, shareMetrics } from "./share-image-kit";
 
 const INK = "#09090b";
@@ -212,7 +212,7 @@ export function WorkoutShareSticker({ ink, stats, title, dateLabel, timeLabel }:
         </div>
       )}
 
-      {stats.exercises.length > 0 && <Exercises c={c} stats={stats} />}
+      {showsActivityList(stats) && <Exercises c={c} stats={stats} />}
 
     </div>
   );

@@ -65,6 +65,12 @@ describe("insights", () => {
     expect(t.duration).toBe((60 + 65 + 55 + 95 + 50 + 60 + 60 + 30 + 50) * 60);
   });
 
+  it("totali: i km corsi dentro una seduta (Hyrox) contano tra i km corsi", () => {
+    const hyrox = { ...gym(new Date(2026, 9, 15, 20, 0), 38, 0, 4), runDistance: 5010 };
+    const t = totals([...items, hyrox]);
+    expect(t).toMatchObject({ gym: 8, runs: 2, distance: 21_010 });
+  });
+
   it("periodo in corso e precedente alla stessa data", () => {
     const week = periodTotals(items, "week", NOW);
     expect(week.current.sessions).toBe(5);

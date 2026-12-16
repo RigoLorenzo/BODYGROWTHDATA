@@ -6,6 +6,7 @@ import { DEFAULT_MAX_HR, DEFAULT_RESTING_HR, trimp } from "./load";
 import type { BestEffort, RunSplit } from "./track";
 import { linkRunToPlan } from "@/lib/run-plan-link";
 import { matchPlannedRun } from "./planned";
+import { attachRunToPlanSession } from "./session-parts";
 import { localDayKey } from "@/lib/coach/data/periods";
 import { runSyncedMessage } from "@/lib/notifications/policy";
 import { deliverSafely } from "@/lib/notifications/send";
@@ -151,11 +152,9 @@ export async function saveRun(
 
   const run = await prisma.$transaction(async (tx) => {
     if (existing) {
-      // Presa dall'orologio, la corsa non dipende più dalla seduta in palestra
-      await tx.workoutSession.update({
-        where: { id: existing.sessionId },
-        data: takeOver ? { ...sessionData, parentSessionId: null } : sessionData,
-      });
+      // Presa dall'orologio, la corsa resta parte della seduta in palestra:
+      // diventa una corsa dell'orologio e non si cancella più con lei
+      await tx.workoutSession.update({ where: { id: existing.sessionId }, data: sessionData });
       return tx.runActivity.update({
         where: { id: existing.id },
         data: takeOver
@@ -176,16 +175,27 @@ export async function saveRun(
   // segnarla su un giorno di corsa lo farebbe saltare.
   if (!existing) {
     await matchPlannedRun(userId, run).catch((error) => console.error("planned run match", error));
-    const dayId = opts.parentSessionId
-      ? null
-      : await linkRunToPlan(userId, run).catch((error) => {
-          console.error("run plan link", error);
-          return null;
-        });
+    const dayId = opts.parentSessionId ? null : await linkToPlan(userId, run);
     if (SYNCED_SOURCES.has(input.source)) await notifyRun(userId, run, dayId);
   }
   if (opts.updateStreak !== false) await updateUserStreak(userId);
   return run;
+}
+
+/**
+ * Una corsa dell'orologio nel giorno di una seduta del piano che la prevede
+ * (es. Hyrox "5 km + SkiErg") ne diventa parte; altrimenti segna il giorno
+ * di corsa previsto. Restituisce il giorno del piano.
+ */
+async function linkToPlan(userId: string, run: { sessionId: string; startedAt: Date; sportType: string | null }) {
+  try {
+    const parent = await attachRunToPlanSession(userId, run);
+    if (parent) return parent.programDayId;
+    return await linkRunToPlan(userId, run);
+  } catch (error) {
+    console.error("run plan link", error);
+    return null;
+  }
 }
 
 /** Margine attorno alla seduta in palestra entro cui una corsa dell'orologio è la stessa */

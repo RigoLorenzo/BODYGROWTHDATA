@@ -8,13 +8,14 @@ import { ActiveWorkoutView } from "@/components/session/active-workout-view";
 import { WorkoutSummaryCard } from "@/components/session/workout-summary-card";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { Prisma } from "@prisma/client";
+import type { ShareRunPart } from "@/lib/workout-share";
 
 type CompletedWorkout = Prisma.WorkoutSessionGetPayload<{
   include: {
     personalRecords: { include: { exercise: true } };
     exercises: { include: { exercise: true; sets: true } };
   };
-}>;
+}> & { parts?: ShareRunPart[]; daySessions?: number };
 
 export default function ActiveWorkoutPage() {
   const { activeSession, endSession } = useSessionStore();
@@ -58,6 +59,8 @@ export default function ActiveWorkoutPage() {
             <WorkoutSummaryCard
               workout={completedWorkout}
               dayName={completedDayName}
+              parts={completedWorkout.parts}
+              daySessions={completedWorkout.daySessions}
               celebrate
               onClose={() => router.replace("/dashboard")}
             />

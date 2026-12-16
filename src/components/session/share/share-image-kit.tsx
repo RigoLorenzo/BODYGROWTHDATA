@@ -7,7 +7,8 @@
  */
 
 import type { WorkoutShareStats } from "@/lib/workout-share";
-import { formatNumberIt, formatShareDuration, splitTonnage } from "@/lib/workout-share";
+import { formatNumberIt, formatRunTime, formatShareDuration, splitTonnage } from "@/lib/workout-share";
+import { formatKm, formatPace } from "@/lib/run/format";
 
 export const DISPLAY = "Barlow Condensed";
 export const BODY = "Inter";
@@ -149,7 +150,23 @@ export interface ShareMetric {
  * da copertina. A corpo libero (niente carichi) il volume lascia il posto
  * al numero di esercizi.
  */
+/** Solo corsa: i numeri di una corsa, come su Strava */
+function runOnlyMetrics(run: NonNullable<WorkoutShareStats["run"]>): ShareMetric[] {
+  const fourth: ShareMetric = run.avgHeartRate
+    ? { label: "FC media", value: formatNumberIt(run.avgHeartRate), unit: "bpm" }
+    : run.elevationGain
+      ? { label: "Dislivello", value: formatNumberIt(run.elevationGain), unit: "m" }
+      : { label: "Velocità", value: ((run.distance / run.movingTime) * 3.6).toFixed(1).replace(".", ","), unit: "km/h" };
+  return [
+    { label: "Distanza", value: formatKm(run.distance), unit: "km" },
+    { label: "Passo medio", value: formatPace(run.pace), unit: "/km" },
+    { label: "Tempo", value: formatRunTime(run.movingTime) },
+    fourth,
+  ];
+}
+
 export function shareMetrics(stats: WorkoutShareStats): ShareMetric[] {
+  if (stats.run && stats.exerciseCount === 0) return runOnlyMetrics(stats.run);
   const volume = splitTonnage(stats.tonnage);
   const meters: ShareMetric = { label: "Metri", value: formatNumberIt(stats.distance), unit: "m" };
   const exercises: ShareMetric = { label: "Esercizi", value: formatNumberIt(stats.exerciseCount) };
@@ -160,6 +177,16 @@ export function shareMetrics(stats: WorkoutShareStats): ShareMetric[] {
   // Le ripetizioni se ci sono; in una seduta ibrida senza ripetizioni i metri
   const fourth: ShareMetric =
     stats.reps > 0 ? reps : stats.tonnage > 0 && stats.distance > 0 ? meters : second === exercises ? reps : exercises;
+  // Seduta con corsa (es. Hyrox): i km corsi al posto del dato meno parlante
+  if (stats.run) {
+    const km: ShareMetric = { label: "Corsa", value: formatKm(stats.run.distance), unit: "km" };
+    return [
+      { label: "Durata", value: stats.durationSeconds ? formatShareDuration(stats.durationSeconds) : "—" },
+      km,
+      { label: "Serie", value: formatNumberIt(stats.workingSets) },
+      second === exercises && stats.reps > 0 ? reps : second,
+    ];
+  }
   return [
     { label: "Durata", value: stats.durationSeconds ? formatShareDuration(stats.durationSeconds) : "—" },
     second,

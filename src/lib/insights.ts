@@ -30,6 +30,8 @@ export interface ActivityItem {
   sets: number;
   /** metri, solo corse */
   distance: number;
+  /** metri corsi dentro una seduta (es. la corsa dell'orologio di un Hyrox) */
+  runDistance?: number;
   title: string;
   /** corsa collegata: la pagina di dettaglio è /run/[runId] */
   runId?: string | null;
@@ -74,7 +76,7 @@ export function totals(items: ActivityItem[]): Totals {
     otherDuration: sum(other, (i) => i.duration),
     volume: Math.round(sum(gym, (i) => i.volume)),
     sets: sum(gym, (i) => i.sets),
-    distance: sum(runs, (i) => i.distance),
+    distance: sum(runs, (i) => i.distance) + sum(gym, (i) => i.runDistance ?? 0),
     otherDistance: sum(other, (i) => i.distance),
     activeDays: new Set(items.map((i) => dayKey(i.startedAt))).size,
   };

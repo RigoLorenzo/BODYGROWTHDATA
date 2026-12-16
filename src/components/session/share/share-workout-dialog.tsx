@@ -12,16 +12,23 @@ import { cn } from "@/lib/utils";
 import type { ShareFormat, ShareStyle } from "./share-image-kit";
 import type { StickerInk } from "./workout-share-sticker";
 
+type ShareScope = "session" | "day";
+
 interface Props {
   sessionId: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** Allenamenti completati nello stesso giorno: con più di uno si può condividere la giornata */
+  daySessions?: number;
+  /** Cosa si condivide all'apertura */
+  initialScope?: ShareScope;
 }
 
 interface ShareOptions {
   style: ShareStyle;
   format: ShareFormat;
   ink: StickerInk;
+  scope: ShareScope;
 }
 
 const STYLES: { value: ShareStyle; label: string; swatch: string }[] = [
@@ -62,7 +69,7 @@ const deviceTimeZone = () => {
 const variantKey = ({ style, format, ink }: ShareOptions) => (style === "transparent" ? ink : format);
 
 const shareImageQuery = (sessionId: string, options: ShareOptions) => ({
-  queryKey: ["share-image", sessionId, options.style, variantKey(options)],
+  queryKey: ["share-image", sessionId, options.scope, options.style, variantKey(options)],
   queryFn: async () => {
     const params = new URLSearchParams({ ...options, tz: deviceTimeZone() });
     const res = await fetch(`/api/sessions/${sessionId}/share-image?${params}`);
@@ -100,14 +107,25 @@ function useCanCopyImage() {
   return canCopy;
 }
 
-export function ShareWorkoutDialog({ sessionId, open, onOpenChange }: Props) {
+export function ShareWorkoutDialog({ sessionId, open, onOpenChange, daySessions = 1, initialScope = "session" }: Props) {
   const queryClient = useQueryClient();
   const canCopy = useCanCopyImage();
-  const [options, setOptions] = useState<ShareOptions>({ style: "dark", format: "story", ink: "light" });
+  const [options, setOptions] = useState<ShareOptions>({
+    style: "dark",
+    format: "story",
+    ink: "light",
+    scope: daySessions > 1 ? initialScope : "session",
+  });
+  const canShareDay = daySessions > 1;
+
+  // Ogni apertura parte da ciò che è stato chiesto (allenamento o giornata)
+  useEffect(() => {
+    if (open) setOptions((current) => ({ ...current, scope: canShareDay ? initialScope : "session" }));
+  }, [open, initialScope, canShareDay]);
   const { data: blob, isLoading, isError, refetch } = useQuery({ ...shareImageQuery(sessionId, options), enabled: open });
   const previewUrl = useObjectUrl(blob);
   const isSticker = options.style === "transparent";
-  const fileName = `bodygrowth-${options.style}-${variantKey(options)}.png`;
+  const fileName = `bodygrowth-${options.scope === "day" ? "giornata-" : ""}${options.style}-${variantKey(options)}.png`;
 
   // Gli altri stili si preparano in background: il cambio è istantaneo
   useEffect(() => {
@@ -159,9 +177,18 @@ export function ShareWorkoutDialog({ sessionId, open, onOpenChange }: Props) {
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-sm gap-3 p-4 max-h-[100dvh] overflow-y-auto">
         <DialogHeader className="pr-6">
-          <DialogTitle>Condividi allenamento</DialogTitle>
+          <DialogTitle>{options.scope === "day" ? "Condividi la giornata" : "Condividi allenamento"}</DialogTitle>
           <DialogDescription>Scegli la scheda: con sfondo oppure solo i valori da mettere sulla tua foto.</DialogDescription>
         </DialogHeader>
+
+        {canShareDay && (
+          <Tabs value={options.scope} onValueChange={(v) => update({ scope: v as ShareScope })}>
+            <TabsList className="grid w-full grid-cols-2">
+              <TabsTrigger value="session">Solo questo</TabsTrigger>
+              <TabsTrigger value="day">{`Tutta la giornata · ${daySessions}`}</TabsTrigger>
+            </TabsList>
+          </Tabs>
+        )}
 
         <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Stile della scheda">
           {STYLES.map((s) => (

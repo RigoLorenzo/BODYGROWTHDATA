@@ -4,6 +4,8 @@ import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { deleteRun } from "@/lib/run/repository";
+import { attachRunToPlanSession } from "@/lib/run/session-parts";
+import { daySessionCount } from "@/lib/share-subject";
 import { importActivity } from "@/lib/strava";
 import { deviceForActivity } from "@/lib/devices/registry";
 
@@ -37,12 +39,30 @@ export async function GET(_req: Request, { params }: Params) {
       console.warn(`traccia ${device.label} non disponibile`, error);
     }
   }
-  // Allenamento previsto che questa corsa ha completato, e seduta in palestra da cui viene
-  const [planned, session_] = await Promise.all([
+  const userId = session.user.id;
+  // Corsa arrivata prima del collegamento automatico: si unisce ora alla seduta del piano
+  if (run.source !== "MANUAL") {
+    await attachRunToPlanSession(userId, run).catch((error) => console.error("run session part", error));
+  }
+  // Allenamento previsto che questa corsa ha completato, e seduta di cui fa parte
+  const [planned, session_, daySessions] = await Promise.all([
     prisma.plannedRun.findUnique({ where: { runId: run.id }, select: { id: true, name: true } }),
-    prisma.workoutSession.findUnique({ where: { id: run.sessionId }, select: { parentSessionId: true } }),
+    prisma.workoutSession.findUnique({
+      where: { id: run.sessionId },
+      select: { parentSessionId: true, parent: { select: { title: true, programDayId: true } } },
+    }),
+    daySessionCount(userId, run.startedAt),
   ]);
-  return NextResponse.json({ ...run, planned, parentSessionId: session_?.parentSessionId ?? null });
+  const parentDay = session_?.parent?.programDayId
+    ? await prisma.programDay.findUnique({ where: { id: session_.parent.programDayId }, select: { name: true } })
+    : null;
+  return NextResponse.json({
+    ...run,
+    planned,
+    parentSessionId: session_?.parentSessionId ?? null,
+    parentName: parentDay?.name ?? session_?.parent?.title ?? null,
+    daySessions,
+  });
 }
 
 const patchSchema = z.object({

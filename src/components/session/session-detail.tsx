@@ -13,6 +13,7 @@ import { formatPace, formatSet, isStrengthTracking, pace, paceBase, trackingOf }
 import { ChevronLeft, Trash2, Share2 } from "lucide-react";
 import { WorkoutSummaryCard } from "./workout-summary-card";
 import { ImportedActivityCard, SOURCE_NAME } from "./imported-activity-card";
+import { RunParts, type RunPart } from "./run-parts";
 import { ShareWorkoutDialog } from "./share/share-workout-dialog";
 import Link from "next/link";
 import { toast } from "@/hooks/use-toast";
@@ -22,11 +23,13 @@ type WorkoutDetail = Prisma.WorkoutSessionGetPayload<{
     personalRecords: { include: { exercise: true } };
     exercises: { include: { exercise: true; sets: true } };
   };
-}>;
+}> & { parts?: RunPart[] };
 
 interface Props {
   workout: WorkoutDetail;
   dayName?: string | null;
+  /** Allenamenti completati quel giorno: con più di uno si condivide anche la giornata */
+  daySessions?: number;
 }
 
 type ExerciseDetail = WorkoutDetail["exercises"][number];
@@ -104,13 +107,13 @@ const setTypeLabel: Record<string, string> = {
   MYOREP: "Myo-rep",
 };
 
-export function SessionDetail({ workout, dayName = null }: Props) {
+export function SessionDetail({ workout, dayName = null, daySessions = 1 }: Props) {
   // Bici, camminate… importate dall'orologio: niente serie né tonnellaggio
   const importedCardio = workout.workoutType === "CARDIO" && !!workout.sportType;
   const router = useRouter();
   const queryClient = useQueryClient();
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
-  const [shareOpen, setShareOpen] = useState(false);
+  const [shareScope, setShareScope] = useState<"session" | "day" | null>(null);
 
   const deleteMutation = useMutation({
     mutationFn: async () => {
@@ -143,7 +146,7 @@ export function SessionDetail({ workout, dayName = null }: Props) {
           <button
             type="button"
             aria-label="Condividi allenamento"
-            onClick={() => setShareOpen(true)}
+            onClick={() => setShareScope("session")}
             className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-muted active:scale-95"
           >
             <Share2 className="h-4 w-4" />
@@ -158,12 +161,27 @@ export function SessionDetail({ workout, dayName = null }: Props) {
           <Trash2 className="h-4 w-4" />
         </button>
       </header>
-      <ShareWorkoutDialog sessionId={workout.id} open={shareOpen} onOpenChange={setShareOpen} />
+      <ShareWorkoutDialog
+        sessionId={workout.id}
+        open={shareScope !== null}
+        onOpenChange={(open) => !open && setShareScope(null)}
+        daySessions={daySessions}
+        initialScope={shareScope ?? "session"}
+      />
 
       {importedCardio ? (
         <ImportedActivityCard activity={workout} />
       ) : (
-        <WorkoutSummaryCard workout={workout} dayName={dayName} />
+        <WorkoutSummaryCard workout={workout} dayName={dayName} parts={workout.parts} daySessions={daySessions} />
+      )}
+
+      {workout.parts && workout.parts.length > 0 && <RunParts parts={workout.parts} />}
+
+      {daySessions > 1 && (
+        <Button variant="outline" className="w-full" onClick={() => setShareScope("day")}>
+          <Share2 className="mr-2 h-4 w-4" aria-hidden />
+          Condividi la giornata · {daySessions} allenamenti
+        </Button>
       )}
 
       {workout.exercises.length > 0 && (

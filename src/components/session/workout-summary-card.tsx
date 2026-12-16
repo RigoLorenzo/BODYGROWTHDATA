@@ -16,7 +16,10 @@ import {
   buildWorkoutShareStats,
   formatKg,
   timeOfDayTitle,
+  withRunParts,
+  workoutDurationSeconds,
   type ShareExercise,
+  type ShareRunPart,
   type ShareMuscle,
   type WorkoutShareStats,
 } from "@/lib/workout-share";
@@ -41,6 +44,10 @@ interface Props {
   /** Fine allenamento: conteggio del tonnellaggio e ingresso animato */
   celebrate?: boolean;
   onClose?: () => void;
+  /** Corse dell'orologio che fanno parte della seduta (es. Hyrox) */
+  parts?: ShareRunPart[];
+  /** Allenamenti completati quel giorno, per "Tutta la giornata" nella condivisione */
+  daySessions?: number;
 }
 
 /** Esercizi visibili prima di "Mostra tutti" */
@@ -343,7 +350,7 @@ const item: Variants = {
  * stesso stile della scheda da condividere, così quello che vedi è quello
  * che pubblichi.
  */
-export function WorkoutSummaryCard({ workout, dayName, celebrate = false, onClose }: Props) {
+export function WorkoutSummaryCard({ workout, dayName, celebrate = false, onClose, parts, daySessions }: Props) {
   const [shareOpen, setShareOpen] = useState(false);
   const reduce = useReducedMotion();
   // Durata corretta qui (allenamento rimasto aperto): si aggiorna senza ricaricare
@@ -355,8 +362,9 @@ export function WorkoutSummaryCard({ workout, dayName, celebrate = false, onClos
         : { ...workout, duration: fixedDuration, endedAt: new Date(new Date(workout.startedAt).getTime() + fixedDuration * 1000) },
     [workout, fixedDuration]
   );
-  const stats = useMemo(() => buildWorkoutShareStats(shown), [shown]);
-  const durationAbnormal = !workout.source && fixedDuration == null && isAbnormalDuration(stats.durationSeconds);
+  // Con la corsa dell'orologio dentro: gli stessi numeri della scheda condivisa
+  const stats = useMemo(() => buildWorkoutShareStats(withRunParts(shown, parts)), [shown, parts]);
+  const durationAbnormal = !workout.source && fixedDuration == null && isAbnormalDuration(workoutDurationSeconds(shown));
 
   const started = new Date(workout.startedAt);
   const day = dayName ? splitDayName(dayName, 0) : null;
@@ -472,7 +480,7 @@ export function WorkoutSummaryCard({ workout, dayName, celebrate = false, onClos
         )}
       </motion.div>
 
-      <ShareWorkoutDialog sessionId={workout.id} open={shareOpen} onOpenChange={setShareOpen} />
+      <ShareWorkoutDialog sessionId={workout.id} open={shareOpen} onOpenChange={setShareOpen} daySessions={daySessions} />
     </motion.section>
   );
 }
