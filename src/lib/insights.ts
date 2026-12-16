@@ -1,3 +1,4 @@
+import type { Sport } from "./sports";
 import {
   addDays,
   addMonths,
@@ -32,6 +33,10 @@ export interface ActivityItem {
   distance: number;
   /** metri corsi dentro una seduta (es. la corsa dell'orologio di un Hyrox) */
   runDistance?: number;
+  /** sport (palestra, corsa, Hyrox, bici…): le schede del Riepilogo */
+  sport?: Sport;
+  /** metri alle stazioni a distanza (SkiErg, slitta…) nelle sedute Hyrox */
+  stationDistance?: number;
   title: string;
   /** corsa collegata: la pagina di dettaglio è /run/[runId] */
   runId?: string | null;

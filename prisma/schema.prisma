@@ -214,6 +214,9 @@ model User {
   wellnessSource    DeviceProvider?
   /// Che tipo di allenamento fa (null: non ancora scelto, si chiede all'ingresso)
   trainingStyle     TrainingStyle?
+  /// Sport praticati (gym, run, hyrox, ride, swim, walk, other: src/lib/sports.ts):
+  /// il Riepilogo mostra una scheda per ognuno. Vuoto: si deducono dagli allenamenti
+  sports            String[]        @default([])
   /// Notifiche push attivate per tipo (vedi src/lib/notifications/kinds.ts); null = valori di default
   notificationPrefs Json?
   /// Informativa privacy e consenso esplicito ai dati sulla salute (null: da chiedere)

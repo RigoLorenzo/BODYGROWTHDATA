@@ -19,6 +19,9 @@ import { RecordList } from "./record-list";
 import { GymUnlock } from "./gym-unlock";
 import { Block } from "./ui";
 import { useActivity } from "./use-activity";
+import { SportCards, itemSport } from "./sport-cards";
+import { useSports } from "@/components/sports/use-sports";
+import { visibleSports } from "@/lib/sports";
 import { WeekGoal } from "@/components/dashboard/week-goal";
 
 /** Giorni passati del periodo (fino a oggi): "16 su 31" */
@@ -53,13 +56,26 @@ export function SummaryTab() {
   const { period, anchor } = selection;
   const [metricKey, setMetricKey] = useState(SESSIONS.key);
 
+  const { data: chosenSports } = useSports();
+
   const all = useMemo(() => items ?? [], [items]);
   const first = useMemo(() => firstActivity(all), [all]);
-  const metrics = useMemo(
-    () => [SESSIONS, TIME, ...(all.some((i) => i.kind === "gym") ? [LIFTED] : []), ...(all.some((i) => i.kind === "run") ? [KM] : [])],
-    [all]
+  // Gli sport scelti dall'utente; senza scelta, quelli che ha registrato
+  const sports = useMemo(
+    () => visibleSports(chosenSports, all.map((i) => ({ sport: itemSport(i) }))),
+    [chosenSports, all]
   );
-  const inPeriod = useMemo<ActivityItem[]>(() => itemsInPeriod(all, periodWindow(period, anchor, now)), [all, period, anchor, now]);
+  const metrics = useMemo(() => {
+    const lifts = sports.includes("gym") || sports.includes("hyrox") || all.some((i) => i.kind === "gym" && i.volume > 0);
+    const runs = sports.includes("run") || sports.includes("hyrox") || all.some((i) => i.kind === "run");
+    return [SESSIONS, TIME, ...(lifts ? [LIFTED] : []), ...(runs ? [KM] : [])];
+  }, [all, sports]);
+  const periodSpan = useMemo(() => periodWindow(period, anchor, now), [period, anchor, now]);
+  const inPeriod = useMemo<ActivityItem[]>(() => itemsInPeriod(all, periodSpan), [all, periodSpan]);
+  const inPrevious = useMemo<ActivityItem[] | null>(
+    () => (periodSpan.prevFrom && periodSpan.prevTo ? itemsInPeriod(all, { from: periodSpan.prevFrom, to: periodSpan.prevTo }) : null),
+    [all, periodSpan]
+  );
 
   if (isLoading || !items) {
     return (
@@ -104,6 +120,18 @@ export function SummaryTab() {
         />
         <TrendChart items={items} now={now} selection={selection} metric={metric} empty={{ label: "Allenati oggi", href: "/dashboard" }} />
       </PeriodSwipe>
+
+      {sports.length > 0 && (
+        <Block title="I tuoi sport">
+          <SportCards
+            sports={sports}
+            current={inPeriod}
+            previous={period === "all" ? null : inPrevious}
+            ctx={compareContext(period, anchor, now)}
+            chosen={!!chosenSports?.length}
+          />
+        </Block>
+      )}
 
       {best.length > 0 && (
         <Block
