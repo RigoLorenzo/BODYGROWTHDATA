@@ -9,7 +9,8 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Dumbbell, Eye, EyeOff } from "lucide-react";
+import { Eye, EyeOff } from "lucide-react";
+import { AppLogo } from "@/components/brand/app-logo";
 import { toast } from "@/hooks/use-toast";
 import { OAuthButtons } from "@/components/auth/oauth-buttons";
 import type { OAuthProviderId } from "@/lib/oauth/providers";
@@ -59,9 +60,7 @@ export function LoginForm({ invite = null, providers = [], error = null }: Props
   return (
     <Card className="border-border/50 bg-card/50 backdrop-blur">
       <CardHeader className="text-center pb-4">
-        <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-primary">
-          <Dumbbell className="h-8 w-8 text-primary-foreground" />
-        </div>
+        <AppLogo size={64} className="mx-auto mb-4" />
         <CardTitle className="text-2xl">Accedi a BodyGrowth</CardTitle>
         <CardDescription>Traccia i progressi, supera i limiti</CardDescription>
       </CardHeader>

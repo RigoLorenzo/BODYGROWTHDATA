@@ -7,6 +7,7 @@ import { BarChart3, ClipboardList, HeartPulse, LayoutDashboard, Sparkles } from 
 import { FITNESS_PATH, PLAN_PATH } from "@/lib/routes";
 import { isFocusPath } from "./dashboard-shell";
 import { cn } from "@/lib/utils";
+import { AppLogo } from "@/components/brand/app-logo";
 import { useKeyboardFlag } from "@/hooks/use-keyboard-flag";
 
 /**
@@ -53,7 +54,10 @@ export function BottomNav() {
       )}
     >
       <div className="border-t border-border/50 bg-background md:border-0 md:px-4 md:pt-8">
-        <p className="hidden px-3 pb-6 font-display text-2xl font-extrabold uppercase tracking-tight md:block">BodyGrowth</p>
+        <div className="hidden items-center gap-3 px-3 pb-6 md:flex">
+          <AppLogo size={36} />
+          <p className="font-display text-2xl font-extrabold uppercase tracking-tight">BodyGrowth</p>
+        </div>
         {/* Colonne uguali: ogni voce è centrata nella sua, qualunque sia la lunghezza dell'etichetta */}
         <div
           className="grid grid-cols-5 items-center px-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] pt-2 md:flex md:flex-col md:items-stretch md:gap-1 md:p-0"
