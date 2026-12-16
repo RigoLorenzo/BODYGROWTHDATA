@@ -7,6 +7,8 @@ import { cn } from "@/lib/utils";
 export interface TabOption<T extends string> {
   value: T;
   label: string;
+  /** colore della linea sotto la scheda scelta (variante "underline"), es. "bg-rose-500" */
+  accent?: string;
 }
 
 /**
@@ -37,17 +39,22 @@ export function useUrlTab<T extends string>(
   return [tab, select] as const;
 }
 
-/** Pillole scorrevoli fissate in alto */
+/**
+ * Schede scorrevoli. "pill" (base): pillole fissate in alto. "underline":
+ * testo con una linea sotto la scelta, da mettere in una testata fissa.
+ */
 export function TabStrip<T extends string>({
   tabs,
   value,
   onChange,
   label,
+  variant = "pill",
 }: {
   tabs: readonly TabOption<T>[];
   value: T;
   onChange: (value: T) => void;
   label: string;
+  variant?: "pill" | "underline";
 }) {
   const active = useRef<HTMLButtonElement>(null);
 
@@ -55,6 +62,40 @@ export function TabStrip<T extends string>({
   useEffect(() => {
     active.current?.scrollIntoView({ block: "nearest", inline: "center" });
   }, [value]);
+
+  if (variant === "underline") {
+    return (
+      <div role="tablist" aria-label={label} className="-mx-4 flex gap-6 overflow-x-auto border-b border-border/60 px-4 [scrollbar-width:none]">
+        {tabs.map((t) => {
+          const selected = t.value === value;
+          return (
+            <button
+              key={t.value}
+              ref={selected ? active : undefined}
+              role="tab"
+              aria-selected={selected}
+              onClick={() => onChange(t.value)}
+              className={cn(
+                "relative flex h-11 shrink-0 items-center gap-1.5 whitespace-nowrap text-[15px] font-semibold transition-colors",
+                selected ? "text-foreground" : "text-muted-foreground active:text-foreground"
+              )}
+            >
+              {selected && <span className={cn("h-1.5 w-1.5 rounded-full", t.accent ?? "bg-foreground")} aria-hidden />}
+              {t.label}
+              <span
+                className={cn(
+                  "absolute inset-x-0 -bottom-px h-[3px] rounded-full transition-opacity",
+                  t.accent ?? "bg-foreground",
+                  selected ? "opacity-100" : "opacity-0"
+                )}
+                aria-hidden
+              />
+            </button>
+          );
+        })}
+      </div>
+    );
+  }
 
   return (
     <div className="sticky top-0 z-30 -mx-4 bg-background/95 px-4 py-2 backdrop-blur supports-[backdrop-filter]:bg-background/80">

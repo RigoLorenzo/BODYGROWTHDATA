@@ -65,35 +65,22 @@ const NIGHTS = {
   dayHint: "I giorni segnati hanno una notte registrata dall'orologio.",
 };
 
-const DAY_ONLY = [{ value: "day", label: "Giorno" }] as const;
-
 /**
- * Filtro del periodo in cima alla pagina; mesi e giorni sono colorati dalle
- * notti registrate. `dayOnly` (Panoramica): solo il giorno, senza scelta del periodo.
+ * Filtro del periodo nella testata: la data a sinistra, il tipo di periodo
+ * in un menu. Mesi e giorni sono colorati dalle notti registrate.
  */
-export function WellnessPeriodBar({ data, period, dayOnly = false }: { data: WellnessResponse; period: WellnessPeriod; dayOnly?: boolean }) {
+export function WellnessPeriodBar({ data, period }: { data: WellnessResponse; period: WellnessPeriod }) {
   const nights = useMemo(() => mainSleeps(data.sleeps).map((n) => ({ startedAt: parseISO(n.date) })), [data.sleeps]);
   const first = firstDate(data);
-  // La Panoramica guarda sempre un giorno: con un mese scelto altrove parte da oggi
-  const selection = useMemo<PeriodSelection>(() => {
-    if (!dayOnly) return period.selection;
-    const { select } = period.selection;
-    return {
-      period: "day",
-      anchor: parseISO(period.date),
-      setPeriod: () => undefined,
-      setAnchor: (d) => select("day", d),
-      select,
-    };
-  }, [dayOnly, period.selection, period.date]);
   return (
     <PeriodBar
-      selection={selection}
+      selection={period.selection}
       now={period.now}
       first={first ? parseISO(first) : null}
       pickerItems={nights}
       counting={NIGHTS}
-      options={dayOnly ? DAY_ONLY : PERIOD_OPTIONS_WITH_DAY}
+      options={PERIOD_OPTIONS_WITH_DAY}
+      variant="menu"
     />
   );
 }

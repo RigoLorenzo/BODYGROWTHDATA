@@ -9,6 +9,7 @@ import type { WellnessResponse } from "@/lib/wellness/types";
 import { nightsByDate, useDayIndex } from "./queries";
 import { versusUsual } from "./notes";
 import { DomainIcon, DayFocus } from "./visuals";
+import { TrainingFormCard } from "./training-form";
 import { AverageStat, PeriodTrend, type WellnessPeriod } from "./period";
 
 /** Un giorno: la FC a riposo contro il tuo solito, con il resto della giornata e della notte */
@@ -126,6 +127,9 @@ export function HeartTab({ data, period }: { data: WellnessResponse; period: Wel
           </ul>
         </Section>
       )}
+
+      {/* La forma di corsa è di oggi: nei giorni passati confonderebbe */}
+      {period.isToday && <TrainingFormCard />}
     </div>
   );
 }

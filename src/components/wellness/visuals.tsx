@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { Brain, Droplet, Footprints, Gauge, HeartPulse, Moon, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { Tone } from "@/lib/wellness/insights";
@@ -185,52 +184,6 @@ const NOTE_TONE = {
   bad: "text-destructive-strong",
   neutral: "text-muted-foreground",
 } as const;
-
-/**
- * Riquadro di una misura del giorno: icona dell'area, valore, confronto con
- * il solito e l'andamento degli ultimi giorni. Tutto il riquadro porta
- * alla scheda dell'area.
- */
-export function MetricCard({
-  domain,
-  label,
-  value,
-  unit,
-  note,
-  spark,
-  href,
-}: {
-  domain: Domain;
-  label: string;
-  value: React.ReactNode;
-  unit?: string;
-  note?: MetricNote | null;
-  spark?: (number | null)[];
-  href: string;
-}) {
-  return (
-    <Link
-      href={href}
-      scroll={false}
-      className="flex min-h-[148px] flex-col rounded-3xl border border-border/60 bg-card p-4 transition active:scale-[0.98] active:bg-muted/40"
-    >
-      <div className="flex items-center gap-2">
-        <DomainIcon domain={domain} />
-        <span className="min-w-0 truncate text-[11px] font-medium uppercase tracking-wider text-muted-foreground">{label}</span>
-      </div>
-      <p className="mt-3 flex items-baseline gap-1 font-display text-[32px] font-bold leading-none tabular-nums">
-        {value}
-        {unit && <span className="font-sans text-xs font-medium text-muted-foreground">{unit}</span>}
-      </p>
-      <p className={cn("mt-1 min-h-4 text-xs", NOTE_TONE[note?.tone ?? "neutral"])}>{note?.text ?? ""}</p>
-      {spark && (
-        <div className="mt-auto pt-2">
-          <Sparkline values={spark} domain={domain} height={30} />
-        </div>
-      )}
-    </Link>
-  );
-}
 
 export interface FocusStat {
   label: string;
