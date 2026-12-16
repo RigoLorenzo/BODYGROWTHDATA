@@ -7,6 +7,8 @@ import { finalizeSession } from "@/lib/session-manager";
 import { advancePlans } from "@/lib/program-progress";
 import { cleanNote } from "@/lib/exercise-notes";
 import { syncSessionRun } from "@/lib/run/session-sync";
+import { attachDayRunToSession } from "@/lib/run/session-parts";
+import { daySessionCount } from "@/lib/share-subject";
 
 interface Params { params: Promise<{ sessionId: string }> }
 
@@ -129,6 +131,8 @@ export async function POST(req: Request, { params }: Params) {
       estimate: body.estimate === true,
     });
 
+    // La corsa dell'orologio prevista dal giorno (es. Hyrox) diventa parte della seduta
+    await attachDayRunToSession(session.user.id, sessionId).catch((error) => console.error("session run part", error));
     // I metri di corsa della seduta finiscono anche tra le corse
     await syncSessionRun(session.user.id, sessionId).catch((error) => console.error("session run", error));
 
@@ -151,9 +155,21 @@ export async function POST(req: Request, { params }: Params) {
           orderBy: { orderIndex: "asc" },
         },
         personalRecords: { include: { exercise: true } },
+        // Corsa dell'orologio unita alla seduta: il riepilogo la mostra subito
+        parts: {
+          where: { status: "COMPLETED", run: { source: { not: "MANUAL" } } },
+          select: {
+            id: true,
+            startedAt: true,
+            endedAt: true,
+            duration: true,
+            run: { select: { id: true, name: true, distance: true, movingTime: true, avgHeartRate: true, elevationGain: true } },
+          },
+        },
       },
     });
-    return NextResponse.json(fullWorkout);
+    const daySessions = fullWorkout ? await daySessionCount(session.user.id, fullWorkout.startedAt) : 1;
+    return NextResponse.json({ ...fullWorkout, daySessions });
   } catch (err) {
     console.error("complete session error", err);
     return NextResponse.json({ error: "Failed to finalize session" }, { status: 500 });

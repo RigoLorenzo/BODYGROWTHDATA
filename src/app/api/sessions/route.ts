@@ -86,6 +86,8 @@ export async function GET(req: Request) {
     where: {
       userId: session.user.id,
       status: { not: "ABANDONED" },
+      // Le parti (corsa di un Hyrox, metri corsi in palestra) stanno nella loro seduta
+      parentSessionId: null,
       ...(from || to ? { startedAt: { ...(from ? { gte: from } : {}), ...(to ? { lt: to } : {}) } } : {}),
       ...(muscle ? { exercises: { some: { exercise: { primaryMuscle: muscle as MuscleGroup } } } } : {}),
     },
@@ -100,6 +102,10 @@ export async function GET(req: Request) {
         },
       },
       run: { select: { id: true, name: true, distance: true, movingTime: true } },
+      parts: {
+        where: { status: "COMPLETED", run: { source: { not: "MANUAL" } } },
+        select: { run: { select: { distance: true } } },
+      },
       _count: { select: { personalRecords: true } },
     },
   });

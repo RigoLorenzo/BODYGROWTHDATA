@@ -14,11 +14,15 @@ import { PeriodBar, PeriodSwipe, firstActivity } from "./period-bar";
 import { bestOfPeriod } from "./period-best";
 import { KM, LIFTED, SESSIONS, TIME } from "./metrics";
 import { MetricTiles, TrendChart, periodDays } from "./period-metrics";
-import { usePeriodSelection } from "./period-picker";
+import { PERIODS_WITH_DAY, PERIOD_OPTIONS_WITH_DAY, usePeriodSelection } from "./period-picker";
+import { DayWorkouts } from "./day-workouts";
 import { RecordList } from "./record-list";
 import { GymUnlock } from "./gym-unlock";
 import { Block } from "./ui";
 import { useActivity } from "./use-activity";
+import { SportCards, itemSport } from "./sport-cards";
+import { useSports } from "@/components/sports/use-sports";
+import { visibleSports } from "@/lib/sports";
 import { WeekGoal } from "@/components/dashboard/week-goal";
 
 /** Giorni passati del periodo (fino a oggi): "16 su 31" */
@@ -49,17 +53,30 @@ export function SummaryTab() {
   const { data: items, isLoading } = useActivity();
   const { data: overview } = useAnalyticsOverview();
   const now = useMemo(() => new Date(), []);
-  const selection = usePeriodSelection(now);
+  const selection = usePeriodSelection(now, undefined, PERIODS_WITH_DAY);
   const { period, anchor } = selection;
   const [metricKey, setMetricKey] = useState(SESSIONS.key);
 
+  const { data: chosenSports } = useSports();
+
   const all = useMemo(() => items ?? [], [items]);
   const first = useMemo(() => firstActivity(all), [all]);
-  const metrics = useMemo(
-    () => [SESSIONS, TIME, ...(all.some((i) => i.kind === "gym") ? [LIFTED] : []), ...(all.some((i) => i.kind === "run") ? [KM] : [])],
-    [all]
+  // Gli sport scelti dall'utente; senza scelta, quelli che ha registrato
+  const sports = useMemo(
+    () => visibleSports(chosenSports, all.map((i) => ({ sport: itemSport(i) }))),
+    [chosenSports, all]
   );
-  const inPeriod = useMemo<ActivityItem[]>(() => itemsInPeriod(all, periodWindow(period, anchor, now)), [all, period, anchor, now]);
+  const metrics = useMemo(() => {
+    const lifts = sports.includes("gym") || sports.includes("hyrox") || all.some((i) => i.kind === "gym" && i.volume > 0);
+    const runs = sports.includes("run") || sports.includes("hyrox") || all.some((i) => i.kind === "run");
+    return [SESSIONS, TIME, ...(lifts ? [LIFTED] : []), ...(runs ? [KM] : [])];
+  }, [all, sports]);
+  const periodSpan = useMemo(() => periodWindow(period, anchor, now), [period, anchor, now]);
+  const inPeriod = useMemo<ActivityItem[]>(() => itemsInPeriod(all, periodSpan), [all, periodSpan]);
+  const inPrevious = useMemo<ActivityItem[] | null>(
+    () => (periodSpan.prevFrom && periodSpan.prevTo ? itemsInPeriod(all, { from: periodSpan.prevFrom, to: periodSpan.prevTo }) : null),
+    [all, periodSpan]
+  );
 
   if (isLoading || !items) {
     return (
@@ -82,28 +99,48 @@ export function SummaryTab() {
     ...(period === "week" ? [] : [{ label: "A settimana", value: formatDecimal(consistency.avgPerWeek), detail: "allenamenti" }]),
     { label: "Di fila", value: streak, detail: `record ${overview?.longestStreak ?? 0}` },
   ];
-  const best = bestOfPeriod(inPeriod, period);
+  const isDay = period === "day";
+  const best = isDay ? [] : bestOfPeriod(inPeriod, period);
   // Settimana in corso: prima di tutto l'avanzamento verso l'obiettivo
   const span = periodWindow(period, anchor, now);
   const currentWeek = period === "week" && !!span.from && !!span.to && now >= span.from && now < span.to;
 
   return (
     <div className="space-y-6">
-      <PeriodBar selection={selection} now={now} first={first} pickerItems={items} />
+      <PeriodBar selection={selection} now={now} first={first} pickerItems={items} options={PERIOD_OPTIONS_WITH_DAY} />
       {currentWeek && <WeekGoal goal={overview?.goal} className="mt-0" />}
 
       <PeriodSwipe selection={selection} now={now} first={first}>
         <MetricTiles
           metrics={metrics}
           current={current}
-          previous={period === "all" ? null : previous}
+          previous={period === "all" || isDay ? null : previous}
           ctx={compareContext(period, anchor, now)}
-          days={periodDays(periodWindow(period, anchor, now))}
-          selected={metric.key}
+          days={isDay ? null : periodDays(periodWindow(period, anchor, now))}
+          selected={isDay ? "" : metric.key}
           onSelect={setMetricKey}
         />
-        <TrendChart items={items} now={now} selection={selection} metric={metric} empty={{ label: "Allenati oggi", href: "/dashboard" }} />
+        {/* Un giorno: al posto del grafico, gli allenamenti fatti */}
+        {isDay ? (
+          <div className="mt-4">
+            <DayWorkouts items={inPeriod} isToday={span.isCurrent} />
+          </div>
+        ) : (
+          <TrendChart items={items} now={now} selection={selection} metric={metric} empty={{ label: "Allenati oggi", href: "/dashboard" }} />
+        )}
       </PeriodSwipe>
+
+      {sports.length > 0 && (
+        <Block title="I tuoi sport">
+          <SportCards
+            sports={sports}
+            current={inPeriod}
+            previous={period === "all" || isDay ? null : inPrevious}
+            ctx={compareContext(period, anchor, now)}
+            chosen={!!chosenSports?.length}
+          />
+        </Block>
+      )}
 
       {best.length > 0 && (
         <Block
@@ -118,9 +155,11 @@ export function SummaryTab() {
         </Block>
       )}
 
-      <Block title="Costanza">
-        <Frequency items={items} period={period} anchor={anchor} now={now} facts={facts} />
-      </Block>
+      {!isDay && (
+        <Block title="Costanza">
+          <Frequency items={items} period={period} anchor={anchor} now={now} facts={facts} />
+        </Block>
+      )}
 
       <Link
         href={historyHref(period, anchor, now)}

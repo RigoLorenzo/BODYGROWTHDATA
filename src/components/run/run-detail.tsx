@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { format } from "date-fns";
 import { it } from "date-fns/locale";
-import { ChevronRight, Dumbbell, ExternalLink, Loader2, Pencil, Trash2, Watch } from "lucide-react";
+import { ChevronRight, Dumbbell, ExternalLink, Loader2, Pencil, Share2, Trash2, Watch } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,6 +18,7 @@ import { apiError, useInvalidateRuns, useRun } from "./queries";
 import { RouteMap } from "./route-map";
 import { SOURCE_LABEL, SYNCED_SOURCES, type RunDetail as Run } from "./types";
 import { RUN_HOME } from "@/lib/routes";
+import { ShareWorkoutDialog } from "@/components/session/share/share-workout-dialog";
 
 
 function Stat({ label, value, unit }: { label: string; value: string | number; unit?: string }) {
@@ -163,6 +164,7 @@ export function RunDetail({ id }: { id: string }) {
   const { data: run, isLoading, isError } = useRun(id);
   const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [shareScope, setShareScope] = useState<"session" | "day" | null>(null);
 
   if (isLoading) {
     return (
@@ -199,6 +201,13 @@ export function RunDetail({ id }: { id: string }) {
           </p>
         </div>
         <button
+          onClick={() => setShareScope("session")}
+          aria-label="Condividi corsa"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-muted active:scale-95"
+        >
+          <Share2 className="h-4 w-4" />
+        </button>
+        <button
           onClick={() => setEditing((v) => !v)}
           aria-label="Modifica nome e note"
           className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full active:bg-muted"
@@ -206,6 +215,13 @@ export function RunDetail({ id }: { id: string }) {
           <Pencil className="h-4 w-4" />
         </button>
       </div>
+      <ShareWorkoutDialog
+        sessionId={run.sessionId}
+        open={shareScope !== null}
+        onOpenChange={(open) => !open && setShareScope(null)}
+        daySessions={run.daySessions ?? 1}
+        initialScope={shareScope ?? "session"}
+      />
 
       {editing && <EditForm run={run} onDone={() => setEditing(false)} />}
 
@@ -221,7 +237,13 @@ export function RunDetail({ id }: { id: string }) {
       {run.parentSessionId && (
         <Link href={`/workout/${run.parentSessionId}`} className="flex items-center gap-3 rounded-2xl bg-muted/60 px-4 py-3 text-sm active:bg-muted">
           <Dumbbell className="h-4 w-4 shrink-0" aria-hidden />
-          <span className="min-w-0 flex-1">Registrata dentro un allenamento: si modifica da lì</span>
+          {run.source === "MANUAL" ? (
+            <span className="min-w-0 flex-1">Registrata dentro un allenamento: si modifica da lì</span>
+          ) : (
+            <span className="min-w-0 flex-1 truncate">
+              Parte dell&apos;allenamento <strong>{run.parentName ?? "del piano"}</strong>
+            </span>
+          )}
           <ChevronRight className="h-4 w-4 text-muted-foreground" aria-hidden />
         </Link>
       )}
@@ -247,6 +269,11 @@ export function RunDetail({ id }: { id: string }) {
       )}
 
       <div className="space-y-2">
+        {(run.daySessions ?? 1) > 1 && (
+          <Button variant="outline" className="w-full" onClick={() => setShareScope("day")}>
+            <Share2 /> Condividi la giornata · {run.daySessions} allenamenti
+          </Button>
+        )}
         {run.source === "STRAVA" && run.externalId && (
           <Button asChild variant="outline" className="w-full">
             <a href={`https://www.strava.com/activities/${run.externalId}`} target="_blank" rel="noopener noreferrer">

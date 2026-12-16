@@ -58,6 +58,8 @@ interface WorkoutItem {
   programDayName?: string | null;
   notes?: string | null;
   run?: { id: string; name: string; distance: number; movingTime: number } | null;
+  /** Corse dell'orologio che fanno parte della seduta (es. Hyrox) */
+  parts?: { run: { distance: number } | null }[];
   exercises?: WorkoutExercise[];
   _count?: { personalRecords: number };
 }
@@ -93,9 +95,17 @@ function summary(w: WorkoutItem) {
   // Allenamento rimasto aperto: si segnala, lo si corregge dal dettaglio
   const duration =
     wall == null ? null : `${formatWorkoutDuration(new Date(w.startedAt), new Date(w.endedAt!))}${isAbnormalDuration(wall) ? " ⚠ da correggere" : ""}`;
+  const runMeters = (w.parts ?? []).reduce((sum, p) => sum + (p.run?.distance ?? 0), 0);
+  const exercises = `${w.exercises?.length ?? 0} esercizi`;
+  // Seduta con corsa senza carichi (es. Hyrox): i km valgono più di "0 kg"
+  if (runMeters > 0 && w.totalVolume <= 0) {
+    return { value: `${formatKm(runMeters)} km`, meta: ["Corsa", exercises, `${w.totalSets} serie`, duration].filter(Boolean).join(" · ") };
+  }
   return {
     value: formatVolume(w.totalVolume),
-    meta: [`${w.exercises?.length ?? 0} esercizi`, `${w.totalSets} serie`, duration].filter(Boolean).join(" · "),
+    meta: [runMeters > 0 ? `+ ${formatKm(runMeters)} km corsa` : null, exercises, `${w.totalSets} serie`, duration]
+      .filter(Boolean)
+      .join(" · "),
   };
 }
 

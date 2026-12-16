@@ -31,14 +31,20 @@ export async function syncSessionRun(userId: string, sessionId: string): Promise
   if (!totals) return;
 
   const end = session.endedAt ?? new Date(session.startedAt.getTime() + totals.movingTime * 1000);
+  // Corsa dell'orologio già parte della seduta, o registrata in quegli orari
   const fromWatch = await prisma.runActivity.findFirst({
     where: {
       userId,
       source: { not: "MANUAL" },
-      startedAt: {
-        gte: new Date(session.startedAt.getTime() - WATCH_MARGIN_MS),
-        lte: new Date(end.getTime() + WATCH_MARGIN_MS),
-      },
+      OR: [
+        { session: { parentSessionId: sessionId } },
+        {
+          startedAt: {
+            gte: new Date(session.startedAt.getTime() - WATCH_MARGIN_MS),
+            lte: new Date(end.getTime() + WATCH_MARGIN_MS),
+          },
+        },
+      ],
     },
     select: { id: true },
   });

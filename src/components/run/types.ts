@@ -102,6 +102,8 @@ export interface RunListItem {
 }
 
 export interface RunDetail extends RunListItem {
+  /** Seduta della corsa: la scheda da condividere parte da qui */
+  sessionId: string;
   externalId: string | null;
   elapsedTime: number;
   maxHeartRate: number | null;
@@ -115,6 +117,10 @@ export interface RunDetail extends RunListItem {
   planned?: { id: string; name: string } | null;
   /** Seduta in palestra da cui viene (corsa registrata dentro un allenamento) */
   parentSessionId?: string | null;
+  /** Nome della seduta di cui fa parte (es. "H1 — S1 · Test 5 km + SkiErg") */
+  parentName?: string | null;
+  /** Allenamenti completati quel giorno: con più di uno si condivide la giornata */
+  daySessions?: number;
 }
 
 export interface StravaStatus {

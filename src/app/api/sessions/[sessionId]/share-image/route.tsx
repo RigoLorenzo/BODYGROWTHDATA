@@ -2,15 +2,9 @@ export const runtime = "nodejs";
 import { ImageResponse } from "next/og";
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
-import { prisma } from "@/lib/prisma";
-import { splitDayName } from "@/lib/plan-format";
 import { loadShareFonts } from "@/lib/share-image-assets";
-import {
-  buildWorkoutShareStats,
-  safeTimeZone,
-  timeOfDayTitle,
-  zonedDateParts,
-} from "@/lib/workout-share";
+import { buildWorkoutShareStats, safeTimeZone, zonedDateParts } from "@/lib/workout-share";
+import { loadShareSubject } from "@/lib/share-subject";
 import { WorkoutShareImage } from "@/components/session/share/workout-share-image";
 import { WorkoutShareSticker, type StickerInk } from "@/components/session/share/workout-share-sticker";
 import {
@@ -27,21 +21,12 @@ const isShareFormat = (value: string | null): value is ShareFormat =>
 const isShareStyle = (value: string | null): value is ShareStyle =>
   value === "dark" || value === "light" || value === "transparent";
 
-async function workoutTitle(programDayId: string | null, hour: number) {
-  if (programDayId) {
-    const day = await prisma.programDay.findUnique({
-      where: { id: programDayId },
-      select: { name: true, dayIndex: true },
-    });
-    if (day) return splitDayName(day.name, day.dayIndex).title;
-  }
-  return timeOfDayTitle(hour);
-}
-
 /**
  * PNG dell'allenamento da condividere sui social: scheda scura o chiara
  * (storia 9:16 o post 4:5) oppure sticker trasparente da mettere su una foto,
  * con testo bianco o nero (`ink`) a seconda della foto.
+ * Vale per palestra, Hyrox (con la sua corsa) e corse; con `scope=day`
+ * mette insieme tutti gli allenamenti del giorno.
  */
 export async function GET(req: Request, { params }: Params) {
   const { sessionId } = await params;
@@ -56,21 +41,15 @@ export async function GET(req: Request, { params }: Params) {
   const ink: StickerInk = url.searchParams.get("ink") === "dark" ? "dark" : "light";
   const timeZone = safeTimeZone(url.searchParams.get("tz"));
 
-  // Solo le sedute dell'utente: l'immagine contiene i suoi dati di allenamento
-  const workout = await prisma.workoutSession.findUnique({
-    where: { id: sessionId, userId: session.user.id },
-    include: {
-      exercises: {
-        include: { exercise: true, sets: { orderBy: { setNumber: "asc" } } },
-        orderBy: { orderIndex: "asc" },
-      },
-      personalRecords: { include: { exercise: true } },
-    },
-  });
-  if (!workout) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  const scope = url.searchParams.get("scope") === "day" ? "day" : "session";
 
-  const { dateLabel, timeLabel, hour } = zonedDateParts(workout.startedAt, timeZone);
-  const [fonts, title] = await Promise.all([loadShareFonts(), workout.programDayId || !workout.title ? workoutTitle(workout.programDayId, hour) : Promise.resolve(workout.title)]);
+  // Solo le sedute dell'utente: l'immagine contiene i suoi dati di allenamento
+  const subject = await loadShareSubject(session.user.id, sessionId, scope, timeZone);
+  if (!subject) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  const { workout, title } = subject;
+
+  const { dateLabel, timeLabel } = zonedDateParts(workout.startedAt, timeZone);
+  const fonts = await loadShareFonts();
 
   const stats = buildWorkoutShareStats(workout);
   const image =

@@ -9,18 +9,24 @@ import { TrainingStylePicker, saveTrainingStyle } from "./training-style-picker"
 import { PrimaryAction } from "@/components/ui/primary-action";
 import { StepIndicator } from "@/components/onboarding/step-indicator";
 import type { StepPosition } from "@/lib/onboarding-steps";
+import { suggestedSports, type Sport } from "@/lib/sports";
+import { SportPicker } from "@/components/sports/sport-picker";
+import { saveSports } from "@/components/sports/use-sports";
 
 /** Benvenuto: si sceglie lo stile, poi si entra nell'app (o si torna all'invito) */
 export function WelcomeStyle({ name, next = "/dashboard", step }: { name: string | null; next?: string; step: StepPosition }) {
   const router = useRouter();
   const [style, setStyle] = useState<TrainingStyle | null>(null);
+  // Proposti dallo stile finché non li tocchi tu
+  const [sports, setSports] = useState<Sport[] | null>(null);
   const [saving, setSaving] = useState(false);
+  const shownSports = sports ?? suggestedSports(style);
 
   const save = async () => {
     if (!style) return;
     setSaving(true);
     try {
-      await saveTrainingStyle(style);
+      await Promise.all([saveTrainingStyle(style), saveSports(shownSports)]);
       router.replace(next);
       router.refresh();
     } catch {
@@ -43,6 +49,20 @@ export function WelcomeStyle({ name, next = "/dashboard", step }: { name: string
       <div className="mt-6">
         <TrainingStylePicker value={style} onChange={setStyle} />
       </div>
+
+      {style && (
+        <section className="mt-8" aria-labelledby="welcome-sports">
+          <h2 id="welcome-sports" className="font-display text-2xl font-extrabold uppercase leading-none">
+            Quali sport fai?
+          </h2>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Scegline quanti vuoi: nel Riepilogo avrai le statistiche di ognuno. Puoi cambiarli dalle Impostazioni.
+          </p>
+          <div className="mt-4">
+            <SportPicker value={shownSports} onChange={setSports} />
+          </div>
+        </section>
+      )}
 
       <div className="fixed inset-x-0 bottom-0 border-t border-border/60 bg-background px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3">
         <PrimaryAction onClick={save} disabled={!style} loading={saving} className="mx-auto max-w-xl">

@@ -4,7 +4,7 @@
  */
 
 import type { ShareExercise, ShareMuscle, WorkoutShareStats } from "@/lib/workout-share";
-import { formatKg } from "@/lib/workout-share";
+import { formatKg, showsActivityList } from "@/lib/workout-share";
 import {
   BODY,
   DISPLAY,
@@ -305,7 +305,7 @@ function ExerciseList({ layout, p, stats, maxRows }: Ctx & { stats: WorkoutShare
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: layout.rowGap }}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-        <SectionLabel size={layout.statLabel} color={p.faint}>Esercizi</SectionLabel>
+        <SectionLabel size={layout.statLabel} color={p.faint}>{stats.run ? "Attività" : "Esercizi"}</SectionLabel>
       </div>
       {visible.map((exercise, index) => (
         <ExerciseRow key={`${exercise.name}-${index}`} layout={layout} p={p} exercise={exercise} />
@@ -365,7 +365,7 @@ export function WorkoutShareImage(props: WorkoutShareImageProps) {
         <Metrics {...ctx} stats={stats} />
         {stats.topSet && <TopSetLine {...ctx} topSet={stats.topSet} />}
         {stats.muscles.length > 0 && <MuscleBar {...ctx} muscles={stats.muscles} />}
-        {stats.exercises.length > 0 && <ExerciseList {...ctx} stats={stats} maxRows={maxRows} />}
+        {showsActivityList(stats) && <ExerciseList {...ctx} stats={stats} maxRows={maxRows} />}
       </div>
     </div>
   );

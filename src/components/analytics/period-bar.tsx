@@ -6,6 +6,7 @@ import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { periodLabel, periodStart, periodWindow, shiftPeriod, type Period } from "@/lib/insights";
 import { cn } from "@/lib/utils";
 import { PERIOD_OPTIONS, PeriodPickerDialog, type PickerCounting } from "./period-picker";
+import { DayPickerDialog } from "./day-picker";
 import { Segmented } from "./ui";
 
 export interface PeriodSelection {
@@ -42,6 +43,7 @@ export function PeriodBar({
   pickerItems,
   counting,
   leading,
+  options = PERIOD_OPTIONS,
 }: {
   selection: PeriodSelection;
   now: Date;
@@ -51,11 +53,13 @@ export function PeriodBar({
   counting?: PickerCounting;
   /** Una scelta in più prima dei periodi (es. "Oggi"): attiva, nasconde la navigazione */
   leading?: { label: string; active: boolean; onSelect: () => void };
+  /** Periodi tra cui scegliere (il Riepilogo aggiunge il giorno) */
+  options?: readonly { value: Period; label: string }[];
 }) {
   const { period, anchor, setPeriod, setAnchor } = selection;
   const [pickerOpen, setPickerOpen] = useState(false);
   const { back, forward, isCurrent } = limits(period, anchor, now, first);
-  const pickable = period === "month" || period === "year";
+  const pickable = period === "day" || period === "month" || period === "year";
   const arrow =
     "flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition active:scale-90 active:bg-muted disabled:opacity-20";
 
@@ -64,12 +68,12 @@ export function PeriodBar({
       {leading ? (
         <Segmented
           value={leading.active ? LEADING : period}
-          options={[{ value: LEADING, label: leading.label }, ...PERIOD_OPTIONS]}
+          options={[{ value: LEADING, label: leading.label }, ...options]}
           onChange={(value) => (value === LEADING ? leading.onSelect() : setPeriod(value as Period))}
           size="sm"
         />
       ) : (
-        <Segmented value={period} options={PERIOD_OPTIONS} onChange={setPeriod} size="sm" />
+        <Segmented value={period} options={options} onChange={setPeriod} size="sm" />
       )}
       {!leading?.active && (
         <div className="mt-1 flex items-center">
@@ -90,7 +94,7 @@ export function PeriodBar({
               aria-haspopup={pickable ? "dialog" : undefined}
               className="flex h-10 min-w-0 items-center gap-1 rounded-full px-3 font-display text-lg font-bold uppercase tracking-wide active:bg-muted disabled:active:bg-transparent"
             >
-              <span className="truncate">{capitalize(periodLabel(period, anchor))}</span>
+              <span className="truncate">{capitalize(periodLabel(period, anchor, now))}</span>
               {pickable && <ChevronDown className="h-4 w-4 shrink-0 opacity-50" aria-hidden />}
             </button>
             {!isCurrent && (
@@ -115,7 +119,18 @@ export function PeriodBar({
         </div>
       )}
 
-      {pickable && (
+      {period === "day" && (
+        <DayPickerDialog
+          open={pickerOpen}
+          onOpenChange={setPickerOpen}
+          anchor={anchor}
+          now={now}
+          first={first}
+          items={pickerItems}
+          onSelect={setAnchor}
+        />
+      )}
+      {(period === "month" || period === "year") && (
         <PeriodPickerDialog
           open={pickerOpen}
           onOpenChange={setPickerOpen}
