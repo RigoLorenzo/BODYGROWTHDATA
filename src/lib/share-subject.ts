@@ -2,6 +2,7 @@ import type { Prisma } from "@prisma/client";
 import { prisma } from "./prisma";
 import { splitDayName } from "./plan-format";
 import { localDayRange } from "./run/session-parts";
+import { isHyroxProgram, sportOf, type Sport } from "./sports";
 import {
   combinedTitle,
   mergeShareWorkouts,
@@ -44,19 +45,48 @@ function loadSessions(where: Prisma.WorkoutSessionWhereInput) {
   return prisma.workoutSession.findMany({ where, include: sessionInclude, orderBy: { startedAt: "asc" } });
 }
 
-/** La seduta con le sue parti, come un allenamento solo */
-const sessionWorkout = (row: Row): ShareWorkoutLike =>
-  withRunParts({ ...row, runs: row.run ? [row.run] : [] }, row.parts);
+interface DayInfo {
+  name: string;
+  dayIndex: number;
+  hyrox: boolean;
+}
 
-async function dayNames(rows: Row[]) {
+type Days = Map<string, DayInfo>;
+
+/** Sport della seduta: corsa, attività dell'orologio, Hyrox (dal piano) o palestra */
+function rowSport(row: Row, days: Days): Sport {
+  const kind = row.run ? "run" : row.workoutType === "CARDIO" && row.sportType ? "cardio" : "gym";
+  const hyrox = !!row.programDayId && !!days.get(row.programDayId)?.hyrox;
+  return sportOf({ kind, sportType: row.sportType, hyrox });
+}
+
+/** La seduta con le sue parti, come un allenamento solo */
+const sessionWorkout = (row: Row, days: Days): ShareWorkoutLike =>
+  withRunParts({ ...row, sport: rowSport(row, days), runs: row.run ? [row.run] : [] }, row.parts);
+
+/** Giorni del piano delle sedute: nome e se sono di una preparazione Hyrox */
+async function dayInfo(userId: string, rows: Row[]): Promise<Days> {
   const ids = Array.from(new Set(rows.map((r) => r.programDayId).filter((id): id is string => !!id)));
-  if (!ids.length) return new Map<string, { name: string; dayIndex: number }>();
-  const days = await prisma.programDay.findMany({ where: { id: { in: ids } }, select: { id: true, name: true, dayIndex: true } });
-  return new Map(days.map((d) => [d.id, d]));
+  if (!ids.length) return new Map();
+  const days = await prisma.programDay.findMany({
+    where: { id: { in: ids } },
+    select: {
+      id: true,
+      name: true,
+      dayIndex: true,
+      program: { select: { name: true, tags: true, preps: { where: { userId, kind: "hyrox" }, select: { id: true } } } },
+    },
+  });
+  return new Map(
+    days.map((d) => [
+      d.id,
+      { name: d.name, dayIndex: d.dayIndex, hyrox: d.program.preps.length > 0 || isHyroxProgram(d.program) },
+    ])
+  );
 }
 
 /** Titolo come nell'app: il giorno del piano, il nome della corsa o l'ora del giorno */
-function titleOf(row: Row, days: Map<string, { name: string; dayIndex: number }>, timeZone: string, short = false) {
+function titleOf(row: Row, days: Days, timeZone: string, short = false) {
   const day = row.programDayId ? days.get(row.programDayId) : undefined;
   if (day) {
     const split = splitDayName(day.name, day.dayIndex);
@@ -77,8 +107,8 @@ export async function loadShareSubject(
   const [anchor] = await loadSessions({ id: sessionId, userId });
   if (!anchor) return null;
   if (scope === "session") {
-    const days = await dayNames([anchor]);
-    return { workout: sessionWorkout(anchor), title: titleOf(anchor, days, timeZone) };
+    const days = await dayInfo(userId, [anchor]);
+    return { workout: sessionWorkout(anchor, days), title: titleOf(anchor, days, timeZone) };
   }
 
   // La giornata: le sedute principali completate (le parti viaggiano con la loro seduta)
@@ -90,10 +120,10 @@ export async function loadShareSubject(
     startedAt: { gte: start, lt: end },
   });
   if (!rows.length) rows.push(anchor);
-  const days = await dayNames(rows);
+  const days = await dayInfo(userId, rows);
   const short = rows.length > 1;
   return {
-    workout: mergeShareWorkouts(rows.map(sessionWorkout)),
+    workout: mergeShareWorkouts(rows.map((row) => sessionWorkout(row, days))),
     title: combinedTitle(rows.map((r) => titleOf(r, days, timeZone, short))),
   };
 }

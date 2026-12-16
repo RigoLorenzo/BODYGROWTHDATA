@@ -4,10 +4,14 @@ import { parseRunWorkout, summarizeRunWorkout } from "@/lib/run-workout";
 import { listPlannedRuns } from "@/lib/run/planned";
 import { STYLE_INFO, isTrainingStyle } from "@/lib/training-style";
 import { calculateOneRM } from "@/lib/one-rm-calculator";
+import { prepProgramIds } from "@/lib/prep-program";
 import { formatDayIt, localDayKey } from "../data/periods";
 import { loadPlanBlocks } from "../data/repository";
 import { missingBriefSlots } from "../proposal-checks";
 import { parseRace, racePlan } from "../race";
+import { hyroxDayIds } from "@/lib/hyrox-days";
+import { PREP_LABELS, daysToRace, hyroxPhase, isPrepKind, prepProgress } from "@/lib/prep";
+import { SPORT_INFO, isSport, sportOf, type Sport } from "@/lib/sports";
 
 /** Tool di lettura del profilo, del piano, dello storico di un esercizio e del recupero */
 
@@ -18,13 +22,14 @@ const day = (date: Date) => formatDayIt(localDayKey(date));
 
 export async function athleteOverview(userId: string, now: Date) {
   const since = subDays(now, 28);
-  const [user, goals, brief, active, recent, measurement, records, blocks, planned] = await Promise.all([
+  const [user, goals, brief, active, recent, measurement, records, blocks, planned, preps, hyroxDays] = await Promise.all([
     prisma.user.findUnique({
       where: { id: userId },
       select: {
         name: true,
         trainingStyle: true,
         wellnessSource: true,
+        sports: true,
         profile: {
           select: { weight: true, height: true, birthDate: true, experienceLevel: true, weeklyRunKmGoal: true, maxHeartRate: true, restingHeartRate: true },
         },
@@ -42,7 +47,15 @@ export async function athleteOverview(userId: string, now: Date) {
     }),
     prisma.workoutSession.findMany({
       where: { userId, status: "COMPLETED", parentSessionId: null, startedAt: { gte: since } },
-      select: { startedAt: true, workoutType: true, sportType: true, run: { select: { distance: true } } },
+      select: {
+        startedAt: true,
+        workoutType: true,
+        sportType: true,
+        programDayId: true,
+        run: { select: { distance: true } },
+        // La corsa dell'orologio unita alla seduta (es. Hyrox)
+        parts: { where: { status: "COMPLETED", run: { source: { not: "MANUAL" } } }, select: { run: { select: { distance: true } } } },
+      },
       orderBy: { startedAt: "desc" },
     }),
     prisma.bodyMeasurement.findFirst({ where: { userId }, orderBy: { date: "desc" }, select: { date: true, weight: true, bodyFat: true } }),
@@ -54,14 +67,34 @@ export async function athleteOverview(userId: string, now: Date) {
     }),
     loadPlanBlocks(userId),
     listPlannedRuns(userId, localDayKey(now)),
+    prisma.prepProgram.findMany({
+      where: { userId },
+      select: {
+        kind: true,
+        currentDay: true,
+        startedAt: true,
+        raceDate: true,
+        program: { select: { id: true, name: true, frequency: true, durationWeeks: true, _count: { select: { days: true } } } },
+      },
+    }),
+    hyroxDayIds(userId),
   ]);
 
   const style = isTrainingStyle(user?.trainingStyle) ? STYLE_INFO[user.trainingStyle] : null;
+  const sportOfSession = (s: (typeof recent)[number]): Sport =>
+    sportOf({
+      kind: s.run ? "run" : s.workoutType === "CARDIO" && s.sportType ? "cardio" : "gym",
+      sportType: s.sportType,
+      hyrox: !!s.programDayId && hyroxDays.has(s.programDayId),
+    });
   const runs = recent.filter((s) => s.run);
   return {
     today: day(now),
     name: user?.name ?? null,
     trainingStyle: style ? { value: style.value, name: style.name, goal: style.goal } : null,
+    // Sport scelti nell'app; vuoto = non ancora scelti
+    sports: (user?.sports ?? []).filter(isSport).map((s) => SPORT_INFO[s].label),
+    prepPrograms: preps.map((p) => prepInfo(p, now)),
     profile: user?.profile
       ? {
           weightKg: user.profile.weight,
@@ -127,6 +160,7 @@ export async function athleteOverview(userId: string, now: Date) {
       gym: recent.length - runs.length,
       runs: runs.length,
       runKm: Math.round(runs.reduce((s, r) => s + (r.run?.distance ?? 0), 0) / 100) / 10,
+      bySport: bySport(recent.map((s) => ({ sport: sportOfSession(s), partKm: partMeters(s.parts) }))),
       lastWorkout: recent[0] ? day(recent[0].startedAt) : null,
     },
     recentRecords: records.map((r) => ({
@@ -141,6 +175,51 @@ export async function athleteOverview(userId: string, now: Date) {
   };
 }
 
+const partMeters = (parts: { run: { distance: number } | null }[]) => parts.reduce((s, p) => s + (p.run?.distance ?? 0), 0);
+
+/** Allenamenti per sport nelle ultime 4 settimane; per Hyrox anche i km corsi dentro le sedute */
+function bySport(sessions: { sport: Sport; partKm: number }[]) {
+  const totals = new Map<Sport, { workouts: number; meters: number }>();
+  for (const { sport, partKm } of sessions) {
+    const entry = totals.get(sport) ?? { workouts: 0, meters: 0 };
+    entry.workouts += 1;
+    entry.meters += partKm;
+    totals.set(sport, entry);
+  }
+  return Array.from(totals.entries()).map(([sport, t]) => ({
+    sport: SPORT_INFO[sport].label,
+    workouts: t.workouts,
+    ...(t.meters > 0 ? { runKmInsideSessions: Math.round(t.meters / 100) / 10 } : {}),
+  }));
+}
+
+interface PrepRow {
+  kind: string;
+  currentDay: number;
+  startedAt: Date;
+  raceDate: Date | null;
+  program: { id: string; name: string; frequency: number; durationWeeks: number; _count: { days: number } };
+}
+
+/** Preparazione attiva (es. Hyrox): settimana, fase e gara */
+function prepInfo(p: PrepRow, now: Date) {
+  const progress = prepProgress(p.currentDay, p.program._count.days, p.program.frequency, p.program.durationWeeks);
+  const raceDay = p.raceDate ? p.raceDate.toISOString().slice(0, 10) : null;
+  return {
+    kind: isPrepKind(p.kind) ? PREP_LABELS[p.kind] : p.kind,
+    programId: p.program.id,
+    name: p.program.name,
+    startedOn: day(p.startedAt),
+    week: progress.week,
+    durationWeeks: p.program.durationWeeks,
+    sessionsPerWeek: p.program.frequency,
+    completed: progress.completed,
+    ...(p.kind === "hyrox" ? { phase: hyroxPhase(progress.week) } : {}),
+    raceDate: raceDay ? formatDayIt(raceDay) : null,
+    daysToRace: raceDay ? daysToRace(raceDay, localDayKey(now)) : null,
+  };
+}
+
 /** Gara dichiarata e fase della preparazione (null se non c'è) */
 function raceInfo(value: unknown, now: Date) {
   const race = parseRace(value);
@@ -152,8 +231,10 @@ export async function programDetail(userId: string, programId?: string) {
   const id = programId ?? active?.programId;
   if (!id) return { error: "Nessun piano attivo. Puoi proporne uno nuovo con propose_program." };
 
+  // Piani dell'utente e quelli delle sue preparazioni (es. Hyrox, che sono modelli dell'app)
+  const preps = await prepProgramIds(userId);
   const program = await prisma.program.findFirst({
-    where: { id, creatorId: userId },
+    where: preps.has(id) ? { id } : { id, creatorId: userId },
     include: { days: { orderBy: { dayIndex: "asc" }, include: { exercises: { orderBy: { orderIndex: "asc" } } } } },
   });
   if (!program) return { error: "Piano non trovato." };

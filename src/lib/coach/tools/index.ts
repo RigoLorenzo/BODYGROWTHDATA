@@ -71,7 +71,7 @@ const tools = [
   tool({
     name: "get_coaching_guide",
     description:
-      "Le tue conoscenze da professionista, una guida per tema: ipertrofia (bodybuilding: volume, esercizi, progressione, fasi), forza (powerlifting: RPE, percentuali, periodizzazione, picco), corsa (zone, passi dai tempi di gara, allenamenti tipo, carico, gare), ibrido (forza + corsa nella stessa settimana), hyrox (formato, stazioni, programmazione), recupero (sonno, FC a riposo, scarico), nutrizione (proteine, calorie, carboidrati, integratori), dolore (fastidi, segnali d'allarme, gestione del carico), tecnica (sostituzioni ed esecuzione), profili (principianti, over 40, donne, poco tempo). Leggi la guida pertinente prima di creare o modificare un piano e prima di rispondere a domande tecniche; non serve per domande sui dati.",
+      "Le tue conoscenze da professionista, una guida per tema: ipertrofia (bodybuilding: volume, esercizi, progressione, fasi), forza (powerlifting: RPE, percentuali, periodizzazione, picco), corsa (zone, passi dai tempi di gara, allenamenti tipo, carico, gare), ibrido (forza + corsa nella stessa settimana), hyrox (formato, stazioni, programmazione), endurance (bici, nuoto, camminata, ellittica, vogatore e altro cardio, insieme alla forza), recupero (sonno, FC a riposo, scarico), nutrizione (proteine, calorie, carboidrati, integratori), dolore (fastidi, segnali d'allarme, gestione del carico), tecnica (sostituzioni ed esecuzione), profili (principianti, over 40, donne, poco tempo). Leggi la guida pertinente prima di creare o modificare un piano e prima di rispondere a domande tecniche; non serve per domande sui dati.",
     schema: guideSchema,
     run: async ({ topic }) => ok(coachingGuide(topic)),
   }),
@@ -84,7 +84,7 @@ const tools = [
   }),
   tool({
     name: "get_program",
-    description: "Il piano attivo (o un piano dell'utente per id): giorni con dayId, esercizi con id, serie, ripetizioni, RPE, recuperi e note, corse (tipo, distanza, passo in secondi al km, segmenti) e, per il piano attivo, la settimana in corso e il prossimo giorno.",
+    description: "Il piano attivo (o un piano dell'utente per id, anche quello di una preparazione come Hyrox: programId da prepPrograms in get_athlete_overview): giorni con dayId, esercizi con id, serie, ripetizioni, RPE, recuperi e note, corse (tipo, distanza, passo in secondi al km, segmenti) e, per il piano attivo, la settimana in corso e il prossimo giorno.",
     schema: getProgramSchema,
     run: async (input, ctx) => ok(await programDetail(ctx.userId, input.programId)),
   }),

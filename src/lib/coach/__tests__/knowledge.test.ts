@@ -11,6 +11,8 @@ describe("guide del Coach", () => {
       expect(guide.length).toBeGreaterThan(500);
     }
     expect(coachingGuide("hyrox").guide).toContain("Wall balls");
+    // Non solo palestra e corsa: anche bici, nuoto e camminata
+    expect(coachingGuide("endurance").guide).toMatch(/Bici[\s\S]*Nuoto[\s\S]*Camminata/);
   });
 
   it("lo strumento accetta solo i temi delle guide", () => {

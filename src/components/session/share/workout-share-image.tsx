@@ -17,6 +17,7 @@ import {
   type Palette,
   type ShareFormat,
 } from "./share-image-kit";
+import { SportColumns, type ColumnSizes } from "./share-sport-columns";
 
 interface Layout {
   pad: number;
@@ -32,6 +33,8 @@ interface Layout {
   maxExercisesLongTitle: number;
   showLegend: boolean;
   sectionGap: number;
+  /** Colonne per sport (la giornata) */
+  columns: Omit<ColumnSizes, "maxRows"> & { maxRows: number; maxRowsLongTitle: number };
 }
 
 const LAYOUTS: Record<ShareFormat, Layout> = {
@@ -48,6 +51,7 @@ const LAYOUTS: Record<ShareFormat, Layout> = {
     maxExercisesLongTitle: 9,
     showLegend: true,
     sectionGap: 50,
+    columns: { label: 22, metric: 60, rowName: 26, rowValue: 28, rowGap: 16, maxRows: 7, maxRowsLongTitle: 6 },
   },
   post: {
     pad: 64,
@@ -62,6 +66,7 @@ const LAYOUTS: Record<ShareFormat, Layout> = {
     maxExercisesLongTitle: 7,
     showLegend: false,
     sectionGap: 34,
+    columns: { label: 18, metric: 48, rowName: 22, rowValue: 24, rowGap: 10, maxRows: 5, maxRowsLongTitle: 4 },
   },
 };
 
@@ -334,7 +339,11 @@ export function WorkoutShareImage(props: WorkoutShareImageProps) {
   const p = PALETTES[variant];
   const ctx = { layout, p };
   const { width, height } = SHARE_FORMATS[format];
-  const maxRows = titleWraps(title, layout, width) ? layout.maxExercisesLongTitle : layout.maxExercises;
+  const longTitle = titleWraps(title, layout, width);
+  const maxRows = longTitle ? layout.maxExercisesLongTitle : layout.maxExercises;
+  const grouped = stats.groups.length > 1;
+  // Con più sport le colonne prendono il posto dei muscoli (dicono solo della palestra)
+  const showMuscles = stats.muscles.length > 0 && !grouped;
 
   return (
     <div
@@ -364,8 +373,17 @@ export function WorkoutShareImage(props: WorkoutShareImageProps) {
         <TitleBlock {...ctx} title={title} dateLabel={dateLabel} timeLabel={timeLabel} athlete={athlete} />
         <Metrics {...ctx} stats={stats} />
         {stats.topSet && <TopSetLine {...ctx} topSet={stats.topSet} />}
-        {stats.muscles.length > 0 && <MuscleBar {...ctx} muscles={stats.muscles} />}
-        {showsActivityList(stats) && <ExerciseList {...ctx} stats={stats} maxRows={maxRows} />}
+        {showMuscles && <MuscleBar {...ctx} muscles={stats.muscles} />}
+        {grouped ? (
+          <SportColumns
+            groups={stats.groups}
+            width={width - layout.pad * 2}
+            colors={p}
+            sizes={{ ...layout.columns, maxRows: longTitle ? layout.columns.maxRowsLongTitle : layout.columns.maxRows }}
+          />
+        ) : (
+          showsActivityList(stats) && <ExerciseList {...ctx} stats={stats} maxRows={maxRows} />
+        )}
       </div>
     </div>
   );

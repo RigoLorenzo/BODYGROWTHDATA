@@ -19,6 +19,8 @@ export async function GET() {
       orderBy: { startedAt: "desc" },
       select: {
         id: true,
+        sessionId: true,
+        name: true,
         startedAt: true,
         distance: true,
         movingTime: true,
@@ -55,6 +57,8 @@ export async function GET() {
     // Ogni corsa in breve: settimane, mesi e anni si calcolano nel browser
     history: runs.map((r) => ({
       id: r.id,
+      sessionId: r.sessionId,
+      name: r.name,
       startedAt: r.startedAt,
       distance: r.distance,
       movingTime: r.movingTime,

@@ -6,14 +6,15 @@ import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronDown, ChevronRight, Trophy } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
-import { periodTotals, periodWindow, type Totals } from "@/lib/insights";
+import { itemsInPeriod, periodTotals, periodWindow, type Totals } from "@/lib/insights";
 import { cn, formatVolume, getMuscleColor, getMuscleLabel } from "@/lib/utils";
 import type { WeeklyAnalytics } from "@/types";
 import { compareContext } from "./compare";
 import { formatDecimal, formatHours } from "./format";
 import { PeriodBar, PeriodSwipe, firstActivity } from "./period-bar";
 import { MetricTiles, TrendChart, periodDays, type PeriodMetric } from "./period-metrics";
-import { usePeriodSelection } from "./period-picker";
+import { PERIODS_WITH_DAY, PERIOD_OPTIONS_WITH_DAY, usePeriodSelection } from "./period-picker";
+import { DayWorkouts } from "./day-workouts";
 import { LIFTED } from "./metrics";
 import type { TrainingStyle } from "@/lib/training-style";
 import { GymUnlock } from "./gym-unlock";
@@ -188,7 +189,18 @@ function MuscleWeeks({ muscle, weekly }: { muscle: string; weekly?: WeeklyAnalyt
  * rimasti indietro hanno un'etichetta; toccando una riga si vedono le sue
  * ultime 8 settimane.
  */
-function Muscles({ from, to, weekly }: { from: Date | null; to: Date | null; weekly?: WeeklyAnalytics }) {
+function Muscles({
+  from,
+  to,
+  weekly,
+  judge = true,
+}: {
+  from: Date | null;
+  to: Date | null;
+  weekly?: WeeklyAnalytics;
+  /** In un giorno solo nessun muscolo è "indietro" */
+  judge?: boolean;
+}) {
   const [metric, setMetric] = useState<MuscleMetric>("effective");
   const [open, setOpen] = useState<string | null>(null);
   const { data: stats, isLoading } = useMuscleStats(from, to);
@@ -208,7 +220,7 @@ function Muscles({ from, to, weekly }: { from: Date | null; to: Date | null; wee
         <ul className="-my-1">
           {rows.map(({ muscle, value }) => {
             const expanded = open === muscle;
-            const behind = isBehind({ value, max, elapsed });
+            const behind = judge && isBehind({ value, max, elapsed });
             return (
               <li key={muscle}>
                 <button
@@ -245,7 +257,7 @@ export function StrengthTab({ style }: { style?: TrainingStyle | null } = {}) {
   const { data: items, isLoading } = useActivity();
   const { data: weekly } = useWeekly();
   const now = useMemo(() => new Date(), []);
-  const selection = usePeriodSelection(now);
+  const selection = usePeriodSelection(now, undefined, PERIODS_WITH_DAY);
   const { period, anchor } = selection;
   const [metricKey, setMetricKey] = useState(style === "BODYBUILDING" ? LIFTED.key : GYM_SESSIONS.key);
   const gym = useMemo(() => (items ?? []).filter((i) => i.kind === "gym"), [items]);
@@ -265,25 +277,33 @@ export function StrengthTab({ style }: { style?: TrainingStyle | null } = {}) {
   const { current, previous } = periodTotals(gym, period, now, anchor);
   const metric = METRICS.find((m) => m.key === metricKey) ?? GYM_SESSIONS;
   const span = periodWindow(period, anchor, now);
+  const isDay = period === "day";
 
   return (
     <div className="space-y-6">
-      <PeriodBar selection={selection} now={now} first={first} pickerItems={gym} />
+      <PeriodBar selection={selection} now={now} first={first} pickerItems={gym} options={PERIOD_OPTIONS_WITH_DAY} />
 
       <PeriodSwipe selection={selection} now={now} first={first}>
         <MetricTiles
           metrics={METRICS}
           current={current}
-          previous={period === "all" ? null : previous}
+          previous={period === "all" || isDay ? null : previous}
           ctx={compareContext(period, anchor, now)}
-          days={periodDays(span)}
-          selected={metric.key}
+          days={isDay ? null : periodDays(span)}
+          selected={isDay ? "" : metric.key}
           onSelect={setMetricKey}
         />
-        <TrendChart items={gym} now={now} selection={selection} metric={metric} empty={{ label: "Allenati oggi", href: "/dashboard" }} />
+        {/* Un giorno: al posto del grafico, le sedute fatte */}
+        {isDay ? (
+          <div className="mt-4">
+            <DayWorkouts items={itemsInPeriod(gym, span)} isToday={span.isCurrent} />
+          </div>
+        ) : (
+          <TrendChart items={gym} now={now} selection={selection} metric={metric} empty={{ label: "Allenati oggi", href: "/dashboard" }} />
+        )}
       </PeriodSwipe>
 
-      <Muscles from={span.from} to={span.to} weekly={weekly} />
+      <Muscles from={span.from} to={span.to} weekly={weekly} judge={!isDay} />
 
       <Conditioning from={span.from} to={span.to} />
 

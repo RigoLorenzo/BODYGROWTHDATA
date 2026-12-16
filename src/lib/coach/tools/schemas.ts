@@ -71,7 +71,9 @@ export const trainingQuerySchema = z
     ),
     period: periodSchema,
     groupBy: z.enum(GROUP_BY).default("none").describe("Dettaglio: week, month, plan (per piano seguito), exercise, muscle"),
-    activity: z.enum(ACTIVITY_KINDS).default("all").describe("gym = palestra, run = corsa, cardio = bici e altre attività importate"),
+    activity: z.enum(ACTIVITY_KINDS).default("all").describe(
+        "gym = palestra, run = corsa (uscite a sé), hyrox = sedute Hyrox (stazioni e la loro corsa), cardio = bici, nuoto, camminata e altre attività importate"
+      ),
     muscles: z.array(z.enum(MUSCLES)).max(12).default([]).describe("Filtra per muscoli (serie dirette e indirette)"),
     exerciseIds: z.array(z.string()).max(20).default([]).describe("Filtra per esercizi: gli id vengono da search_exercises o get_program"),
   })
