@@ -21,7 +21,7 @@ import { importedPlanFor } from "@/lib/plan-import/store";
 import { coachingGuide } from "../knowledge";
 import { COACH_MODEL } from "../config";
 import { webSearchTool } from "./web-search";
-import { athleteOverview, exerciseHistory, programDetail, recoverySummary } from "./athlete";
+import { athleteOverview, exerciseHistory, programDetail, recoverySummary, wellnessDays, wellnessVsTraining } from "./athlete";
 import {
   askUserSchema,
   briefSchema,
@@ -35,6 +35,8 @@ import {
   recoverySchema,
   searchExercisesSchema,
   trainingQuerySchema,
+  wellnessDaysSchema,
+  wellnessTrainingSchema,
 } from "./schemas";
 
 /**
@@ -135,6 +137,20 @@ const tools = [
       "Sonno, battito a riposo, stress e passi degli ultimi giorni dall'orologio collegato, con l'andamento. Usalo per valutare recupero e carico.",
     schema: recoverySchema,
     run: async (input, ctx) => ok(await recoverySummary(ctx.userId, input.days, ctx.now)),
+  }),
+  tool({
+    name: "compare_wellness_and_training",
+    description:
+      "Incrocia un dato dell'orologio (sonno e sue fasi, punteggio, risvegli, FC nel sonno, respiri, FC a riposo, stress, passi, SpO2) con gli allenamenti. direction before: il dato prima della seduta contro il rendimento (forza per esercizio, passo di corsa, velocità nel cardio; 100 = la norma della persona), con differenza tra gruppi e correlazione. direction after: l'allenamento contro la notte e la giornata dopo (giorni di allenamento vs riposo, sedute serali vs prima, lunghe vs corte). Filtri per attività ed esercizi. Se reliable è false i dati sono pochi: dillo.",
+    schema: wellnessTrainingSchema,
+    run: async (input, ctx) => ok(await wellnessVsTraining(ctx.userId, input, ctx.now)),
+  }),
+  tool({
+    name: "get_wellness_days",
+    description:
+      "Giorno per giorno (massimo 31 giorni): la notte (orari, durata, fasi, punteggio, risvegli, FC, respiri), i pisolini, FC a riposo e della giornata, stress, passi, SpO2 e gli allenamenti del giorno con la FC delle corse. Usalo per domande su giorni precisi ('come ho dormito ieri?', 'la notte prima del record') o per vedere l'andamento recente.",
+    schema: wellnessDaysSchema,
+    run: async (input, ctx) => ok(await wellnessDays(ctx.userId, input.period, ctx.now)),
   }),
   tool({
     name: "search_exercises",

@@ -19,6 +19,7 @@ export const TRAINING_METRICS = [
   "run_distance",
   "run_time",
   "run_pace",
+  "run_heart_rate",
 ] as const;
 export type TrainingMetric = (typeof TRAINING_METRICS)[number];
 
@@ -58,7 +59,13 @@ export interface SessionData {
   duration: number;
   exercises: ExerciseData[];
   /** La corsa della seduta: la corsa stessa, o quella dentro una seduta Hyrox o in palestra */
-  run: { distance: number; movingTime: number } | null;
+  run: {
+    distance: number;
+    movingTime: number;
+    /** FC media (bpm), se l'orologio l'ha registrata */
+    heartRate?: number | null;
+    maxHeartRate?: number | null;
+  } | null;
   /** Sport delle attività importate (Ride, Swim, Walk…) */
   sportType?: string | null;
   /** distanza delle attività importate non di corsa (metri) */
@@ -85,6 +92,11 @@ interface Aggregate {
   runSeconds: number;
   runs: number;
   longestRunMeters: number;
+  /** secondi di corsa con FC e somma FC × secondi, per la media pesata */
+  hrSeconds: number;
+  hrWeighted: number;
+  hrRuns: number;
+  maxHr: number;
   best: { value: number; weight: number; reps: number; day: string; exercise: string } | null;
   first: { value: number; day: string } | null;
   last: { value: number; day: string } | null;
@@ -102,6 +114,10 @@ const emptyAggregate = (): Aggregate => ({
   runSeconds: 0,
   runs: 0,
   longestRunMeters: 0,
+  hrSeconds: 0,
+  hrWeighted: 0,
+  hrRuns: 0,
+  maxHr: 0,
   best: null,
   first: null,
   last: null,
@@ -185,6 +201,12 @@ function addSession(agg: Aggregate, session: SessionData, query: TrainingQuery, 
     agg.runMeters += session.run.distance;
     agg.runSeconds += session.run.movingTime;
     agg.longestRunMeters = Math.max(agg.longestRunMeters, session.run.distance);
+    if (session.run.heartRate && session.run.movingTime > 0) {
+      agg.hrRuns += 1;
+      agg.hrSeconds += session.run.movingTime;
+      agg.hrWeighted += session.run.heartRate * session.run.movingTime;
+    }
+    agg.maxHr = Math.max(agg.maxHr, session.run.maxHeartRate ?? 0);
   }
   if (relevant) {
     agg.sessions += 1;
@@ -252,6 +274,14 @@ function metricValue(agg: Aggregate, metric: TrainingMetric, weeks: number) {
         unit: "passo medio",
         runs: agg.runs,
         km: round1(agg.runMeters / 1000),
+      };
+    case "run_heart_rate":
+      return {
+        value: agg.hrSeconds ? Math.round(agg.hrWeighted / agg.hrSeconds) : null,
+        unit: "bpm (FC media delle corse, pesata sul tempo)",
+        maxHeartRate: agg.maxHr || null,
+        runsWithHeartRate: agg.hrRuns,
+        runs: agg.runs,
       };
   }
 }
@@ -417,6 +447,7 @@ function definitions(query: TrainingQuery): string {
       "Serie per muscolo: 'directSets' sono le serie di esercizi in cui il muscolo è il principale; 'indirectSets' quelle in cui lavora come secondario. 'value' somma le dirette per intero e le indirette pesate (0,5 il secondario principale, 0,25 gli altri)."
     );
   }
+  if (query.metric === "run_heart_rate") parts.push("FC dall'orologio: le corse senza battito registrato non entrano nella media.");
   if (query.metric === "e1rm") parts.push("Massimale stimato con la formula di Epley, preferendo le serie da 1 a 8 ripetizioni.");
   if (query.metric === "volume_kg") {
     parts.push("Volume = peso × ripetizioni delle serie di lavoro.");

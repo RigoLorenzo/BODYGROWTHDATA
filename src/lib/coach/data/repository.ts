@@ -59,7 +59,20 @@ export async function loadPlanBlocks(userId: string): Promise<PlanBlock[]> {
   );
 }
 
-type RunPart = { run: { source: string; distance: number; movingTime: number; elapsedTime: number } | null };
+type RunPart = {
+  run: { source: string; distance: number; movingTime: number; elapsedTime: number; avgHeartRate: number | null; maxHeartRate: number | null } | null;
+};
+
+/** FC media pesata sul tempo e FC massima delle corse che la registrano */
+function heartRateOf(runs: { movingTime: number; avgHeartRate: number | null; maxHeartRate: number | null }[]) {
+  const withHr = runs.filter((r) => r.avgHeartRate && r.movingTime > 0);
+  const seconds = withHr.reduce((s, r) => s + r.movingTime, 0);
+  const maxes = runs.map((r) => r.maxHeartRate ?? 0).filter((m) => m > 0);
+  return {
+    heartRate: seconds ? Math.round(withHr.reduce((s, r) => s + r.avgHeartRate! * r.movingTime, 0) / seconds) : null,
+    maxHeartRate: maxes.length ? Math.max(...maxes) : null,
+  };
+}
 
 /**
  * La corsa dentro la seduta (es. Hyrox): quella dell'orologio se c'è,
@@ -75,6 +88,7 @@ function partRun(parts: RunPart[]) {
     movingTime: chosen.reduce((s, r) => s + r.movingTime, 0),
     // Solo il tempo dell'orologio si aggiunge: la corsa ricavata è già nella durata della seduta
     extraTime: watch.reduce((s, r) => s + r.elapsedTime, 0),
+    ...heartRateOf(chosen),
   };
 }
 
@@ -93,10 +107,12 @@ export async function loadSessions(userId: string, from: Date, to: Date): Promis
       sportType: true,
       distance: true,
       programDayId: true,
-      run: { select: { distance: true, movingTime: true, elapsedTime: true } },
+      run: { select: { distance: true, movingTime: true, elapsedTime: true, avgHeartRate: true, maxHeartRate: true } },
       parts: {
         where: { status: "COMPLETED", run: { isNot: null } },
-        select: { run: { select: { source: true, distance: true, movingTime: true, elapsedTime: true } } },
+        select: {
+          run: { select: { source: true, distance: true, movingTime: true, elapsedTime: true, avgHeartRate: true, maxHeartRate: true } },
+        },
       },
       exercises: {
         orderBy: { orderIndex: "asc" },
@@ -123,8 +139,8 @@ export async function loadSessions(userId: string, from: Date, to: Date): Promis
       sportType: s.sportType,
       duration: (s.run?.elapsedTime ?? s.duration ?? wall) + (inner?.extraTime ?? 0),
       run: s.run
-        ? { distance: s.run.distance, movingTime: s.run.movingTime }
-        : inner && { distance: inner.distance, movingTime: inner.movingTime },
+        ? { distance: s.run.distance, movingTime: s.run.movingTime, ...heartRateOf([s.run]) }
+        : inner && { distance: inner.distance, movingTime: inner.movingTime, heartRate: inner.heartRate, maxHeartRate: inner.maxHeartRate },
       distance: s.distance ?? 0,
       exercises: s.exercises.map((e) => ({
         exerciseId: e.exerciseId,
