@@ -77,7 +77,8 @@ export function PrivacyPolicy({ controller }: { controller: Controller }) {
             </>,
             <>
               <strong>Dati tecnici</strong>: log del server (es. indirizzo IP, orari, errori) per sicurezza e
-              funzionamento.
+              funzionamento, e l&apos;uso delle funzioni dell&apos;app (es. seduta avviata, ridotta o chiusa, app
+              aperta) per capire cosa migliorare. Solo nomi e conteggi, mai dati sulla salute.
             </>,
           ]}
         />

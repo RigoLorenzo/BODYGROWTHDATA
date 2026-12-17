@@ -1,5 +1,6 @@
 export const runtime = "nodejs";
 import { NextResponse } from "next/server";
+import { recordEvent } from "@/lib/events/record";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { z } from "zod";
@@ -65,10 +66,18 @@ export async function DELETE(_req: Request, { params }: Params) {
   const session = await auth().catch(() => null);
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
+  const previous = await prisma.workoutSession.findFirst({
+    where: { id: sessionId, userId: session.user.id },
+    select: { status: true },
+  });
+  if (!previous) return NextResponse.json({ error: "Not found" }, { status: 404 });
+
   await prisma.workoutSession.update({
     where: { id: sessionId, userId: session.user.id },
     data: { status: "ABANDONED" },
   });
+  // Solo una seduta in corso è "abbandonata"; una conclusa è eliminata dallo storico
+  if (previous.status === "ACTIVE") await recordEvent(session.user.id, "session_abandoned");
   // La seduta resta (stato ABANDONED): la cascata non scatta. La corsa derivata
   // va tolta qui, quella dell'orologio torna una corsa a sé
   await releaseSessionParts(session.user.id, sessionId);

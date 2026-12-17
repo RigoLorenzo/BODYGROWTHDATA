@@ -1,5 +1,6 @@
 export const runtime = "nodejs";
 import { NextResponse } from "next/server";
+import { recordEvent } from "@/lib/events/record";
 import { Prisma } from "@prisma/client";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
@@ -142,6 +143,13 @@ export async function POST(req: Request, { params }: Params) {
     // Il piano avanza solo a allenamento completato (e una volta sola)
     if (wasActive && owned.programDayId) {
       await advancePlans(session.user.id, owned.programDayId);
+    }
+    if (wasActive) {
+      await recordEvent(session.user.id, "session_completed", {
+        fromPlan: Boolean(owned.programDayId),
+        exercises: exercises.length,
+        sets: exercises.reduce((sum, ex) => sum + ex.sets.length, 0),
+      });
     }
 
     const fullWorkout = await prisma.workoutSession.findUnique({
