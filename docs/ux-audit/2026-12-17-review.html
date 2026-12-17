@@ -128,7 +128,7 @@ footer{font-size:14px}
 </header>
 
 <nav class="nav scroll" aria-label="Sezioni">
-  <a href="#percorso">Percorso</a><a href="#uso">Uso per sezione</a><a href="#funzioni">Funzioni</a><a href="#audit">Audit del 7/12</a><a href="#errori">Errori in produzione</a><a href="#grafica">Review grafica</a><a href="#piano">Priorità</a>
+  <a href="#percorso">Percorso</a><a href="#uso">Uso per sezione</a><a href="#funzioni">Funzioni</a><a href="#audit">Audit del 7/12</a><a href="#errori">Errori in produzione</a><a href="#grafica">Review grafica</a><a href="#parte2">Analisi 2</a><a href="#piano">Priorità</a>
 </nav>
 
 <section class="band" id="percorso">
@@ -264,11 +264,32 @@ footer{font-size:14px}
   </div>
 </section>
 
+<section class="band" id="parte2">
+  <div class="in">
+    <h2>Seconda analisi: ci si allena di sera, ma le notifiche partono alle 7:30</h2>
+    <p>Orari di utilizzo (11–17/12), peso delle pagine, Coach, primo allenamento e offline. Fonti: Vercel Analytics per ora (ultimi 7 giorni), build di produzione, codice dopo il merge di #81.</p>
+    <div class="grid2" style="margin-top:12px">
+      <div>
+        <h3>Pagine viste per ora, ora italiana</h3>
+        <div class="chart" id="hours" role="img" aria-label="Pagine viste per fascia oraria" style="height:180px"></div>
+        <div class="axis"><span>0</span><span>6</span><span>12</span><span>18</span><span>23</span></div>
+        <p class="small mute" style="margin-top:8px">In lime la fascia 16–22: 86 pagine su 167 (51%). Il picco delle 12 è il 16/12, giorno di rilascio, con 2 soli visitatori. Dalle 7 alle 10, quando parte il cron delle notifiche (7:30 italiane, 6:30 UTC), 2 pagine in tutta la settimana.</p>
+      </div>
+      <div>
+        <h3>Peso al primo caricamento</h3>
+        <div class="funnel" id="weight"></div>
+        <p class="small mute" style="margin-top:8px">JavaScript del primo caricamento secondo la build, parte condivisa compresa (106 kB). Nel progetto non c'è nessun <code>next/dynamic</code>: selettore esercizi, finestre di condivisione e Markdown del Coach arrivano tutti subito.</p>
+      </div>
+    </div>
+    <div class="feat" style="margin-top:24px" id="p2"></div>
+  </div>
+</section>
+
 <section class="band" id="piano">
   <div class="in">
     <h2>Priorità</h2>
     <div class="road">
-      <div><h3>Subito · 1–2 settimane</h3><ol id="r1"></ol></div>
+      <div><h3>Subito · 1–2 settimane</h3><p class="small mute" style="margin:0 0 8px">I primi 3 sono stati fatti e rilasciati con la PR #81 il 17/12.</p><ol id="r1"></ol></div>
       <div><h3>Dopo · gennaio</h3><ol id="r2"></ol></div>
       <div><h3>Più avanti</h3><ol id="r3"></ol></div>
     </div>
@@ -331,11 +352,29 @@ const road=[
   ['Modificare una seduta conclusa','riusa SetRow, ricalcola i record · L'],
   ['ConfirmDialog unico su Radix','sostituisce 11 modali e 4 confirm() · M'],
   ['Record e Storico dalla Home','link nella card Oggi e in Fitness · S'],
-  ['Attività da orologio visibili nella card Oggi','spiega il calo della seduta e premia il sync · M']],
+  ['Attività da orologio visibili nella card Oggi','spiega il calo della seduta e premia il sync · M'],
+  ['Promemoria del giorno di piano alle 17','cron delle notifiche spostato al pomeriggio · S'],
+  ['3 piani di partenza nell\'onboarding','il primo allenamento non parte vuoto · M'],
+  ['Scheda Coach solo per chi ha l\'accesso','agli altri Storico e record · S']],
  [['Service worker con cache degli asset e shell offline','E6 · M'],
   ['Sicurezza: setup solo admin, password ≥ 8, debug spento','S'],
   ['Onboarding: installa in Home, poi notifiche','per iOS · S'],
+  ['Pagine sotto 200 kB','bundle analyzer, next/dynamic, LazyMotion, via recharts inutilizzato · M'],
   ['Layout a due colonne su desktop','B4, declassato: 5% del traffico · M']]];
+
+const hours=[9,0,0,0,0,0,0,1,0,1,0,15,42,3,2,8,13,18,9,15,7,24,0,0];
+const hmx=Math.max(...hours);
+$('hours').innerHTML=hours.map((v,i)=>`<i class="${i>=16&&i<=22?'hi':''}" style="height:${Math.max(v/hmx*100,1)}%"></i>`).join('');
+const weight=[['Fitness',285,'w'],['Seduta attiva',267,'w'],['Profilo',255,'w'],['Benessere',248,'w'],['Coach',203,''],['Home',200,''],['Login',154,'']];
+$('weight').innerHTML=weight.map(([l,n,c])=>`<div class="row ${c}"><span class="lab">${l}</span><span class="bar"><b style="width:${n/285*100}%"></b></span><span class="n">${n}</span></div>`).join('')+'<p class="small mute" style="margin:6px 0 0">kB, in ambra sopra 240</p>';
+const p2=[
+ ['Promemoria nel momento giusto','Non esiste una notifica "oggi tocca G2". Quelle attive sono obiettivo a rischio (giovedì), serie di settimane (domenica), corsa sincronizzata, report del lunedì, recupero e Coach. Proposta: promemoria del giorno di piano alle 17. Con Hobby i cron sono 2, una volta al giorno: va spostato quello delle notifiche al pomeriggio, lasciando al mattino solo il recupero.'],
+ ['Coach: una scheda su cinque è chiusa','Il Coach occupa un posto fisso nella barra, ma chi non ha l\'accesso trova la lista d\'attesa: 20 visitatori e 45 pagine, poi il calo. Proposta: senza accesso la scheda diventa Storico e record, e il Coach si presenta come card in Home.'],
+ ['Il primo allenamento parte vuoto','Senza piano la Home propone "Allenamento libero", che apre una seduta con "Nessun esercizio". Lo schema ha già isTemplate ma il seed non crea modelli. Proposta: 3 piani di partenza (Full body 3×, Upper/Lower 4×, Push/Pull/Legs) da scegliere con un tocco nell\'onboarding.'],
+ ['Offline la seduta non si apre','Il service worker salva l\'HTML di / e /dashboard (con dati personali) ma salta /_next: offline non c\'è JavaScript. L\'avvio fa ancora POST e storico in serie (C4). Proposta: cache degli asset, shell di /workout/active, avvio con id generato dal telefono.'],
+ ['Notifiche e installazione su iPhone','Dall\'obiettivo alle notifiche si passa da 3 a 1. Su iOS le push richiedono l\'app installata, e l\'invito all\'installazione è separato dal passo notifiche. Proposta: un solo passo "Installa e attiva le notifiche", con verifica di display-mode.'],
+ ['Pagine pesanti in palestra','Fitness, seduta, Profilo e Benessere superano 240 kB. framer-motion è importato in 15 file, recharts è tra le dipendenze ma nessun file lo usa. Proposta: bundle analyzer per trovare i pezzi grossi, next/dynamic per selettore esercizi e condivisione, LazyMotion. Obiettivo: seduta sotto 200 kB.']];
+$('p2').innerHTML=p2.map(([t,d])=>`<div><b>${t}</b><p class="small" style="margin:6px 0 0">${d}</p></div>`).join('');
 ['r1','r2','r3'].forEach((id,i)=>$(id).innerHTML=road[i].map(([t,s])=>`<li><b>${esc(t)}</b><span>${esc(s)}</span></li>`).join(''));
 }
 </script>
