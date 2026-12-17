@@ -1,6 +1,7 @@
 import { z } from "zod/v4";
 import { PERIOD_PRESETS } from "../data/periods";
 import { ACTIVITY_KINDS, GROUP_BY, TRAINING_METRICS } from "../data/training-query";
+import { WELLNESS_DIRECTIONS, WELLNESS_FACTORS } from "../data/wellness-training";
 import { GUIDE_TOPICS } from "../knowledge";
 
 /**
@@ -67,7 +68,7 @@ export const periodSchema = z
 export const trainingQuerySchema = z
   .object({
     metric: z.enum(TRAINING_METRICS).describe(
-      "sessions = numero di allenamenti; sets = serie di lavoro; reps; volume_kg = peso × ripetizioni; training_time = ore; max_weight / e1rm = serie più pesante / massimale stimato (richiedono exerciseIds o groupBy 'exercise'); run_distance, run_time, run_pace"
+      "sessions = numero di allenamenti; sets = serie di lavoro; reps; volume_kg = peso × ripetizioni; training_time = ore; max_weight / e1rm = serie più pesante / massimale stimato (richiedono exerciseIds o groupBy 'exercise'); run_distance, run_time, run_pace, run_heart_rate = FC media e massima delle corse"
     ),
     period: periodSchema,
     groupBy: z.enum(GROUP_BY).default("none").describe("Dettaglio: week, month, plan (per piano seguito), exercise, muscle"),
@@ -92,9 +93,23 @@ export const recoverySchema = z
   })
   .strict();
 
-export const sleepPerformanceSchema = z
+export const wellnessTrainingSchema = z
   .object({
-    days: z.number().int().min(14).max(180).default(60).describe("Giorni da analizzare: più sono, più il confronto è affidabile"),
+    factor: z.enum(WELLNESS_FACTORS).describe(
+      "Dato dell'orologio: sleep_duration, sleep_score, deep_sleep, rem_sleep, awake_time (sveglio a letto), awakenings (risvegli), sleep_heart_rate (FC nel sonno), respiration_rate, resting_hr (FC a riposo), stress, steps (passi), spo2"
+    ),
+    direction: z.enum(WELLNESS_DIRECTIONS).default("before").describe(
+      "before = il dato della notte/giornata prima → rendimento della seduta ('rendo di più quando dormo bene?'); after = l'allenamento → la notte e la giornata dopo ('dormo peggio dopo le sedute serali?', 'la FC a riposo sale dopo i lunghi?')"
+    ),
+    period: periodSchema.default({ preset: "last_n_days", n: 90 }).describe("Periodo da analizzare (massimo 365 giorni): più è lungo, più il confronto è affidabile"),
+    activity: z.enum(ACTIVITY_KINDS).default("all").describe("all, gym, run, hyrox, cardio (bici, nuoto, camminata…)"),
+    exerciseIds: z.array(z.string()).max(20).default([]).describe("Solo questi esercizi di forza (id da search_exercises), es. la panca"),
+  })
+  .strict();
+
+export const wellnessDaysSchema = z
+  .object({
+    period: periodSchema.describe("Giorni da mostrare (massimo 31): un giorno solo con custom from = to"),
   })
   .strict();
 

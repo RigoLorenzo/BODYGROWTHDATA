@@ -21,7 +21,7 @@ import { importedPlanFor } from "@/lib/plan-import/store";
 import { coachingGuide } from "../knowledge";
 import { COACH_MODEL } from "../config";
 import { webSearchTool } from "./web-search";
-import { athleteOverview, exerciseHistory, programDetail, recoverySummary, sleepVsPerformance } from "./athlete";
+import { athleteOverview, exerciseHistory, programDetail, recoverySummary, wellnessDays, wellnessVsTraining } from "./athlete";
 import {
   askUserSchema,
   briefSchema,
@@ -34,8 +34,9 @@ import {
   proposeProgramSchema,
   recoverySchema,
   searchExercisesSchema,
-  sleepPerformanceSchema,
   trainingQuerySchema,
+  wellnessDaysSchema,
+  wellnessTrainingSchema,
 } from "./schemas";
 
 /**
@@ -138,11 +139,18 @@ const tools = [
     run: async (input, ctx) => ok(await recoverySummary(ctx.userId, input.days, ctx.now)),
   }),
   tool({
-    name: "compare_sleep_and_performance",
+    name: "compare_wellness_and_training",
     description:
-      "Incrocia il sonno (e la FC a riposo) della notte prima di ogni seduta con il rendimento di quella seduta: massimale stimato in palestra e passo di corsa, ciascuno rispetto alla norma della persona (100). Divide le sedute tra notti più corte e più lunghe e dà la differenza e la correlazione. Usalo per domande come 'rendo di più quando dormo meglio? di quanto?'. Se reliable è false i dati sono pochi: dillo.",
-    schema: sleepPerformanceSchema,
-    run: async (input, ctx) => ok(await sleepVsPerformance(ctx.userId, input.days, ctx.now)),
+      "Incrocia un dato dell'orologio (sonno e sue fasi, punteggio, risvegli, FC nel sonno, respiri, FC a riposo, stress, passi, SpO2) con gli allenamenti. direction before: il dato prima della seduta contro il rendimento (forza per esercizio, passo di corsa, velocità nel cardio; 100 = la norma della persona), con differenza tra gruppi e correlazione. direction after: l'allenamento contro la notte e la giornata dopo (giorni di allenamento vs riposo, sedute serali vs prima, lunghe vs corte). Filtri per attività ed esercizi. Se reliable è false i dati sono pochi: dillo.",
+    schema: wellnessTrainingSchema,
+    run: async (input, ctx) => ok(await wellnessVsTraining(ctx.userId, input, ctx.now)),
+  }),
+  tool({
+    name: "get_wellness_days",
+    description:
+      "Giorno per giorno (massimo 31 giorni): la notte (orari, durata, fasi, punteggio, risvegli, FC, respiri), i pisolini, FC a riposo e della giornata, stress, passi, SpO2 e gli allenamenti del giorno con la FC delle corse. Usalo per domande su giorni precisi ('come ho dormito ieri?', 'la notte prima del record') o per vedere l'andamento recente.",
+    schema: wellnessDaysSchema,
+    run: async (input, ctx) => ok(await wellnessDays(ctx.userId, input.period, ctx.now)),
   }),
   tool({
     name: "search_exercises",

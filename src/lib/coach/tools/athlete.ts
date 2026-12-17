@@ -5,9 +5,10 @@ import { listPlannedRuns } from "@/lib/run/planned";
 import { STYLE_INFO, isTrainingStyle } from "@/lib/training-style";
 import { calculateOneRM } from "@/lib/one-rm-calculator";
 import { prepProgramIds } from "@/lib/prep-program";
-import { formatDayIt, localDayKey } from "../data/periods";
-import { loadPlanBlocks, loadSessions } from "../data/repository";
-import { analyzeSleepPerformance } from "../data/sleep-performance";
+import { COACH_TIME_ZONE, formatDayIt, localDayKey, localMidnight, resolvePeriod, type PeriodRequest } from "../data/periods";
+import type { DeviceProvider } from "@prisma/client";
+import { firstActivity, loadPlanBlocks, loadSessions } from "../data/repository";
+import { analyzeWellnessTraining, formatMinutes, shiftDay, type WellnessTrainingQuery } from "../data/wellness-training";
 import { wellnessSourceState } from "@/lib/devices/source";
 import { missingBriefSlots } from "../proposal-checks";
 import { parseRace, racePlan } from "../race";
@@ -379,25 +380,175 @@ export async function recoverySummary(userId: string, days: number, now: Date) {
   };
 }
 
-/** Sonno e FC a riposo della notte prima di ogni seduta, confrontati con il rendimento */
-export async function sleepVsPerformance(userId: string, days: number, now: Date) {
+const MAX_ANALYSIS_DAYS = 365;
+const MAX_DETAIL_DAYS = 31;
+const parseDay = (day: string) => {
+  const [year, month, date] = day.split("-").map(Number);
+  return { year, month, day: date };
+};
+
+/** Giorni locali da fromDay a toDay inclusi */
+function daysBetween(fromDay: string, toDay: string) {
+  const out: string[] = [];
+  for (let d = fromDay; d <= toDay; d = shiftDay(d, 1)) out.push(d);
+  return out;
+}
+
+/** Il periodo chiesto, limitato a oggi e a una durata massima (gli ultimi giorni) */
+async function wellnessPeriod(userId: string, request: PeriodRequest, now: Date, maxDays: number) {
+  const period = resolvePeriod(request, now, await firstActivity(userId));
+  const today = localDayKey(now);
+  const toDay = period.toDay < today ? period.toDay : today;
+  const minFrom = shiftDay(toDay, -(maxDays - 1));
+  const fromDay = period.fromDay > minFrom ? period.fromDay : minFrom;
+  return {
+    ...period,
+    fromDay,
+    toDay,
+    from: fromDay === period.fromDay ? period.from : localMidnight(parseDay(fromDay)),
+    truncated: fromDay !== period.fromDay ? `Periodo limitato agli ultimi ${maxDays} giorni.` : undefined,
+  };
+}
+
+async function loadWellness(userId: string, source: DeviceProvider, fromDay: string, toDay: string) {
+  const range = { gte: fromDay, lte: toDay };
+  return Promise.all([
+    prisma.sleepSession.findMany({
+      where: { userId, source, date: range },
+      orderBy: { startAt: "asc" },
+      select: {
+        date: true,
+        startAt: true,
+        endAt: true,
+        isNap: true,
+        asleep: true,
+        deep: true,
+        light: true,
+        rem: true,
+        awake: true,
+        score: true,
+        awakeCount: true,
+        avgHr: true,
+        minHr: true,
+        respRate: true,
+      },
+    }),
+    prisma.wellnessDay.findMany({
+      where: { userId, source, date: range },
+      orderBy: { date: "asc" },
+      select: {
+        date: true,
+        steps: true,
+        restingHr: true,
+        avgHr: true,
+        minHr: true,
+        maxHr: true,
+        stressAvg: true,
+        stressMax: true,
+        spo2Avg: true,
+        spo2Min: true,
+      },
+    }),
+  ]);
+}
+
+export interface WellnessTrainingRequest extends WellnessTrainingQuery {
+  period: PeriodRequest;
+}
+
+/** Dati dell'orologio incrociati con gli allenamenti (prima → rendimento, oppure allenamento → dopo) */
+export async function wellnessVsTraining(userId: string, request: WellnessTrainingRequest, now: Date) {
   const source = await wellnessSource(userId);
   if (!source) return NO_WATCH;
 
-  const from = subDays(now, days);
-  const fromDay = localDayKey(from);
-  const [sessions, nights, rest] = await Promise.all([
-    loadSessions(userId, from, now),
-    prisma.sleepSession.findMany({
-      where: { userId, source, isNap: false, date: { gte: fromDay } },
-      select: { date: true, asleep: true, score: true },
-    }),
-    prisma.wellnessDay.findMany({
-      where: { userId, source, date: { gte: fromDay }, restingHr: { not: null } },
-      select: { date: true, restingHr: true },
-    }),
+  const period = await wellnessPeriod(userId, request.period, now, MAX_ANALYSIS_DAYS);
+  // Un giorno in più per lato: il giorno prima della prima seduta e la notte dopo l'ultima
+  const [sessions, [sleeps, days]] = await Promise.all([
+    loadSessions(userId, period.from, period.to),
+    loadWellness(userId, source, shiftDay(period.fromDay, -1), shiftDay(period.toDay, 1)),
   ]);
 
-  const restingHr = new Map(rest.map((r) => [r.date, r.restingHr!]));
-  return { days, source, ...analyzeSleepPerformance({ sessions, nights, restingHr }) };
+  const result = analyzeWellnessTraining(
+    {
+      sessions,
+      nights: sleeps.filter((n) => !n.isNap),
+      days,
+      periodDays: daysBetween(period.fromDay, period.toDay),
+    },
+    request
+  );
+  return {
+    period: { from: period.fromDay, to: period.toDay, label: period.label, note: period.truncated },
+    source,
+    activity: request.activity,
+    exerciseIds: request.exerciseIds.length ? request.exerciseIds : undefined,
+    ...result,
+  };
+}
+
+const clock = (instant: Date) =>
+  new Intl.DateTimeFormat("it-IT", { timeZone: COACH_TIME_ZONE, hour: "2-digit", minute: "2-digit" }).format(instant);
+
+/** Giorno per giorno: notte, battito, stress, passi, SpO2 e allenamenti */
+export async function wellnessDays(userId: string, request: PeriodRequest, now: Date) {
+  const source = await wellnessSource(userId);
+  if (!source) return NO_WATCH;
+
+  const period = await wellnessPeriod(userId, request, now, MAX_DETAIL_DAYS);
+  const [sessions, [sleeps, days]] = await Promise.all([
+    loadSessions(userId, period.from, period.to),
+    loadWellness(userId, source, period.fromDay, period.toDay),
+  ]);
+
+  const dayRows = new Map(days.map((d) => [d.date, d]));
+  const rows = daysBetween(period.fromDay, period.toDay).map((date) => {
+    const d = dayRows.get(date);
+    const nights = sleeps.filter((s) => s.date === date);
+    const main = nights.filter((s) => !s.isNap).sort((a, b) => b.asleep - a.asleep)[0];
+    const naps = nights.filter((s) => s.isNap);
+    const training = sessions.filter((s) => localDayKey(s.startedAt) === date);
+    return {
+      day: formatDayIt(date),
+      date,
+      night: main
+        ? {
+            bedtime: clock(main.startAt),
+            wakeUp: clock(main.endAt),
+            asleep: formatMinutes(main.asleep),
+            deep: main.deep === null ? null : formatMinutes(main.deep),
+            light: main.light === null ? null : formatMinutes(main.light),
+            rem: main.rem === null ? null : formatMinutes(main.rem),
+            awake: main.awake === null ? null : formatMinutes(main.awake),
+            score: main.score,
+            awakenings: main.awakeCount,
+            avgHr: main.avgHr,
+            minHr: main.minHr,
+            respirationRate: main.respRate,
+          }
+        : null,
+      naps: naps.length ? { count: naps.length, asleep: formatMinutes(naps.reduce((s, n) => s + n.asleep, 0)) } : null,
+      restingHr: d?.restingHr ?? null,
+      heartRate: d && (d.avgHr || d.maxHr) ? { avg: d.avgHr, min: d.minHr, max: d.maxHr } : null,
+      stress: d && d.stressAvg !== null ? { avg: d.stressAvg, max: d.stressMax } : null,
+      steps: d?.steps ?? null,
+      spo2: d && d.spo2Avg !== null ? { avg: d.spo2Avg, min: d.spo2Min } : null,
+      training: training.map((s) => ({
+        kind: s.kind,
+        sport: s.sportType ?? undefined,
+        start: clock(s.startedAt),
+        minutes: Math.round(s.duration / 60),
+        km: s.run ? Math.round(s.run.distance / 100) / 10 : s.distance ? Math.round(s.distance / 100) / 10 : undefined,
+        runHeartRate: s.run?.heartRate ?? undefined,
+        runMaxHeartRate: s.run?.maxHeartRate ?? undefined,
+        exercises: s.exercises.length ? s.exercises.map((e) => e.name) : undefined,
+      })),
+    };
+  });
+
+  return {
+    period: { from: period.fromDay, to: period.toDay, label: period.label, note: period.truncated },
+    source,
+    daysWithSleep: rows.filter((r) => r.night).length,
+    days: rows,
+  };
 }

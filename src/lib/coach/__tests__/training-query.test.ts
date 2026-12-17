@@ -12,6 +12,9 @@ interface Result {
   indirectSets?: number;
   weeksCounted: number;
   longestRunKm?: number;
+  maxHeartRate?: number | null;
+  runsWithHeartRate?: number;
+  runs?: number;
   change?: number;
   best?: { weight: number; reps: number };
   firstInPeriod?: { value: number };
@@ -138,6 +141,19 @@ describe("runTrainingQuery: altre metriche", () => {
     expect(distance.longestRunKm).toBe(10);
     const pace = run(sessions, query({ metric: "run_pace", activity: "run" }), ctx());
     expect(pace.value).toBe(formatPace((77 * 60) / 15));
+  });
+
+  it("FC delle corse pesata sul tempo; le corse senza FC sono escluse", () => {
+    const withHr = (iso: string, km: number, minutes: number, heartRate: number | null, maxHeartRate: number | null): SessionData => {
+      const s = runSession(iso, km, minutes);
+      return { ...s, run: { ...s.run!, heartRate, maxHeartRate } };
+    };
+    const runs = [withHr("2026-11-02", 10, 60, 150, 172), withHr("2026-11-04", 5, 30, 160, 180), withHr("2026-11-06", 5, 30, null, null)];
+    const hr = run(runs, query({ metric: "run_heart_rate", activity: "run" }), ctx());
+    expect(hr.value).toBe(153);
+    expect(hr.maxHeartRate).toBe(180);
+    expect(hr.runsWithHeartRate).toBe(2);
+    expect(hr.runs).toBe(3);
   });
 
   it("sedute per tipo", () => {
