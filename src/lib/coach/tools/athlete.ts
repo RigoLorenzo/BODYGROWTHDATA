@@ -6,7 +6,9 @@ import { STYLE_INFO, isTrainingStyle } from "@/lib/training-style";
 import { calculateOneRM } from "@/lib/one-rm-calculator";
 import { prepProgramIds } from "@/lib/prep-program";
 import { formatDayIt, localDayKey } from "../data/periods";
-import { loadPlanBlocks } from "../data/repository";
+import { loadPlanBlocks, loadSessions } from "../data/repository";
+import { analyzeSleepPerformance } from "../data/sleep-performance";
+import { wellnessSourceState } from "@/lib/devices/source";
 import { missingBriefSlots } from "../proposal-checks";
 import { parseRace, racePlan } from "../race";
 import { hyroxDayIds } from "@/lib/hyrox-days";
@@ -22,13 +24,12 @@ const day = (date: Date) => formatDayIt(localDayKey(date));
 
 export async function athleteOverview(userId: string, now: Date) {
   const since = subDays(now, 28);
-  const [user, goals, brief, active, recent, measurement, records, blocks, planned, preps, hyroxDays] = await Promise.all([
+  const [user, goals, brief, active, recent, measurement, records, blocks, planned, preps, hyroxDays, wellness] = await Promise.all([
     prisma.user.findUnique({
       where: { id: userId },
       select: {
         name: true,
         trainingStyle: true,
-        wellnessSource: true,
         sports: true,
         profile: {
           select: { weight: true, height: true, birthDate: true, experienceLevel: true, weeklyRunKmGoal: true, maxHeartRate: true, restingHeartRate: true },
@@ -78,6 +79,7 @@ export async function athleteOverview(userId: string, now: Date) {
       },
     }),
     hyroxDayIds(userId),
+    wellnessSource(userId),
   ]);
 
   const style = isTrainingStyle(user?.trainingStyle) ? STYLE_INFO[user.trainingStyle] : null;
@@ -171,7 +173,7 @@ export async function athleteOverview(userId: string, now: Date) {
       weight: r.weight,
       reps: r.reps,
     })),
-    wellnessConnected: Boolean(user?.wellnessSource),
+    wellnessConnected: wellness !== null,
   };
 }
 
@@ -320,19 +322,34 @@ const avg = (values: (number | null | undefined)[]) => {
   return list.length ? Math.round((list.reduce((s, v) => s + v, 0) / list.length) * 10) / 10 : null;
 };
 
+/**
+ * Fonte del benessere con la stessa regola della sezione Benessere: la scelta
+ * dell'utente, altrimenti il primo orologio collegato, altrimenti quello da cui
+ * sono già arrivati dati. Chi ha collegato l'orologio prima della scelta della
+ * fonte ha la colonna vuota: leggerla da sola fa dire al Coach "non collegato".
+ */
+async function wellnessSource(userId: string) {
+  const state = await wellnessSourceState(userId);
+  if (state.active) return state.active;
+  const stored = await prisma.sleepSession.findFirst({ where: { userId, source: state.shown }, select: { id: true } });
+  return stored ? state.shown : null;
+}
+
+const NO_WATCH = { error: "Nessun dato di sonno e battito: nessun orologio collegato e nessun dato già sincronizzato." };
+
 export async function recoverySummary(userId: string, days: number, now: Date) {
-  const user = await prisma.user.findUnique({ where: { id: userId }, select: { wellnessSource: true } });
-  if (!user?.wellnessSource) return { error: "Nessun orologio collegato per sonno e battito." };
+  const source = await wellnessSource(userId);
+  if (!source) return NO_WATCH;
 
   const fromDay = localDayKey(subDays(now, days));
   const [wellness, sleep] = await Promise.all([
     prisma.wellnessDay.findMany({
-      where: { userId, source: user.wellnessSource, date: { gte: fromDay } },
+      where: { userId, source, date: { gte: fromDay } },
       orderBy: { date: "asc" },
       select: { date: true, steps: true, restingHr: true, stressAvg: true, spo2Avg: true },
     }),
     prisma.sleepSession.findMany({
-      where: { userId, source: user.wellnessSource, isNap: false, date: { gte: fromDay } },
+      where: { userId, source, isNap: false, date: { gte: fromDay } },
       orderBy: { date: "asc" },
       select: { date: true, asleep: true, deep: true, rem: true, score: true },
     }),
@@ -342,7 +359,7 @@ export async function recoverySummary(userId: string, days: number, now: Date) {
   const [hrEarly, hrLate] = half(wellness);
   return {
     days,
-    source: user.wellnessSource,
+    source,
     restingHr: { average: avg(wellness.map((w) => w.restingHr)), firstHalf: avg(hrEarly.map((w) => w.restingHr)), secondHalf: avg(hrLate.map((w) => w.restingHr)) },
     stressAverage: avg(wellness.map((w) => w.stressAvg)),
     stepsAverage: avg(wellness.map((w) => w.steps)),
@@ -360,4 +377,27 @@ export async function recoverySummary(userId: string, days: number, now: Date) {
       sleepMinutes: sleep.find((s) => s.date === w.date)?.asleep ?? null,
     })),
   };
+}
+
+/** Sonno e FC a riposo della notte prima di ogni seduta, confrontati con il rendimento */
+export async function sleepVsPerformance(userId: string, days: number, now: Date) {
+  const source = await wellnessSource(userId);
+  if (!source) return NO_WATCH;
+
+  const from = subDays(now, days);
+  const fromDay = localDayKey(from);
+  const [sessions, nights, rest] = await Promise.all([
+    loadSessions(userId, from, now),
+    prisma.sleepSession.findMany({
+      where: { userId, source, isNap: false, date: { gte: fromDay } },
+      select: { date: true, asleep: true, score: true },
+    }),
+    prisma.wellnessDay.findMany({
+      where: { userId, source, date: { gte: fromDay }, restingHr: { not: null } },
+      select: { date: true, restingHr: true },
+    }),
+  ]);
+
+  const restingHr = new Map(rest.map((r) => [r.date, r.restingHr!]));
+  return { days, source, ...analyzeSleepPerformance({ sessions, nights, restingHr }) };
 }

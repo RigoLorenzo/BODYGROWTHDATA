@@ -92,6 +92,12 @@ export const recoverySchema = z
   })
   .strict();
 
+export const sleepPerformanceSchema = z
+  .object({
+    days: z.number().int().min(14).max(180).default(60).describe("Giorni da analizzare: più sono, più il confronto è affidabile"),
+  })
+  .strict();
+
 export const searchExercisesSchema = z
   .object({
     query: z.string().max(80).optional().describe("Nome o parte del nome (italiano o inglese)"),

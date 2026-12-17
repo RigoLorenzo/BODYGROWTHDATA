@@ -21,7 +21,7 @@ import { importedPlanFor } from "@/lib/plan-import/store";
 import { coachingGuide } from "../knowledge";
 import { COACH_MODEL } from "../config";
 import { webSearchTool } from "./web-search";
-import { athleteOverview, exerciseHistory, programDetail, recoverySummary } from "./athlete";
+import { athleteOverview, exerciseHistory, programDetail, recoverySummary, sleepVsPerformance } from "./athlete";
 import {
   askUserSchema,
   briefSchema,
@@ -34,6 +34,7 @@ import {
   proposeProgramSchema,
   recoverySchema,
   searchExercisesSchema,
+  sleepPerformanceSchema,
   trainingQuerySchema,
 } from "./schemas";
 
@@ -135,6 +136,13 @@ const tools = [
       "Sonno, battito a riposo, stress e passi degli ultimi giorni dall'orologio collegato, con l'andamento. Usalo per valutare recupero e carico.",
     schema: recoverySchema,
     run: async (input, ctx) => ok(await recoverySummary(ctx.userId, input.days, ctx.now)),
+  }),
+  tool({
+    name: "compare_sleep_and_performance",
+    description:
+      "Incrocia il sonno (e la FC a riposo) della notte prima di ogni seduta con il rendimento di quella seduta: massimale stimato in palestra e passo di corsa, ciascuno rispetto alla norma della persona (100). Divide le sedute tra notti più corte e più lunghe e dà la differenza e la correlazione. Usalo per domande come 'rendo di più quando dormo meglio? di quanto?'. Se reliable è false i dati sono pochi: dillo.",
+    schema: sleepPerformanceSchema,
+    run: async (input, ctx) => ok(await sleepVsPerformance(ctx.userId, input.days, ctx.now)),
   }),
   tool({
     name: "search_exercises",

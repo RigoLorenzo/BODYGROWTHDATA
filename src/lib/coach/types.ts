@@ -97,6 +97,7 @@ export const TOOL_LABELS: Record<string, string> = {
   query_training_data: "Conto i tuoi dati",
   get_exercise_history: "Guardo lo storico dell'esercizio",
   get_recovery_summary: "Controllo sonno e recupero",
+  compare_sleep_and_performance: "Confronto sonno e allenamenti",
   search_exercises: "Cerco gli esercizi",
   update_athlete_brief: "Annoto le tue preferenze",
   propose_program: "Preparo il piano",
