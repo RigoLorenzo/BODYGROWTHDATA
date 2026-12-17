@@ -333,6 +333,8 @@ Tutti i tool ricevono `userId` **dalla sessione server**, mai dal modello. Input
 | `get_muscle_volume` | serie allenanti/settimana per muscolo vs range consigliati per livello | `muscle-volume.ts` |
 | `get_running_summary` | km/settimana, uscita lunga, passo, CTL/ATL/TSB | `run/stats.ts`, `run/load.ts` |
 | `get_recovery_summary` | sonno, FC a riposo, stress, trend 14 giorni (solo con consenso) | `WellnessDay`, `SleepSession`, `wellness/insights.ts` |
+| `compare_wellness_and_training` | dato dell'orologio (12 fattori) ↔ allenamenti, in due direzioni: prima della seduta → rendimento rispetto alla norma; seduta → notte e giornata dopo (riposo, serali, lunghe). Filtri per attività ed esercizio | `src/lib/coach/data/wellness-training.ts` |
+| `get_wellness_days` | giorno per giorno (max 31): notte, fasi, FC, stress, passi, SpO2 e allenamenti con FC delle corse | `WellnessDay`, `SleepSession` |
 | `search_exercises` | esercizi della libreria + custom (id, nome IT, muscoli, attrezzatura, difficoltà) | `Exercise`, `exercise-library.ts` |
 | `query_training_data` | **qualsiasi numero sui tuoi allenamenti**, con periodo, filtri e raggruppamento (§7.1) | `src/lib/coach/data/query.ts` |
 | `get_training_phases` | elenco dei blocchi (piano, date, sedute, aderenza) | `TrainingPhase` |
