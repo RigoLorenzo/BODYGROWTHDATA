@@ -33,6 +33,7 @@ export async function GET() {
     coachThreads,
     athleteBrief,
     planImports,
+    productEvents,
     devices,
   ] = await Promise.all([
     prisma.user.findUnique({
@@ -70,6 +71,7 @@ export async function GET() {
     prisma.coachThread.findMany({ where, include: { messages: { orderBy: { createdAt: "asc" } }, proposals: true } }),
     prisma.athleteBrief.findUnique({ where }),
     prisma.planImport.findMany({ where }),
+    prisma.productEvent.findMany({ where, orderBy: { createdAt: "asc" } }),
     Promise.all([
       prisma.stravaConnection.findUnique({ where, select: { createdAt: true } }),
       prisma.miFitnessConnection.findUnique({ where, select: { createdAt: true } }),
@@ -96,6 +98,7 @@ export async function GET() {
     sleepSessions,
     coach: { threads: coachThreads, athleteBrief },
     planImports,
+    productEvents,
     connectedServices: { strava: Boolean(strava), miFitness: Boolean(miFitness), garmin: Boolean(garmin) },
   };
 

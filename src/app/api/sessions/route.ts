@@ -1,5 +1,6 @@
 export const runtime = "nodejs";
 import { NextResponse } from "next/server";
+import { recordEvent } from "@/lib/events/record";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { withProgramDayNames } from "@/lib/program-day-names";
@@ -63,6 +64,10 @@ export async function POST(req: Request) {
       templateId: data.templateId,
       programDayId: data.programDayId,
     },
+  });
+  await recordEvent(session.user.id, "session_started", {
+    fromPlan: Boolean(data.programDayId),
+    workoutType: workout.workoutType,
   });
 
   return NextResponse.json(workout, { status: 201 });

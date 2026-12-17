@@ -16,7 +16,9 @@ import { groupExercises } from "@/lib/superset";
 import { ExerciseSelector } from "./exercise-selector";
 import { cn, formatVolume } from "@/lib/utils";
 import { calculateSessionVolume } from "@/lib/volume-calculator";
-import { Plus, CheckCircle, X, WifiOff } from "lucide-react";
+import { Plus, CheckCircle, ChevronDown, WifiOff } from "lucide-react";
+import { AbandonDialog, SessionMenu } from "./session-menu";
+import { track } from "@/lib/events/track";
 import { dismissAllToasts, toast } from "@/hooks/use-toast";
 import type { ActiveSession } from "@/types";
 import { buildActiveExercise, fetchExerciseHistory } from "@/lib/active-exercise";
@@ -112,7 +114,7 @@ export function ActiveWorkoutView({ session, onCompleted }: Props) {
     onSuccess: () => {
       endSession();
       router.replace("/dashboard");
-      toast({ title: "Allenamento abbandonato" });
+      toast({ title: "Seduta eliminata" });
     },
     onError: () => {
       toast({ title: "Errore", description: "Impossibile abbandonare l'allenamento", variant: "destructive" });
@@ -198,14 +200,18 @@ export function ActiveWorkoutView({ session, onCompleted }: Props) {
       {/* Header: fondo pieno, niente blur, così lo scroll resta fluido sui telefoni */}
       <div className="sticky top-safe z-30 bg-background border-b border-border/60">
         <div className="container max-w-2xl mx-auto px-3 py-2 flex items-center gap-2">
+          {/* Riduci: si torna alla Home e la seduta resta in corso (banner e card Oggi) */}
           <Button
             variant="ghost"
             size="icon-sm"
-            aria-label="Abbandona allenamento"
-            onClick={() => setShowAbandonConfirm(true)}
+            aria-label="Riduci: torna alla Home, la seduta resta in corso"
+            onClick={() => {
+              track("session_minimized", { doneSets, sets: allSets.length });
+              router.push("/dashboard");
+            }}
             className="text-muted-foreground h-11 w-11 shrink-0"
           >
-            <X className="h-4 w-4" />
+            <ChevronDown className="h-5 w-5" />
           </Button>
           <div className="flex-1 min-w-0">
             <p className="text-sm font-semibold truncate">{session.programDayName ?? "Allenamento libero"}</p>
@@ -230,6 +236,10 @@ export function ActiveWorkoutView({ session, onCompleted }: Props) {
             {allDone && <CheckCircle className="h-4 w-4 mr-1.5" />}
             {isCompleting ? "Salvataggio..." : "Fine"}
           </Button>
+          <SessionMenu
+            onAddExercise={() => setShowExerciseSelector(true)}
+            onAbandon={() => setShowAbandonConfirm(true)}
+          />
         </div>
         {/* Avanzamento della seduta: si aggiorna solo quando spunti una serie */}
         <div
@@ -345,44 +355,13 @@ export function ActiveWorkoutView({ session, onCompleted }: Props) {
         )}
       </AnimatePresence>
 
-      {/* Abandon confirm */}
-      <AnimatePresence>
-        {showAbandonConfirm && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 bg-black/60 flex items-end sm:items-center justify-center p-4"
-            onClick={() => setShowAbandonConfirm(false)}
-          >
-            <motion.div
-              initial={{ y: 50 }}
-              animate={{ y: 0 }}
-              exit={{ y: 50 }}
-              className="bg-card border border-border rounded-2xl p-6 w-full max-w-sm"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <h3 className="font-bold text-lg mb-2">Abbandonare l&apos;allenamento?</h3>
-              <p className="text-sm text-muted-foreground mb-4">
-                I progressi non verranno salvati. Sei sicuro?
-              </p>
-              <div className="flex gap-3">
-                <Button variant="outline" className="flex-1" onClick={() => setShowAbandonConfirm(false)}>
-                  Continua
-                </Button>
-                <Button
-                  variant="destructive"
-                  className="flex-1"
-                  disabled={abandonMutation.isPending}
-                  onClick={() => abandonMutation.mutate()}
-                >
-                  {abandonMutation.isPending ? "Uscita..." : "Abbandona"}
-                </Button>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <AbandonDialog
+        open={showAbandonConfirm}
+        onOpenChange={setShowAbandonConfirm}
+        doneSets={doneSets}
+        pending={abandonMutation.isPending}
+        onConfirm={() => abandonMutation.mutate()}
+      />
     </div>
   );
 }

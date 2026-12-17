@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Review BodyGrowth dicembre</title>
+<meta name="claude:search" content="Review di prodotto e UX di una PWA di allenamento: percorso dell'utente dal primo accesso all'uso quotidiano, utilizzo reale delle sezioni dalle statistiche web, stato dei problemi già segnalati e priorità di intervento. Pagina scura con lime, grafici a barre, funnel, mappa di calore settimanale e mock-up di schermate prima e dopo.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#000000);--ink:light-dark(#0a0a0c,#f5f5f5);--mute:light-dark(#52525b,#a1a1aa);
+--card:light-dark(#f4f4f5,#0d0d10);--line:light-dark(#e4e4e7,#27272a);
+--slab:#09090b;--slabink:#fafafa;--lime:#a8e33a;--limeS:light-dark(#3f6212,#a8e33a);
+--red:light-dark(#b91c1c,#f87171);--amber:light-dark(#b45309,#fbbf24)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.big{font-family:"Barlow Condensed",Impact,sans-serif;font-weight:700;line-height:1.05;margin:0}
+h1{font-size:clamp(34px,5.2vw,52px);text-transform:uppercase}
+h2{font-size:clamp(28px,3.6vw,40px);text-transform:uppercase;margin-bottom:10px}
+h3{font-size:22px;text-transform:uppercase;margin-bottom:6px}
+p{margin:0 0 12px;max-width:70ch}
+.band{padding-block:clamp(28px,4vw,60px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+.slab{background:var(--slab);color:var(--slabink)}
+.slab .mute{color:#a1a1aa}
+.mute{color:var(--mute)}
+.small{font-size:14px}
+.lime{color:var(--lime)}
+.nav{display:flex;gap:6px;overflow-x:auto;padding:10px max(5vw,16px);border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
+.nav a{flex:none;color:var(--ink);text-decoration:none;font-size:14px;padding:10px 12px;border-radius:999px;background:var(--card)}
+.nav a:focus-visible{outline:2px solid var(--limeS)}
+@media(max-width:900px){.nav{position:static}}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:clamp(20px,4vw,56px);align-items:end}
+@media(max-width:820px){.hero{grid-template-columns:minmax(0,1fr)}}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 24px;margin-top:22px}
+.kpi .big{font-size:clamp(36px,4.6vw,52px)}
+.kpi div:last-child{font-size:14px;color:#a1a1aa}
+.chart{display:flex;align-items:flex-end;gap:3px;height:220px;border-bottom:1px solid #3f3f46;padding-top:24px;position:relative}
+.chart i{flex:1;background:#3f3f46;border-radius:3px 3px 0 0;position:relative}
+.chart i.hi{background:var(--lime)}
+.chart i span{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);font-size:13px;color:var(--lime);font-style:normal;white-space:nowrap;padding-bottom:3px}
+.axis{display:flex;justify-content:space-between;font-size:13px;color:#a1a1aa;margin-top:6px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,48px)}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+@media(max-width:820px){.grid2,.grid3{grid-template-columns:minmax(0,1fr)}}
+.funnel .row{display:grid;grid-template-columns:9.5em minmax(0,1fr) 3em;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}
+.funnel .bar{height:26px;background:var(--card);border-radius:6px;overflow:hidden}
+.funnel .bar b{display:block;height:100%;background:var(--ink);border-radius:6px}
+.funnel .row.k .bar b{background:var(--lime)}
+.funnel .row.w .bar b{background:var(--amber)}
+.funnel .n{font-variant-numeric:tabular-nums;text-align:right;font-weight:600}
+.funnel .lab{font-size:14px}
+.note{border-left:3px solid var(--lime);padding:8px 12px;background:var(--card);border-radius:0 10px 10px 0;font-size:15px;margin:14px 0}
+.note.warn{border-color:var(--amber)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:9px 10px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mute);font-weight:600}
+.heat td.c{text-align:center;font-variant-numeric:tabular-nums;font-weight:600;border:2px solid var(--bg);border-radius:6px}
+.feat{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.feat div{background:var(--card);border-radius:18px;padding:14px 16px}
+.feat b{display:block}
+.meter{height:6px;border-radius:3px;background:var(--line);margin:10px 0 6px}
+.meter i{display:block;height:100%;border-radius:3px;background:var(--limeS)}
+.meter i.lo{background:var(--amber)}
+.tag{display:inline-block;font-size:13px;font-weight:600;padding:2px 9px;border-radius:999px;margin:0 4px 4px 0}
+.t-ok{background:color-mix(in srgb,var(--limeS) 18%,transparent);color:var(--limeS)}
+.t-open{background:color-mix(in srgb,var(--red) 15%,transparent);color:var(--red)}
+.t-mid{background:color-mix(in srgb,var(--amber) 16%,transparent);color:var(--amber)}
+.list{list-style:none;padding:0;margin:0}
+.list li{padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}
+.list li code{font-size:13px;color:var(--mute)}
+code{overflow-wrap:anywhere}
+.phones{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:24px}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.ph{background:#000;color:#fafafa;border-radius:26px;padding:12px;border:6px solid #27272a;font-size:13px;min-height:300px;position:relative}
+.ph .cap{position:absolute;top:-30px;left:0;font-size:13px;font-weight:600;color:var(--mute)}
+.ph .cap.good{color:var(--limeS)}
+.ph .hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.ph .ic{width:30px;height:30px;border-radius:50%;background:#18181b;display:grid;place-items:center;font-weight:700}
+.ph .ic.bad{outline:2px solid #f87171}
+.ph .ic.good{outline:2px solid var(--lime)}
+.ph .t{font-family:"Barlow Condensed",sans-serif;font-size:20px;font-weight:700;text-transform:uppercase}
+.ph .cardx{background:#121214;border-radius:14px;padding:10px;margin-bottom:8px}
+.ph .btn{background:var(--lime);color:#0a0a0a;border-radius:12px;padding:10px;text-align:center;font-weight:700;margin-top:8px}
+.ph .btn.ghost{background:#18181b;color:#fafafa}
+.ph .menu{position:absolute;right:14px;top:50px;background:#1c1c1f;border-radius:12px;padding:6px 0;width:62%;box-shadow:0 8px 20px #0008}
+.ph .menu div{padding:8px 12px}
+.ph .menu .d{color:#f87171}
+.ph .ln{height:8px;background:#27272a;border-radius:4px;margin:6px 0}
+.ph .ln.s{width:60%}
+.ph .err{color:#fbbf24;font-weight:600}
+.road{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+@media(max-width:820px){.road{grid-template-columns:minmax(0,1fr)}}
+.road>div{border-top:6px solid var(--ink);padding-top:12px}
+.road>div:first-child{border-color:var(--lime)}
+.road ol{padding-left:20px;margin:0}
+.road li{margin-bottom:10px;font-size:15px}
+.road li span{color:var(--mute);font-size:13px;display:block}
+footer{font-size:14px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.funnel .row{grid-template-columns:7.5em minmax(0,1fr) 2.5em}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band slab">
+  <div class="in hero">
+    <div>
+      <p class="mute small">Review di prodotto · 17 dicembre 2026 · dati Vercel Web Analytics 17/11–17/12 + codice <code>5fd4610</code></p>
+      <h1>Si apre la Home ogni giorno, ma si allena in app sempre meno</h1>
+      <p style="margin-top:14px">Il 95% del traffico è iPhone. Le visite crescono (picco 89 pagine il 16/12), mentre la seduta in palestra passa dal 65% al 24% di chi apre la Home. Prima di aggiungere funzioni, va resa a prova di errore la seduta e va misurato perché si interrompe.</p>
+      <div class="kpis">
+        <div class="kpi"><div class="big lime">529</div><div>pagine viste in 31 giorni</div></div>
+        <div class="kpi"><div class="big">95%</div><div>pagine viste da iPhone (505 su 534)</div></div>
+        <div class="kpi"><div class="big lime">24%</div><div>Home → seduta, settimana 14/12 (era 65%)</div></div>
+        <div class="kpi"><div class="big">0</div><div>eventi di prodotto tracciati</div></div>
+      </div>
+    </div>
+    <div>
+      <p class="small mute" style="margin:0">Pagine viste al giorno · in lime i giorni sopra 40</p>
+      <div class="chart" id="daily" role="img" aria-label="Pagine viste al giorno dal 17 novembre al 17 dicembre"></div>
+      <div class="axis"><span>17 nov</span><span>1 dic</span><span>17 dic</span></div>
+      <p class="small mute" style="margin-top:10px">Picchi il 4–5/12, 7–9/12 e 15–16/12, in coincidenza con i rilasci (record, Hyrox, Benessere). Giorni a zero: 19/11, 23/11, 26/11, 1/12, 6/12, 12/12.</p>
+    </div>
+  </div>
+</header>
+
+<nav class="nav scroll" aria-label="Sezioni">
+  <a href="#percorso">Percorso</a><a href="#uso">Uso per sezione</a><a href="#funzioni">Funzioni</a><a href="#audit">Audit del 7/12</a><a href="#errori">Errori in produzione</a><a href="#grafica">Review grafica</a><a href="#piano">Priorità</a>
+</nav>
+
+<section class="band" id="percorso">
+  <div class="in grid2">
+    <div>
+      <h2>Il primo accesso funziona, ma pochi lo completano per intero</h2>
+      <p>Visitatori per passo del percorso, ultimi 31 giorni. Vercel conta un visitatore come impronta giornaliera: le cifre sono ordini di grandezza, non persone distinte.</p>
+      <div class="funnel" id="funnel"></div>
+      <p class="small mute" style="margin-top:8px">In ambra i passi che perdono utenti o che segnalano attrito.</p>
+    </div>
+    <div>
+      <h3>Cosa dicono i numeri</h3>
+      <ul class="list">
+        <li><b>Login in salita: 8 visitatori nella settimana del 14/12</b>, contro 0–3 prima. Lo stesso giorno Vercel registra 3 errori di accesso con Google (<code>"iss" missing</code>). Chi è già utente viene sloggato e fatica a rientrare.</li>
+        <li><b>Piano e notifiche nell'onboarding: 1 visitatore su 3.</b> Il passo "Hai già un piano?" compare solo col Coach configurato e quello delle notifiche solo con VAPID: la maggior parte dei nuovi arriva in Home senza piano e senza push.</li>
+        <li><b>Riepilogo seduta (<code>/workout/[id]</code>) 10 visitatori contro 38 sedute aperte.</b> Molte sedute non arrivano alla chiusura in app, oppure il riepilogo viene saltato.</li>
+        <li><b>Sorgente: quasi tutto traffico diretto (app installata o link salvato).</b> 2 visite da Instagram, nessun link di condivisione del piano (<code>/piano/[token]</code>) aperto: la condivisione non porta ancora utenti.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="band" style="background:var(--card)" id="uso">
+  <div class="in">
+    <h2>La Home cresce, la seduta cala</h2>
+    <p>Visitatori per settimana e sezione. Più scuro = più visitatori. L'ultima colonna copre 4 giorni (14–17/12).</p>
+    <div class="scroll"><table class="heat" id="heat"></table></div>
+    <div class="grid2" style="margin-top:18px">
+      <div class="note warn"><b>Ipotesi da verificare.</b> Il calo della seduta può dipendere da utenti che ora registrano Hyrox e corsa dall'orologio (sync Garmin, Mi Fitness, Strava) e non aprono più <code>/workout/active</code>. Oppure da attrito nella seduta stessa. Senza eventi di prodotto non si distinguono: è la prima cosa da sistemare.</div>
+      <div class="note">Fitness quasi triplica (4 → 11) e Benessere sale (0 → 7) dopo i rilasci del 14–16/12: le funzioni di lettura dei dati attirano. Il Coach ha un picco a 8 e poi scende a 4: chi entra trova spesso la lista d'attesa.</div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="funzioni">
+  <div class="in">
+    <h2>Metà delle funzioni non viene quasi mai aperta</h2>
+    <p>Funzioni presenti nel codice e quota di chi le ha aperte rispetto ai visitatori della Home (86). Sotto il 5% in ambra.</p>
+    <div class="feat" id="feat"></div>
+    <div class="note" style="margin-top:16px">Record (<code>/records</code>), Storico (<code>/history</code>), Esercizi, Piani a mano (<code>/programs</code>) e le pagine Corsa autonome sono quasi invisibili. Non vanno tolte: vanno portate dove l'utente già guarda, cioè dentro Fitness e dentro la card Oggi.</div>
+  </div>
+</section>
+
+<section class="band" style="background:var(--card)" id="audit">
+  <div class="in">
+    <h2>Dall'audit del 7/12: 14 punti chiusi, i 4 più rischiosi ancora aperti</h2>
+    <p>Verifica sul codice attuale dei finding P0–P1 dell'audit precedente (<code>docs/ux-audit/2026-12-07-ux-audit.md</code>).</p>
+    <div class="grid2">
+      <div><h3>Chiusi</h3><div id="done"></div></div>
+      <div><h3>Ancora aperti</h3><div class="scroll"><table class="stack" id="open"><thead><tr><th>ID</th><th>Problema</th><th>Dove</th></tr></thead><tbody></tbody></table></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="errori">
+  <div class="in grid2">
+    <div>
+      <h2>In produzione: l'accesso con Google si rompe</h2>
+      <p>Cluster di errori runtime degli ultimi 7 giorni (Vercel).</p>
+      <div class="funnel" id="errs"></div>
+    </div>
+    <div>
+      <h3>Cosa fare</h3>
+      <ul class="list">
+        <li><b>OAuth Google, <code>"iss" missing</code>:</b> è la validazione dell'issuer di <code>oauth4webapi</code> in next-auth v5 beta. Aggiornare <code>next-auth</code> all'ultima beta e controllare che il provider Google non abbia un <code>issuer</code> o <code>wellKnown</code> sovrascritti. Mostrare in <code>/login?error=</code> un messaggio chiaro invece della pagina generica.</li>
+        <li><b>Neon non raggiungibile dal cron delle 5:00:</b> il database era sospeso. Un tentativo ripetuto con attesa nel cron dei dispositivi.</li>
+        <li><b><code>url.parse()</code> deprecato</b> nel cron notifiche e nel sync Mi Fitness: viene da una dipendenza (probabilmente <code>web-push</code>). Rumore, non urgente.</li>
+        <li><b>Warning <code>localStorage</code> su 5 pagine:</b> codice che legge <code>localStorage</code> durante il render sul server (store zustand persistito). Innocuo oggi, ma è la stessa causa dei possibili mismatch di idratazione del banner seduta (E9).</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="band slab" id="grafica">
+  <div class="in">
+    <h2>Review grafica: tre schermate da cambiare</h2>
+    <p class="mute">Mock-up semplificati nello stile dell'app: lastra scura, titoli condensati, lime per "allenati adesso".</p>
+    <div class="phones" style="margin-top:44px">
+      <div>
+        <div class="pair">
+          <div class="ph"><div class="cap">Oggi</div>
+            <div class="hd"><span class="ic bad">✕</span><span class="t">G1 Push</span><span class="mute">32:10</span></div>
+            <div class="cardx">Panca piana · 2/4<div class="ln"></div><div class="ln s"></div></div>
+            <div class="cardx">Spinte manubri<div class="ln s"></div></div>
+            <div class="cardx" style="border:1px solid #f87171"><b>Abbandonare?</b><br>I progressi non verranno salvati<div class="btn ghost">Continua</div><div class="btn" style="background:#dc2626;color:#fff">Abbandona</div></div>
+          </div>
+          <div class="ph"><div class="cap good">Proposta</div>
+            <div class="hd"><span class="ic good">⌄</span><span class="t">G1 Push</span><span class="ic">⋯</span></div>
+            <div class="menu"><div>Note seduta</div><div>Aggiungi esercizio</div><div class="d">Abbandona seduta</div></div>
+            <div class="cardx">Panca piana · 2/4<div class="ln"></div><div class="ln s"></div></div>
+            <div class="cardx">Spinte manubri<div class="ln s"></div></div>
+            <div class="btn">Fine seduta</div>
+          </div>
+        </div>
+        <p class="small" style="margin-top:12px"><b>Seduta attiva (C1).</b> La X è l'unica uscita ed elimina tutto. Diventa "Riduci" (freccia giù): si torna alla Home con il banner "in corso". "Abbandona" passa nel menu ⋯, rosso e con conferma.</p>
+      </div>
+      <div>
+        <div class="pair">
+          <div class="ph"><div class="cap">Oggi, offline</div>
+            <div class="t" style="margin-bottom:10px">Piano</div>
+            <div class="cardx" style="text-align:center;padding:30px 10px"><b>Nessun piano attivo</b><div class="mute">Crea o carica un piano</div><div class="btn">Crea piano</div></div>
+          </div>
+          <div class="ph"><div class="cap good">Proposta</div>
+            <div class="t" style="margin-bottom:10px">Piano</div>
+            <div class="cardx" style="text-align:center;padding:30px 10px"><div class="err">Non riesco a caricare il piano</div><div class="mute">Sei offline. I tuoi dati sono al sicuro.</div><div class="btn ghost">Riprova</div></div>
+          </div>
+        </div>
+        <p class="small" style="margin-top:12px"><b>Errori mostrati come vuoti (C12).</b> In palestra con poco segnale l'utente vede "Nessun piano" e può ricrearlo. Un <code>ErrorState</code> comune distingue errore e vuoto in Home, Piano, Coach, Fitness.</p>
+      </div>
+      <div>
+        <div class="pair">
+          <div class="ph"><div class="cap">Oggi</div>
+            <div class="t">Oggi</div>
+            <div class="cardx"><span class="lime">G2 · Pull</span><div class="btn">Inizia</div></div>
+            <div class="cardx">Settimana 2/4<div class="ln"></div></div>
+            <div class="cardx mute">Allenamenti recenti<div class="ln s"></div></div>
+          </div>
+          <div class="ph"><div class="cap good">Proposta</div>
+            <div class="t">Oggi</div>
+            <div class="cardx"><span class="lime">G2 · Pull</span> <span class="mute">· 6 esercizi · 55'</span><div class="btn">Inizia</div><div class="mute" style="margin-top:6px">Ieri: corsa 8 km da Garmin ✓</div></div>
+            <div class="cardx">Record della settimana<br><b class="lime">Stacco 140 kg</b><span class="mute"> → Tutti i record</span></div>
+            <div class="cardx">Storico · 12 sedute<span class="mute"> → Calendario</span></div>
+          </div>
+        </div>
+        <p class="small" style="margin-top:12px"><b>Home come porta d'ingresso.</b> È l'unica pagina che tutti aprono: deve far vedere le attività importate dall'orologio e portare a Record e Storico, oggi a 0 e 2 visite.</p>
+      </div>
+    </div>
+    <div class="grid3" style="margin-top:30px">
+      <div><h3 class="lime">Mobile prima di tutto</h3><p class="small">Con il 95% delle visite da telefono, la griglia a due colonne su desktop (B4) scende in fondo alla lista. Contano target da 48 px, contrasto sotto le luci e un pollice solo.</p></div>
+      <div><h3 class="lime">Dialoghi coerenti</h3><p class="small">11 componenti hanno ancora modali fatte a mano con <code>fixed inset-0</code>, e 4 usano <code>confirm()</code> nativo (elimina corsa, scollega Strava, Garmin, Mi Fitness). Un unico <code>ConfirmDialog</code> su Radix chiude anche il problema di accessibilità D2.</p></div>
+      <div><h3 class="lime">iPhone come app</h3><p class="small">Su iOS le notifiche push arrivano solo se l'app è installata in Home. Il nuovo invito all'installazione (#80) va seguito dalla richiesta notifiche, non messo prima.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="piano">
+  <div class="in">
+    <h2>Priorità</h2>
+    <div class="road">
+      <div><h3>Subito · 1–2 settimane</h3><ol id="r1"></ol></div>
+      <div><h3>Dopo · gennaio</h3><ol id="r2"></ol></div>
+      <div><h3>Più avanti</h3><ol id="r3"></ol></div>
+    </div>
+    <div class="note warn" style="margin-top:22px"><b>Limiti dei dati.</b> Il piano Hobby di Vercel tiene solo 31 giorni e non supporta eventi personalizzati. Non ho avuto accesso al database di produzione, quindi niente utenti registrati, retention o sedute completate: tutte le conclusioni sull'uso vengono dalle pagine viste. La prima azione della colonna "Subito" serve proprio a colmare questo buco.</div>
+  </div>
+</section>
+
+<footer class="band" style="background:var(--card)">
+  <div class="in mute">Fonti: Vercel Web Analytics e Runtime Errors del progetto <code>bodygrowthdata</code>; codice del branch principale al commit <code>5fd4610</code>; audit UI/UX del 7/12/2026.</div>
+</footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const daily=[17,22,0,2,11,8,0,3,25,0,4,1,17,5,0,5,5,46,63,0,49,33,42,9,4,0,3,21,45,89,5];
+const mx=Math.max(...daily);
+$('daily').innerHTML=daily.map((v,i)=>`<i class="${v>40?'hi':''}" style="height:${Math.max(v/mx*100,1)}%">${v===mx?`<span>${v}</span>`:''}</i>`).join('');
+
+const funnel=[
+ ['Login',13,''],['Registrazione',2,''],['Consenso',4,''],['Stile (welcome)',3,''],['Hai già un piano?',1,'w'],['Obiettivo',3,''],['Notifiche',1,'w'],['Home',86,'k'],['Seduta attiva',38,'k'],['Riepilogo seduta',10,'w']];
+$('funnel').innerHTML=funnel.map(([l,n,c])=>`<div class="row ${c}"><span class="lab">${l}</span><span class="bar"><b style="width:${n/86*100}%"></b></span><span class="n">${n}</span></div>`).join('');
+
+const weeks=['16/11','23/11','30/11','7/12','14/12*'];
+const heat=[['Home',[17,11,18,21,21]],['Seduta attiva',[11,9,7,8,5]],['Fitness',[4,4,7,7,11]],['Coach',[0,2,6,8,4]],['Benessere',[0,1,5,5,7]],['Piano',[0,1,4,7,3]],['Impostazioni',[0,1,2,4,4]],['Riepilogo seduta',[6,1,2,1,2]],['Login',[2,0,0,3,8]]];
+const ratio=[0,1,2,3,4].map(i=>Math.round(heat[1][1][i]/heat[0][1][i]*100));
+const cell=v=>{const a=Math.min(v/21,1);return `<td class="c" style="background:color-mix(in srgb,var(--limeS) ${Math.round(a*85)}%,transparent);color:${a>.55?'var(--bg)':'var(--ink)'}">${v}</td>`};
+$('heat').innerHTML=`<thead><tr><th>Sezione</th>${weeks.map(w=>`<th style="text-align:center">${w}</th>`).join('')}</tr></thead><tbody>`+
+ heat.map(([n,a])=>`<tr><td>${n}</td>${a.map(cell).join('')}</tr>`).join('')+
+ `<tr><td><b>Seduta / Home</b></td>${ratio.map(r=>`<td class="c" style="color:${r<40?'var(--red)':'var(--ink)'}">${r}%</td>`).join('')}</tr></tbody>`;
+
+const feat=[
+ ['Home e card Oggi','/dashboard',86],['Seduta palestra','/workout/active',38],['Fitness: Riepilogo, Palestra, Corsa','/fitness',33],['Coach AI','/coach',20],['Benessere da orologio','/wellness',18],['Piano attivo','/plan',15],['Impostazioni','/profile/settings',11],['Riepilogo seduta','/workout/[id]',10],['Preparazione Hyrox','/plan/hyrox',4],['Profilo','/profile',4],['Piani a mano','/programs',3],['Importa piano con AI','/plan/importa',2],['Storico e calendario','/history',2],['Corsa: dettaglio e piano','/run/*',2],['Esercizi personali','/profile/exercises',1],['Record personali','/records',0]];
+$('feat').innerHTML=feat.map(([n,r,v])=>{const p=Math.round(v/86*100);return `<div><b>${n}</b><span class="mute small">${r}</span><div class="meter"><i class="${p<5?'lo':''}" style="width:${Math.max(p,1)}%"></i></div><span class="small">${v} visitatori · ${p}%</span></div>`}).join('');
+
+const done=['C30 serie vuota non spuntabile','C9 spunta da 48 px, elimina nel menu con Annulla','E1 loading ed error per le pagine','B1 testo di errore leggibile','C2 C3 C6 conferme veritiere','A20b record contati per esercizio','C34 "Indietro" solo a metà periodo','A1 A12 glossario unico in italiano','C33 esercizi in ordine italiano e completi','C8 invito al Coach conservato','C20 onboarding con passo N di M','C36 azioni etichettate nella scheda Corsa','B7 seduta a schermo pieno su tablet','B10 header dei piani senza overflow'];
+$('done').innerHTML=done.map(d=>`<span class="tag t-ok">${esc(d)}</span>`).join('');
+
+const open=[
+ ['C1','La X della seduta abbandona e cancella i progressi','session/active-workout-view.tsx:204'],
+ ['C4','La seduta non parte senza rete: POST, storico e navigazione in serie','hooks/use-workout-session.ts:98-165'],
+ ['C5','Una seduta conclusa non si può modificare, solo eliminare','session/session-detail.tsx, API sessions PATCH'],
+ ['C12','Errori di rete mostrati come "Nessun piano" o skeleton infiniti','hooks/use-active-program.ts, run-overview, summary-tab'],
+ ['C7','Il costruttore del piano perde tutto con un tocco sulla nav','programs/program-builder.tsx:328'],
+ ['D2','11 modali fatte a mano senza ruolo dialog, focus ed Esc; 4 confirm() nativi','run-detail, strava-card, garmin-card, mifitness-card…'],
+ ['E6','Service worker senza cache degli asset né shell offline','public/sw.js'],
+ ['Sicurezza','/api/setup rilanciabile da qualsiasi utente loggato; password minima di 6; /api/wellness/debug in produzione','api/setup/route.ts:16, api/auth/register/route.ts:10']];
+$('open').querySelector('tbody').innerHTML=open.map(([a,b,c])=>`<tr><td><span class="tag ${a==='Sicurezza'?'t-mid':'t-open'}">${a}</span></td><td>${esc(b)}</td><td><code>${esc(c)}</code></td></tr>`).join('');
+
+const errs=[['Warning localStorage',38,''],['Login Google "iss" missing',3,'w'],['CredentialsSignin',2,''],['url.parse deprecato',4,''],['Neon non raggiungibile',2,'w']];
+$('errs').innerHTML=errs.map(([l,n,c])=>`<div class="row ${c}"><span class="lab">${l}</span><span class="bar"><b style="width:${n/38*100}%"></b></span><span class="n">${n}</span></div>`).join('');
+
+const road=[
+ [['Eventi di prodotto nel database','tabella ProductEvent + track() lato client: seduta avviata, serie, chiusa, abbandonata, import da orologio. Vercel Hobby non li supporta. M'],
+  ['Seduta: X diventa "Riduci", Abbandona nel menu ⋯','C1 · S–M'],
+  ['Login Google stabile','aggiornare next-auth, messaggio d\'errore in italiano · S'],
+  ['Avvio seduta veloce','POST e storico in parallelo + prefetch; poi id generato dal client · S → L']],
+ [['ErrorState comune','distingue offline da vuoto in Home, Piano, Coach, Fitness · M'],
+  ['Modificare una seduta conclusa','riusa SetRow, ricalcola i record · L'],
+  ['ConfirmDialog unico su Radix','sostituisce 11 modali e 4 confirm() · M'],
+  ['Record e Storico dalla Home','link nella card Oggi e in Fitness · S'],
+  ['Attività da orologio visibili nella card Oggi','spiega il calo della seduta e premia il sync · M']],
+ [['Service worker con cache degli asset e shell offline','E6 · M'],
+  ['Sicurezza: setup solo admin, password ≥ 8, debug spento','S'],
+  ['Onboarding: installa in Home, poi notifiche','per iOS · S'],
+  ['Layout a due colonne su desktop','B4, declassato: 5% del traffico · M']]];
+['r1','r2','r3'].forEach((id,i)=>$(id).innerHTML=road[i].map(([t,s])=>`<li><b>${esc(t)}</b><span>${esc(s)}</span></li>`).join(''));
+}
+</script>
+</body>
+</html>
